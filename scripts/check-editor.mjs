@@ -33,7 +33,7 @@ try {
       "127.0.0.1",
     ],
     {
-      env: { ...process.env, SITE_ORIGIN: origin },
+      env: { ...process.env, TZ: "UTC", SITE_ORIGIN: origin },
       windowsHide: true,
       stdio: "ignore",
     },
@@ -52,6 +52,7 @@ try {
   for (const width of [1440, 390]) {
     const p = await createContent("posts");
     const ctx = await b.newContext({
+      timezoneId: width === 1440 ? "Asia/Shanghai" : "UTC",
       viewport: { width, height: 890 },
       reducedMotion: "reduce",
     });
@@ -143,6 +144,15 @@ try {
     await page.reload();
     await cm.waitFor();
     await size();
+    const savedTime = new Date(current.updatedAt).toLocaleTimeString("zh-CN", {
+      timeZone: "Asia/Shanghai",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    assert.equal(
+      (await page.locator(".draft-save").textContent()).trim(),
+      "已保存 " + savedTime,
+    );
     await shot("Draft");
     const title = page.getByLabel("文章标题", { exact: true });
     assert.ok(

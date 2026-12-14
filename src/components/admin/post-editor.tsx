@@ -205,7 +205,7 @@ export function PostEditor({
       ? "保存失败 / 待处理"
       : editor.dirty
         ? "有未保存的修改"
-        : `已保存 ${new Date(editor.server.updatedAt).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}`;
+        : `已保存 ${new Date(editor.server.updatedAt).toLocaleTimeString("zh-CN", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit" })}`;
 
   return (
     <div
@@ -219,7 +219,11 @@ export function PostEditor({
           <ArrowLeft size={16} />
           <span>文章列表</span>
         </Link>
-        <span role="status" className="draft-save">
+        <span
+          role="status"
+          className="draft-save"
+          title="保存时间按北京时间显示"
+        >
           {!editor.dirty && !editor.error && <CloudCheck size={15} />}
           {uploading ? "上传图片中…" : status}
         </span>
