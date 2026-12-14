@@ -395,7 +395,10 @@ export function LakeFrame({ children }: { children: ReactNode }) {
                 close();
             }
           }}
-          onClose={() => setPanel("map")}
+          onClose={(event) => {
+            // A queued close event can arrive after Ctrl+K has reopened the dialog.
+            if (!event.currentTarget.open) setPanel("map");
+          }}
         >
           <div className="lake-row">
             <p id="lake-panel-title">{titles[panel]}</p>
