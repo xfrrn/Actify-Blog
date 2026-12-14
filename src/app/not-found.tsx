@@ -1,36 +1,22 @@
 import { getLanguage } from "@/lib/server-language";
 import Link from "next/link";
-import { Home } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
 import SiteLayout from "./(site)/layout";
-
+import { Pixel } from "@/components/lake/frame";
 export default async function NotFound() {
-    const { t } = await getLanguage();
-    return (
-        <SiteLayout><div className="min-h-[calc(100vh-12rem)] flex flex-col">
-            <div className="flex-1 flex items-center justify-center p-8">
-                <div className="flex flex-col items-center text-center max-w-md relative">
-                    <h1 className="text-[200px] font-semibold font-mono bg-linear-to-b from-primary/30 to-secondary/10 text-transparent bg-clip-text absolute -top-40 left-1/2 -translate-x-1/2 mask-[linear-gradient(to_bottom,black,black_20%,transparent_80%)] tracking-tighter uppercase [-webkit-text-stroke:3px_hsl(var(--primary)/0.6)]">
-                        404
-                    </h1>
-                    <h2 className="text-4xl tracking-tight font-semibold text-foreground mb-2">
-                        {t.notFound}
-                    </h2>
-                    <p className="text-muted-foreground mb-8 text-balance tracking-tight font-medium">
-                        {t.notFoundHint}
-                    </p>
-                    <div className="flex flex-col sm:flex-row gap-3">
-                        <Link href="/">
-                            <Button variant="outline" className="gap-2 cursor-pointer">
-                                <Home className="h-4 w-4" />
-                                {t.backHome}
-                            </Button>
-                        </Link>
-                    </div>
-                </div>
-            </div>
-        </div></SiteLayout>
-    );
+  const { t, locale } = await getLanguage();
+  return (
+    <SiteLayout>
+      <main className="lake-banner pt-16">
+        <div>
+          <span className="text-[var(--peach)]">
+            404　/　{locale === "zh" ? "迷失森林" : "Lost in the woods"}
+          </span>
+          <h1 className="text-4xl font-semibold my-4">{t.notFound}</h1>
+          <p className="text-muted-foreground mb-6">{t.notFoundHint}</p>
+          <Link href="/">← {t.backHome}</Link>
+        </div>
+        <Pixel kind={2} />
+      </main>
+    </SiteLayout>
+  );
 }
-

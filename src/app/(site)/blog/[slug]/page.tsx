@@ -1,3 +1,4 @@
+import { ReaderActions } from "@/components/lake/discover";
 /* eslint-disable @next/next/no-img-element */
 import { getLanguage } from "@/lib/server-language";
 import { getPosts, getPost } from "@/lib/posts";
@@ -115,6 +116,7 @@ export default async function Blog({
           <ChevronLeft className="size-3 group-hover:-translate-x-px transition-transform" />
           {t.backBlog}
         </Link>
+        <ReaderActions slug={slug} />
       </div>
       <div className="flex flex-col gap-4">
         {post.language !== locale && <p className="text-sm text-muted-foreground">{post.language === "zh" ? t.originalZh : t.originalEn}</p>}

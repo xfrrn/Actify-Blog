@@ -1,0 +1,1015 @@
+.lake {
+  color-scheme: dark;
+  --ink: #fff2dc;
+  --dim: #b5acc9;
+  --line: #ffced422;
+  --peach: #ffb98a;
+  --bg: #100f23;
+  --mono: Consolas, monospace;
+  margin: 0;
+  background: var(--bg);
+  font:
+    15px/1.75 "Segoe UI",
+    "Microsoft YaHei UI",
+    sans-serif;
+  color: var(--ink);
+}
+.lake :is(.bar, .world, .journal, dialog, .lake-footer) :is(a, button) {
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    color 0.2s,
+    background 0.2s,
+    transform 0.2s;
+}
+.lake :is(.bar, .world, .journal, dialog, .lake-footer) :is(a, button):hover {
+  color: var(--peach);
+}
+.lake :is(.bar, .world, .journal, dialog, .lake-footer) button:active {
+  transform: translateY(1px);
+}
+.lake .wrap {
+  width: min(1120px, 88%);
+  margin: auto;
+}
+.lake .bar,
+.lake .lake-nav,
+.lake .actions,
+.lake .logo,
+.lake .lake-more,
+.lake .lake-row,
+.lake .ctrl,
+.lake .lake-button,
+.lake .lake-title,
+.lake .byline,
+.lake .lake-footer,
+.lake .lake-select,
+.lake .audio,
+.lake .cardhead {
+  display: flex;
+  align-items: center;
+}
+.lake .bar,
+.lake .ctrl,
+.lake .lake-title,
+.lake .lake-row,
+.lake .lake-footer {
+  justify-content: space-between;
+}
+.lake .bar {
+  width: min(1280px, 89%);
+  margin: auto;
+  height: 80px;
+  position: relative;
+  z-index: 9;
+}
+.lake .logo {
+  font: italic 700 28px Georgia;
+  letter-spacing: -1px;
+  gap: 10px;
+}
+.lake .logo svg {
+  height: 35px;
+  width: 30px;
+}
+.lake .logo:hover {
+  color: white;
+}
+.lake.sky .bar {
+  color: #fff7e6;
+  text-shadow: 0 1px 7px #1f143caa;
+}
+.lake .lake-nav,
+.lake .actions {
+  gap: 32px;
+  font-size: 14px;
+}
+.lake .lake-nav a,
+.lake .lake-nav button {
+  position: relative;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.lake .lake-nav .here {
+  color: #ffda96;
+}
+.lake .lake-nav .here:after {
+  content: "";
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  background: #ffdfaa;
+  width: 4px;
+  height: 4px;
+  transform: rotate(45deg);
+}
+.lake .actions {
+  gap: 16px;
+}
+.lake .ico {
+  width: 21px;
+  height: 21px;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  display: block;
+  flex-shrink: 0;
+}
+.lake .tool {
+  display: grid;
+  place-content: center;
+  width: 30px;
+  height: 34px;
+}
+.lake .tool.active {
+  color: #ffbe83;
+}
+.lake .world {
+  position: relative;
+  margin-top: -80px;
+  height: clamp(590px, 46.8vw, 795px);
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(#26204f, #bb699a, #17152d);
+}
+.lake #lake {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  z-index: -2;
+}
+.lake .world:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    #08052245,
+    transparent 24%,
+    transparent 83%,
+    #100f2370 93%,
+    #100f23
+  );
+  pointer-events: none;
+  z-index: -1;
+}
+.lake .hero-copy {
+  position: absolute;
+  top: 19%;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  pointer-events: none;
+  color: #fff4cd;
+}
+.lake .hero-copy .lake-tag {
+  font: 600 11px/1.5 var(--mono);
+  letter-spacing: 4px;
+  text-shadow: 0 2px 5px #632e63;
+}
+.lake .hero-copy h1 {
+  font: italic bold clamp(88px, 8.7vw, 146px)/1 Georgia;
+  letter-spacing: -0.071em;
+  padding-right: 0.1em;
+  margin: 6px 0 13px;
+  text-shadow:
+    0 3px #c46672,
+    0 7px #8139629e,
+    0 10px 38px #51204d5e;
+}
+.lake .hero-copy p {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 2.4px;
+  text-shadow:
+    0 1px 1px #823c5e,
+    0 2px 6px #783757;
+}
+.lake .ctrl {
+  position: absolute;
+  left: 5.5%;
+  right: 5.5%;
+  bottom: 23px;
+  pointer-events: none;
+}
+.lake .ctrl button,
+.lake .lake-button {
+  border: 1px solid #fff0d539;
+  box-shadow: 0 3px #13132a73;
+  background: #16132d9e;
+  backdrop-filter: blur(10px);
+  padding: 8px 15px;
+  border-radius: 11px;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  pointer-events: auto;
+}
+.lake .ctrl button:hover,
+.lake .lake-button:hover {
+  background: #302342;
+}
+.lake .ctrl .ico,
+.lake .lake-button .ico {
+  width: 17px;
+  height: 17px;
+}
+.lake .ctrl .ico:first-child {
+  color: #ffd397;
+}
+.lake .ctrl .time {
+  font: 14px var(--mono);
+  letter-spacing: 1px;
+}
+.lake .spot {
+  position: absolute;
+  translate: -50% -50%;
+  display: grid;
+  justify-items: center;
+  min-width: 42px;
+  min-height: 40px;
+  z-index: 2;
+  touch-action: manipulation;
+}
+.lake .spot:after {
+  content: "";
+  position: absolute;
+  top: 2%;
+  height: 8px;
+  width: 8px;
+  background: #fff1ae;
+  rotate: 45deg;
+  box-shadow:
+    0 0 10px #ffd273,
+    0 0 0 3px #6b3e5c77;
+  animation: twinkle 3.5s infinite;
+}
+.lake .spot span {
+  position: absolute;
+  bottom: 111%;
+  white-space: nowrap;
+  background: #171229f5;
+  color: var(--ink);
+  padding: 5px 13px;
+  font-size: 13px;
+  border-radius: 9px;
+  border: 1px solid #ffd59685;
+  opacity: 0;
+  transform: translateY(5px);
+  transition: 0.22s;
+  pointer-events: none;
+}
+.lake .spot:hover span,
+.lake .spot:focus-visible span {
+  opacity: 1;
+  transform: none;
+}
+.lake .spot:hover:after {
+  background: white;
+}
+@keyframes twinkle {
+  50% {
+    scale: 0.68;
+    opacity: 0.68;
+    translate: 0 -4px;
+  }
+}
+.lake .journal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: 7%;
+  padding-top: 26px;
+}
+.lake .lake-title {
+  padding-bottom: 19px;
+  border-bottom: 1px solid var(--line);
+}
+.lake .lake-title h2 {
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+.lake .lake-title h2:before {
+  content: "✦";
+  color: #ffc885;
+  margin-right: 11px;
+  font: 24px Georgia;
+}
+.lake .lake-more {
+  gap: 7px;
+  color: var(--dim);
+  font-size: 13px;
+}
+.lake .lake-more .ico,
+.lake .lake-title .ico,
+.lake .lake-nav .ico {
+  width: 15px;
+  height: 15px;
+}
+.lake .story {
+  display: grid;
+  grid-template-columns: 178px minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+  border-bottom: 1px dashed var(--line);
+  padding: 21px 0;
+}
+.lake .story:hover {
+  transform: translateX(5px);
+}
+.lake .story canvas,
+.lake .thumb {
+  width: 100%;
+  image-rendering: pixelated;
+  display: block;
+  border-radius: 10px;
+}
+.lake .byline {
+  gap: 10px;
+  font: 12px/1.65 var(--mono);
+  color: var(--dim);
+  letter-spacing: 0.6px;
+}
+.lake .byline b {
+  color: var(--peach);
+  font:
+    500 12px/1.65 "Microsoft YaHei UI",
+    sans-serif;
+}
+.lake .story h3 {
+  font-weight: 650;
+  font-size: 19px;
+  margin: 5px 0 3px;
+  line-height: 1.6;
+}
+.lake .story p {
+  font-size: 14px;
+  color: var(--dim);
+}
+.lake .profile {
+  padding: 22px 23px;
+  background: linear-gradient(125deg, #261d3a, #16152c);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  position: relative;
+  align-self: start;
+  overflow: hidden;
+}
+.lake .profile:after {
+  content: "✦　·";
+  color: #ffcf83;
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  rotate: 12deg;
+}
+.lake .cardhead {
+  gap: 14px;
+}
+.lake .cardhead h3 {
+  font: italic bold 25px Georgia;
+}
+.lake .cardhead canvas {
+  width: 52px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: 50%;
+  image-rendering: pixelated;
+}
+.lake .profile p {
+  margin: 14px 0;
+  font-size: 14px;
+  color: #d0c5d9;
+}
+.lake .profile .lake-more {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.lake .cardhead small {
+  font: 12px var(--mono);
+  color: #cec1df;
+}
+.lake .cardhead small:before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: #95deb3;
+  border-radius: 100%;
+  margin: 0 6px 2px 0;
+}
+.lake .profile .lake-more a {
+  margin-left: auto;
+}
+.lake .lake-select {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lake .lake-select button {
+  font-size: 13px;
+  border-radius: 10px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  background: #ffffff06;
+}
+.lake .lake-select .chosen {
+  background: #ffcc95;
+  color: #221429;
+  border-color: transparent;
+}
+
+.lake .lake-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  background: #ffd091;
+  z-index: 10;
+}
+.lake dialog input {
+  background: #121026;
+  color: var(--ink);
+  font: inherit;
+  padding: 12px 15px;
+  border: 1px solid #ffedd42e;
+  border-radius: 10px;
+  width: 100%;
+}
+.lake .lake-footer {
+  border-top: 1px solid var(--line);
+  margin-top: 64px !important;
+  padding: 24px 0 38px;
+  color: var(--dim);
+  font-size: 12px;
+  gap: 18px;
+}
+.lake dialog {
+  padding: 26px 27px;
+  background: #1b182f;
+  color: var(--ink);
+  width: min(500px, 92%);
+  border: 1px solid #fbc1bc3d;
+  border-radius: 20px;
+  box-shadow: 0 20px 60px #0a062288;
+  max-height: 88dvh;
+  overflow: auto;
+}
+.lake dialog::backdrop {
+  background: #07051aa3;
+  backdrop-filter: blur(7px);
+}
+.lake dialog .lake-row {
+  margin-bottom: 17px;
+}
+.lake dialog .lake-row #lake-panel-title {
+  font-size: 21px;
+}
+.lake dialog .lake-map {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px 12px;
+}
+.lake .lake-map a {
+  text-align: center;
+  font-size: 13px;
+}
+.lake .lake-map a:hover {
+  transform: translateY(-3px);
+}
+.lake .lake-map canvas {
+  margin-bottom: 4px;
+}
+.lake dialog label {
+  font-size: 13px;
+  display: block;
+  color: #c4b8d3;
+  margin: 15px 0 8px;
+}
+.lake .audio {
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.lake .audio input {
+  width: 95px;
+  padding: 0;
+  accent-color: var(--peach);
+}
+.lake .audio button {
+  font-size: 14px;
+}
+.lake .audio button:last-child {
+  margin-left: auto;
+}
+.lake .hit {
+  display: flex;
+  gap: 14px;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+  font-size: 14px;
+}
+.lake .hit small {
+  color: var(--peach);
+  flex: none;
+}
+.lake .toast {
+  position: fixed;
+  left: 50%;
+  bottom: 34px;
+  translate: -50% 0;
+  background: #fff1ce;
+  color: #221829;
+  border-radius: 12px;
+  padding: 10px 20px;
+  z-index: 13;
+  box-shadow: 0 8px 32px #0b082f99;
+  font-size: 14px;
+  width: max-content;
+  max-width: 90%;
+  pointer-events: none;
+}
+.lake .toast:empty {
+  display: none;
+}
+.lake .mobile {
+  display: none;
+}
+@media (max-width: 1020px) {
+  .lake .wrap {
+    width: 91%;
+  }
+  .lake .bar {
+    width: 92%;
+  }
+  .lake .journal {
+    gap: 4%;
+    grid-template-columns: minmax(0, 1fr) 240px;
+  }
+  .lake .story {
+    grid-template-columns: 150px 1fr;
+    gap: 17px;
+  }
+  .lake .story p {
+    display: none;
+  }
+  .lake .hero-copy h1 {
+    font-size: 94px;
+  }
+  .lake .hero-copy {
+    top: 20%;
+  }
+  .lake .profile {
+    padding: 18px;
+  }
+  .lake .lake-nav {
+    gap: 20px;
+  }
+  .lake .actions {
+    gap: 11px;
+  }
+  .lake .story h3 {
+    font-size: 17px;
+  }
+}
+@media (max-width: 800px) {
+  .lake .mobile {
+    display: grid;
+  }
+  .lake .lake-nav {
+    display: none;
+  }
+  .lake .journal {
+    display: block;
+  }
+  .lake .profile {
+    margin-top: 32px;
+  }
+  .lake .world {
+    height: 564px;
+  }
+  .lake .bar {
+    height: 68px;
+  }
+  .lake .world {
+    margin-top: -68px;
+  }
+  .lake .hero-copy {
+    top: 18%;
+  }
+  .lake .hero-copy h1 {
+    font-size: 80px;
+  }
+  .lake .hero-copy p {
+    font-size: 14px;
+    letter-spacing: 1.3px;
+  }
+  .lake .ctrl {
+    bottom: 14px;
+    left: 4%;
+    right: 4%;
+  }
+  .lake .ctrl button {
+    padding: 7px 10px;
+  }
+  .lake .story p {
+    display: block;
+  }
+  .lake .logo {
+    font-size: 24px;
+    gap: 5px;
+  }
+  .lake .logo svg {
+    width: 25px;
+  }
+}
+@media (max-width: 560px) {
+  .lake .world {
+    height: clamp(530px, 136vw, 615px);
+  }
+  .lake .hero-copy {
+    top: 18.5%;
+  }
+  .lake .hero-copy h1 {
+    font-size: clamp(71px, 19vw, 85px);
+    margin: 7px 0 11px;
+  }
+  .lake .hero-copy p {
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+  .lake .hero-copy .lake-tag {
+    font-size: 10px;
+    letter-spacing: 3px;
+  }
+  .lake .actions {
+    gap: 7px;
+  }
+  .lake .ctrl {
+    bottom: 7px;
+  }
+  .lake .ctrl .time {
+    display: none;
+  }
+  .lake .ctrl button {
+    font-size: 12px;
+    gap: 6px;
+    padding: 5px 10px;
+  }
+  .lake .spot:after {
+    width: 6px;
+    height: 6px;
+  }
+  .lake .journal {
+    padding-top: 18px;
+  }
+  .lake .lake-title {
+    padding-bottom: 13px;
+  }
+  .lake .lake-title h2 {
+    font-size: 20px;
+  }
+  .lake .story {
+    grid-template-columns: 30% minmax(0, 1fr);
+    gap: 14px;
+    padding: 16px 0;
+  }
+  .lake .story canvas {
+    aspect-ratio: 1.35;
+    object-fit: cover;
+  }
+  .lake .story p {
+    display: none;
+  }
+  .lake .story h3 {
+    font-size: 15px;
+    line-height: 1.52;
+    text-wrap: balance;
+  }
+  .lake .byline,
+  .lake .byline b {
+    font-size: 11px;
+    gap: 6px;
+  }
+  .lake .lake-select button {
+    padding: 5px 10px;
+  }
+  .lake .lake-more {
+    font-size: 12px;
+  }
+  .lake .bar {
+    height: 61px;
+  }
+  .lake .world {
+    margin-top: -61px;
+  }
+  .lake dialog {
+    padding: 20px 16px;
+  }
+  .lake .lake-footer {
+    margin-top: 35px !important;
+  }
+  .lake .spot span {
+    font-size: 12px;
+  }
+  .lake .ctrl .ico {
+    width: 15px;
+  }
+  .lake .audio {
+    gap: 8px;
+  }
+  .lake .audio input {
+    width: 69px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lake * {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (min-width: 801px) and (max-width: 1110px) {
+  .lake .hero-copy h1 {
+    font-size: 90px;
+  }
+  .lake .hero-copy {
+    top: 18.5%;
+  }
+  .lake .hero-copy p {
+    font-size: 14px;
+    letter-spacing: 1.4px;
+  }
+}
+@media (min-width: 561px) and (max-width: 730px) {
+  .lake .hero-copy {
+    top: 16.5%;
+  }
+  .lake .hero-copy h1 {
+    font-size: 75px;
+  }
+}
+@media (max-width: 365px) {
+  .lake .hero-copy p {
+    font-size: 12px;
+    letter-spacing: 0.5px;
+  }
+  .lake .hero-copy h1 {
+    font-size: 69px;
+  }
+}
+@media (min-width: 1500px) {
+  .lake .hero-copy {
+    top: 17%;
+  }
+}
+.lake {
+  min-height: 100dvh;
+  --background: var(--bg);
+  --foreground: var(--ink);
+  --border: var(--line);
+  --muted-foreground: var(--dim);
+  --card: #1c1930;
+  --popover: #1c1930;
+  --muted: #211e39;
+  --input: #ffffff30;
+  --accent: #2a2441;
+  --primary: #ffcf99;
+  --primary-foreground: #231c2a;
+  --secondary: #2b2543;
+  --secondary-foreground: #f7eee0;
+  --ring: #ffbb87;
+  --card-foreground: var(--ink);
+  --popover-foreground: var(--ink);
+}
+.lake .sky-logo {
+  font-family: Georgia, serif;
+}
+.lake .world,
+.lake .sky-tools {
+  color: #fff4dd;
+}
+.lake .lake-nav a,
+.lake .lake-nav button {
+  font-size: 14px;
+}
+.lake .actions button[lang] {
+  color: inherit;
+  font-size: 12px;
+}
+.lake .journal .story {
+  overflow-wrap: anywhere;
+}
+.lake .story img {
+  aspect-ratio: 144/82;
+  object-fit: cover;
+  width: 100%;
+  border-radius: 10px;
+}
+.lake .lake-inner {
+  max-width: 810px;
+  padding: 45px 24px 70px;
+  margin: auto;
+  min-height: 68vh;
+}
+.lake .lake-wide {
+  max-width: 1050px;
+}
+.lake .lake-lower {
+  display: grid;
+  gap: 60px;
+  width: min(88%, 800px);
+  margin: 62px auto 0;
+}
+.lake .lake-lower section {
+  scroll-margin-top: 24px;
+}
+.lake .lake-lower .story {
+  grid-template-columns: 128px minmax(0, 1fr);
+}
+.lake .lake-banner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 32%;
+  align-items: center;
+  gap: 20px;
+}
+.lake .lake-banner canvas {
+  width: 100%;
+  border-radius: 14px;
+}
+.lake .lake-banner p {
+  overflow-wrap: anywhere;
+}
+.lake .profile .lake-more a:first-child {
+  margin-left: 0;
+}
+.lake .lake-map a {
+  width: 100%;
+  display: block;
+}
+.lake dialog {
+  margin: auto;
+}
+.lake .hit {
+  text-align: left;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.lake .lake-title h2 {
+  line-height: 1.36;
+}
+.lake .lake-footer a {
+  white-space: nowrap;
+}
+.lake .lake-nav a:hover {
+  color: var(--peach);
+}
+.lake a:focus-visible,
+.lake button:focus-visible {
+  outline: 2px solid var(--peach);
+  outline-offset: 3px;
+}
+.lake #blog article {
+  font-size: 17px;
+  line-height: 1.95;
+}
+.lake .lake-button {
+  color: #ffddad;
+}
+.lake .spot {
+  background: none;
+}
+.lake .lake-tools {
+  color: inherit;
+}
+.lake.day {
+  color-scheme: light;
+  --ink: #282139;
+  --dim: #59516b;
+  --line: #311e5026;
+  --peach: #a44024;
+  --bg: #faf6ef;
+  --card: #fffcf4;
+  --popover: var(--card);
+  --accent: #ece3e4;
+  --muted: #eee7e4;
+  --primary: #543a65;
+  --primary-foreground: #fff;
+  --secondary: #ede3ea;
+  --secondary-foreground: #412c42;
+  --input: #412c424c;
+}
+.lake.day .world:before {
+  background: linear-gradient(
+    #15122e45,
+    transparent 23%,
+    transparent 92%,
+    #100f2388
+  );
+}
+.lake.day .profile,
+.lake.day dialog,
+.lake.day dialog input {
+  background: var(--card);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.lake.day .profile p,
+.lake.day .profile small,
+.lake.day dialog label {
+  color: var(--dim);
+}
+.lake.day .lake-button {
+  background: #492d4c;
+  color: white;
+}
+.lake.day .world,
+.lake.day.sky .bar {
+  --peach: #ffcf99;
+}
+.lake .lake-row #lake-panel-title {
+  font-weight: 700;
+}
+@media (max-width: 800px) {
+  .lake .lake-inner {
+    padding: 24px 20px 48px;
+  }
+  .lake .lake-title h2 {
+    font-size: 18px;
+  }
+  .lake .lake-nav {
+    display: none;
+  }
+  .lake .bar .actions {
+    gap: 4px;
+  }
+  .lake .lake-title a {
+    flex-shrink: 0;
+  }
+  .lake .lake-banner {
+    grid-template-columns: 1fr;
+  }
+  .lake .lake-banner canvas {
+    max-height: 130px;
+    object-fit: cover;
+  }
+  .lake .lake-lower .story {
+    grid-template-columns: 30% minmax(0, 1fr);
+  }
+  .lake .profile {
+    margin-top: 24px;
+  }
+}
+@media (max-width: 375px) {
+  .lake .bar .actions {
+    gap: 0;
+  }
+  .lake .logo {
+    font-size: 22px;
+  }
+}
+.lake .lake-select .chosen:hover {
+  color: #542131;
+}
+.lake .hero-copy p:lang(en) {
+  letter-spacing: 0.4px;
+}
+.lake .lake-map button {
+  font-size: 13px;
+}
+.lake .lake-lower .story p {
+  display: block;
+}
+.lake .world .spot {
+  z-index: 1;
+}
+.lake .ctrl {
+  z-index: 2;
+}
+.lake .lake-progress {
+  pointer-events: none;
+}
+.lake .lake-banner small {
+  letter-spacing: 1.5px;
+}
+.lake .lake-banner h1 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  .lake .world .hero-copy p:lang(en) {
+    font-size: 12px;
+  }
+  .lake .lake-lower .story p {
+    font-size: 12px;
+  }
+  .lake .story img {
+    aspect-ratio: 1.35;
+  }
+}

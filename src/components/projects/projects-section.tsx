@@ -1,3 +1,4 @@
+import { Pixel } from "@/components/lake/frame";
 import BlurFade from "@/components/magicui/blur-fade";
 import { ProjectCard } from "@/components/projects/project-card";
 import { getLanguage } from "@/lib/server-language";
@@ -10,31 +11,19 @@ const BLUR_FADE_DELAY = 0.04;
 export default async function ProjectsSection({ featuredOnly = true }: { featuredOnly?: boolean }) {
     const { locale, t } = await getLanguage();
     const projects = await getProjects(locale, featuredOnly);
+    if (featuredOnly && projects.length === 0) return null;
     const Heading = featuredOnly ? "h2" : "h1";
     return (
         <section id="projects">
             <div className="flex min-h-0 flex-col gap-y-8">
-                <div className="flex flex-col gap-y-4 items-center justify-center">
-                    <div className="flex items-center w-full">
-                        <div
-                            className="flex-1 h-px bg-linear-to-r from-transparent from-5% via-border via-95% to-transparent"
-
-                        />
-                        <div className="border bg-primary z-10 rounded-xl px-4 py-1">
-                            <span className="text-background text-sm font-medium">{featuredOnly ? t.featured : t.allProjects}</span>
-                        </div>
-                        <div
-                            className="flex-1 h-px bg-linear-to-l from-transparent from-5% via-border via-95% to-transparent"
-
-                        />
+                <header className="lake-banner">
+                    <div>
+                        <small className="text-[var(--peach)]">✦　{featuredOnly ? t.featured : t.allProjects}</small>
+                        <Heading className="text-3xl font-bold tracking-tighter sm:text-4xl my-3">{featuredOnly ? t.tools : t.projects}</Heading>
+                        <p className="text-muted-foreground">{t.projectsDescription}</p>
                     </div>
-                    <div className="flex flex-col gap-y-3 items-center justify-center">
-                        <Heading className="text-3xl font-bold tracking-tighter sm:text-4xl">{featuredOnly ? t.tools : t.projects}</Heading>
-                        <p className="text-muted-foreground md:text-lg/relaxed lg:text-base/relaxed xl:text-lg/relaxed text-balance text-center">
-                            {t.projectsDescription}
-                        </p>
-                    </div>
-                </div>
+                    <Pixel kind={1} />
+                </header>
                 <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 max-w-[800px] mx-auto auto-rows-fr">
                     {projects.map((project, id) => (
                         <BlurFade
@@ -43,7 +32,7 @@ export default async function ProjectsSection({ featuredOnly = true }: { feature
                             className="h-full"
                         >
                             <ProjectCard
-                                href={project.demo || project.github}
+                                href={`/projects/${project.slug}`}
                                 slug={project.slug}
                                 title={project.name}
                                 headingLevel={featuredOnly ? "h3" : "h2"}
@@ -61,7 +50,7 @@ export default async function ProjectsSection({ featuredOnly = true }: { feature
                         </BlurFade>
                     ))}
                 </div>
-                {projects.length === 0 && <p className="text-sm text-muted-foreground text-center">{t.noProjects}</p>}
+                {projects.length === 0 && <p className="text-sm text-muted-foreground">{t.noProjects} <Link href="/notes" className="underline underline-offset-4">{t.now} →</Link></p>}
                 {featuredOnly && <Link href="/projects" className="self-center text-sm text-muted-foreground hover:text-foreground underline underline-offset-4">{t.viewProjects}</Link>}
             </div>
         </section>

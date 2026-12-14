@@ -38,6 +38,7 @@ function ProjectImage({ src, alt }: { src?: string; alt: string }) {
 
 interface Props {
   title: string;
+  hideHeading?: boolean;
   headingLevel?: "h2" | "h3";
   slug?: string;
   status?: string;
@@ -57,6 +58,7 @@ interface Props {
 
 export function ProjectCard({
   title,
+  hideHeading,
   headingLevel: Heading = "h3",
   slug,
   status,
@@ -118,7 +120,7 @@ export function ProjectCard({
         )}
         <div className="flex items-start justify-between gap-2">
           <div className="flex flex-col gap-1">
-            <Heading className="font-semibold wrap-anywhere">{title}</Heading>
+            {!hideHeading && <Heading className="font-semibold wrap-anywhere">{title}</Heading>}
             {dates && <time className="text-xs text-muted-foreground">{dates}</time>}
             {status && <Badge variant="secondary" className="mt-1 w-fit text-[11px]">{status === "Building" ? t.building : status === "Live" ? t.live : status === "Archived" ? t.archived : status}</Badge>}
           </div>
@@ -132,7 +134,7 @@ export function ProjectCard({
             <ArrowUpRight className="h-4 w-4" aria-hidden />
           </Link>}
         </div>
-        <div className="text-xs flex-1 prose max-w-full text-pretty font-sans leading-relaxed text-muted-foreground dark:prose-invert">
+        <div className={cn("flex-1 prose max-w-full text-pretty font-sans leading-relaxed text-muted-foreground dark:prose-invert", !hideHeading && "text-xs")}>
           <Markdown>{description}</Markdown>
         </div>
         {tags && tags.length > 0 && (

@@ -3,7 +3,7 @@
 | 任务 | 入口 |
 | --- | --- |
 | 文章、作品、反馈、图片 | /admin |
-| 个人资料、首页近况、导航、联系方式 | src/data/site.tsx |
+| 个人资料、首页近况、联系方式 | src/data/site.tsx |
 | 前台首页、博客、作品 | src/app/(site)/ |
 | 后台页面和交互 | src/app/admin/、src/components/admin/ |
 | 字体、主题、样式 | src/app/layout.tsx、src/app/globals.css |
@@ -14,10 +14,12 @@
 
 ```text
 public/                   静态资源和分享图字体
-src/app/(site)/           窄栏、网格背景、Dock 前台
+src/app/(site)/           湖畔首页、博客、专题、作品列表与详情
 src/app/admin/            独立宽布局、受保护编辑页和预览
 src/app/api/admin/        登录、会话、内容、素材、审核
 src/app/api/feedback/     访客反馈提交
+src/app/api/discover/     已发布文章和作品的搜索字段
+src/components/lake/      场景绘制、音效、语言与导航、搜索、收藏、专题和前台样式
 src/app/media/            公开上传图片
 src/lib/cms-*.ts          PostgreSQL 连接池、自动建表、模型、版本检查
 src/lib/admin-*.ts        密码、会话、来源和大小校验

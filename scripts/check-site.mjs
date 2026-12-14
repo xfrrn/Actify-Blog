@@ -22,7 +22,7 @@ const meta = (html, name) => [...html.matchAll(/<meta\s[^>]*>/g)]
   .filter(([tag]) => tag.includes(`name="${name}"`) || tag.includes(`property="${name}"`))
   .map(([tag]) => /content="([^"]*)"/.exec(tag)?.[1]);
 
-for (const path of ["/", "/projects", "/blog", "/blog?category=missing", ...posts, "/rss.xml", "/sitemap.xml", "/robots.txt"]) {
+for (const path of ["/", "/projects", "/blog", "/notes", "/lab", ...allProjects.map((p) => `/projects/${p.slug}`), "/blog?category=missing", ...posts, "/rss.xml", "/sitemap.xml", "/robots.txt"]) {
   const response = await fetch(new URL(path, origin), { redirect: "manual" });
   assert.equal(response.status, 200, path);
   const body = await response.text();
@@ -35,7 +35,7 @@ for (const path of ["/", "/projects", "/blog", "/blog?category=missing", ...post
     assert.ok(body.includes(`Sitemap: ${canonicalOrigin}/sitemap.xml`));
   } else if (path === "/sitemap.xml") {
     const urls = [...body.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
-    assert.deepEqual(urls.sort(), ["", "/blog", "/projects", ...posts].map((path) => canonicalOrigin + path).sort());
+    assert.deepEqual(urls.sort(), ["", "/blog", "/projects", "/notes", "/lab", ...allProjects.map((p) => `/projects/${p.slug}`), ...posts].map((path) => canonicalOrigin + path).sort());
   } else if (path !== "/rss.xml") {
     const pathname = new URL(path, origin).pathname;
     const canonical = `${canonicalOrigin}${pathname === "/" ? "" : pathname}`;
