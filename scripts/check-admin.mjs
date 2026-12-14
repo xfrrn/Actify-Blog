@@ -76,11 +76,11 @@ try {
   const setCookie = login.headers.get("set-cookie"); assert.match(setCookie, /HttpOnly/); assert.match(setCookie, /Secure/); assert.match(setCookie, /SameSite=Strict/);
   cookie = setCookie.split(";")[0];
   assert.equal((await request("/admin/posts")).status, 200);
-  for (const path of ["/admin","/admin/home","/admin/insights","/admin/settings","/admin/transfer","/admin/feedback"])assert.equal((await request(path)).status,200,path);
+  for (const path of ["/admin","/admin/home","/admin/categories","/admin/insights","/admin/settings","/admin/transfer","/admin/feedback"])assert.equal((await request(path)).status,200,path);
   assert.equal((await request("/api/admin/export","GET",undefined,false)).status,401);
   const config=await json(await request("/api/admin/settings"));
   const starterRepo="https://github.com/xfrrn/obsidian-pdf-selection-translator";
-  assert.deepEqual(config.settings.zh.now.map(n=>n.destination), [starterRepo,"/lab","/blog"]);
+  assert.deepEqual(config.settings.zh.now.map(n=>n.destination), [starterRepo,"/blog/category/seo","/blog"]);
   // Simulate the previous release and a fourth, personally edited card.
   config.settings.zh.now=config.settings.zh.now.map(({label,title,description})=>({label,title,description}));
   config.settings.zh.now.push({...config.settings.zh.now[0],title:"旧版自定义近况"});
@@ -94,10 +94,22 @@ try {
   const card=(html,i)=>html.match(new RegExp('<(?:a|div) [^>]*id="update-'+i+'"[^>]*>'))?.[0]||"";
   const restored=await zhHome();
   assert.ok(card(restored,0).includes(starterRepo)&&card(restored,0).includes('target="_blank"'));
-  assert.match(card(restored,1),/href="\/lab"/);
+  assert.match(card(restored,1),/href="\/zh\/blog\/category\/seo"/);
   assert.match(card(restored,2),/href="\/zh\/blog"/);
   assert.match(card(restored,3),/^<div /);
+  for(const prefix of ["","/zh"]){
+    const r=await request(prefix+"/lab?ref=old");
+    assert.equal(r.status,301);
+    assert.ok(r.headers.get("location").endsWith(prefix+"/blog/category/seo?ref=old"));
+  }
+  assert.match(await (await request("/zh/blog/category/seo")).text(),/content="noindex, follow"/);
+  assert.doesNotMatch(await (await request("/sitemap.xml")).text(),/\/category\/seo|\/lab/);
   const invalid=await json(await request("/api/admin/settings"));
+  for(const patch of [{slug:"seo"},{slug:"../test"},{zh:"出海 SEO"}]){
+    const copy=structuredClone(invalid);
+    Object.assign(copy.settings.categories[1],patch);
+    assert.equal((await request("/api/admin/settings","PATCH",copy)).status,400);
+  }
   for (const override of [{destination:"javascript:alert(1)"},{destination:"//example.org"},{destination:"/admin"},{destination:"/blog/../admin"},{date:"2026-02-31"},{cover:"data:text/html,test"}]) {
     const copy=structuredClone(invalid);
     Object.assign(copy.settings.zh.now[0],override);
@@ -139,7 +151,7 @@ try {
   assert.deepEqual(await discover(), []);
   let entry = await json(await request("/api/admin/posts", "POST"), 201);
   const edit = async (action, rest = {}, status = 200) => json(await request(`/api/admin/posts/${entry.id}`, "PATCH", { version: entry.version, action, ...rest }), status);
-  const draft = { ...emptyTranslation(), category: "Notes", tags: ["SEO"], title: "HTTP 发布测试", description: "动态内容检查", content: '## 实际正文\n\n草稿正文一\n\n<script>alert("bad")</script>\n\n[unsafe](javascript:alert(1))' };
+  const draft = { ...emptyTranslation(), category: "@seo", tags: ["SEO","Notes"], title: "HTTP 发布测试", description: "动态内容检查", content: '## 实际正文\n\n草稿正文一\n\n<script>alert("bad")</script>\n\n[unsafe](javascript:alert(1))' };
   entry = await edit("save", { slug: "http-publish-check", data: { zh: draft } });
   assert.equal((await request("/blog/http-publish-check")).status, 404);
   assert.equal((await request(`/admin/posts/${entry.id}/preview`, "GET", undefined, false)).status, 307);
@@ -154,7 +166,22 @@ try {
   assert.match(before, /id="feedback-pain"/);
   assert.doesNotMatch(before, /http-publish-check|cabin-tags/);
   entry = await edit("publish", { locale: "zh" });
-  for (const url of ["/notes", "/lab"]) assert.match(await (await request(url)).text(), /http-publish-check/);
+  for (const url of ["/notes", "/blog/category/seo","/zh/blog/category/seo"]) assert.match(await (await request(url)).text(), /http-publish-check/);
+  assert.match(await (await request("/sitemap.xml")).text(),/\/zh\/blog\/category\/seo/);
+  assert.doesNotMatch(await (await request("/blog/category/ai")).text(),/http-publish-check/);
+  const catalog=await json(await request("/api/admin/settings"));
+  const modified=structuredClone(catalog);
+  modified.settings.categories[0].zh="搜索增长";
+  const renamed=await json(await request("/api/admin/settings","PATCH",modified));
+  const listed=await (await request("/zh/blog/category/seo")).text();
+  assert.ok(listed.includes("搜索增长")&&listed.includes("http-publish-check")&&!listed.includes("@seo"));
+  renamed.settings.categories[0].visible=false;
+  const hidden=await json(await request("/api/admin/settings","PATCH",renamed));
+  assert.doesNotMatch(await (await request("/sitemap.xml")).text(),/\/category\/seo/);
+  const stillPublished=await (await request("/zh/blog")).text();
+  assert.ok(stillPublished.includes("http-publish-check")&&!stillPublished.includes("搜索增长"));
+  catalog.version=hidden.version;
+  await json(await request("/api/admin/settings","PATCH",catalog));
   const after = await homepage();
   assert.match(after, /id="writing"/);
   assert.match(after, /href="\/blog\?tag=SEO"/);

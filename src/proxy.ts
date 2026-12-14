@@ -5,6 +5,13 @@ export async function proxy(req: NextRequest) {
   const url = req.nextUrl.clone();
   const zh = url.pathname.startsWith("/zh/");
   if (zh) url.pathname = url.pathname.slice(3);
+  if (url.pathname === "/lab") {
+    url.pathname = (zh ? "/zh" : "") + "/blog/category/seo";
+    return NextResponse.redirect(
+      new URL(url.pathname + url.search, process.env.SITE_ORIGIN || url.origin),
+      301,
+    );
+  }
   const old = /^\/blog\/([a-z0-9-]+)$/.exec(url.pathname)?.[1];
   if (old) {
     const db = await database();
@@ -39,4 +46,6 @@ export async function proxy(req: NextRequest) {
   headers.set("x-actify-language", "zh");
   return NextResponse.rewrite(url, { request: { headers } });
 }
-export const config = { matcher: ["/zh/blog/:path*", "/blog/:slug"] };
+export const config = {
+  matcher: ["/lab", "/zh/lab", "/zh/blog/:path*", "/blog/:slug"],
+};

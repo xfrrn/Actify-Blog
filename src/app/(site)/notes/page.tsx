@@ -22,5 +22,5 @@ export async function generateMetadata() {
   };
 }
 export default function Page() {
-  return <Collection notes={true} />;
+  return <Collection />;
 }

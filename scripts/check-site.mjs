@@ -1,3 +1,4 @@
+import { getPosts } from "../src/lib/posts.ts";
 import assert from "node:assert/strict";
 import { allContent, publishedContent } from "../src/lib/cms-store.ts";
 import { markdownMetadata } from "../src/lib/markdown.ts";
@@ -10,6 +11,7 @@ const allPosts = (await allContent("posts")).flatMap((entry) => Object.entries(e
   return { ...post, slug: entry.slug, language, draft: !!entry.deletedAt || !entry.published?.[language], ...markdownMetadata(post.content) };
 }));
 const allProjects = (await publishedContent("projects")).map((entry) => ({ ...entry.published, slug: entry.slug, draft: false }));
+const categories=[...new Set((await Promise.all(["en","zh"].map(async lang=>(await getPosts(lang)).filter(p=>p.categorySlug&&!p.hideFromBlog).map(p=>(lang==="zh"?"/zh":"")+"/blog/category/"+p.categorySlug)))).flat())];
 await closeDatabase();
 
 // Run against a running production server: node scripts/check-site.mjs http://localhost:3000
@@ -22,7 +24,10 @@ const meta = (html, name) => [...html.matchAll(/<meta\s[^>]*>/g)]
   .filter(([tag]) => tag.includes(`name="${name}"`) || tag.includes(`property="${name}"`))
   .map(([tag]) => /content="([^"]*)"/.exec(tag)?.[1]);
 
-for (const path of ["/", "/projects", "/blog", "/notes", "/lab", ...allProjects.map((p) => `/projects/${p.slug}`), "/blog?category=missing", ...posts, "/rss.xml", "/sitemap.xml", "/robots.txt"]) {
+const moved=await fetch(new URL("/lab",origin),{redirect:"manual"});
+assert.equal(moved.status,301);
+assert.equal(new URL(moved.headers.get("location"),origin).pathname,"/blog/category/seo");
+for (const path of ["/", "/projects", "/blog", "/notes", ...categories, ...allProjects.map((p) => `/projects/${p.slug}`), "/blog?category=missing", ...posts, "/rss.xml", "/sitemap.xml", "/robots.txt"]) {
   const response = await fetch(new URL(path, origin), { redirect: "manual" });
   assert.equal(response.status, 200, path);
   const body = await response.text();
@@ -35,7 +40,7 @@ for (const path of ["/", "/projects", "/blog", "/notes", "/lab", ...allProjects.
     assert.ok(body.includes(`Sitemap: ${canonicalOrigin}/sitemap.xml`));
   } else if (path === "/sitemap.xml") {
     const urls = [...body.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
-    assert.deepEqual(urls.sort(), ["", "/blog", "/projects", "/notes", "/lab","/zh/blog", ...allProjects.map((p) => `/projects/${p.slug}`), ...allPosts.filter(p=>!p.draft).map(p=>(p.language==="zh"?"/zh":"")+"/blog/"+p.slug)].map((path) => canonicalOrigin + path).sort());
+    assert.deepEqual(urls.sort(), ["", "/blog", "/projects", "/notes", ...categories,"/zh/blog", ...allProjects.map((p) => `/projects/${p.slug}`), ...allPosts.filter(p=>!p.draft).map(p=>(p.language==="zh"?"/zh":"")+"/blog/"+p.slug)].map((path) => canonicalOrigin + path).sort());
   } else if (path !== "/rss.xml") {
     const pathname = new URL(path, origin).pathname;
     const zhOnly=posts.includes(path)&&!allPosts.some(p=>!p.draft&&p.language==="en"&&path==="/blog/"+p.slug);
@@ -94,7 +99,7 @@ for (const path of ["/", "/projects", "/blog", "/notes", "/lab", ...allProjects.
     assert.deepEqual(meta(body, "twitter:description"), meta(body, "description"));
   }
   if (path.startsWith("/blog?")) {
-    assert.ok(body.includes('aria-label="Post categories"'), "Category dropdown renders");
+    assert.ok(body.includes('aria-label="Post categories"'), "Category links render");
     assert.ok(!body.includes('name="project"') && !body.includes("关联项目"), "No project filter");
     assert.ok(body.includes('aria-label="Post timeline"'), "Timeline navigation renders");
     assert.ok(body.includes('content="noindex, follow"'), "Filtered views are not indexed");

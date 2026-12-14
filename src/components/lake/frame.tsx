@@ -354,7 +354,13 @@ export function LakeFrame({
         href={target}
         target={newTab ? "_blank" : undefined}
         rel={newTab ? "noopener noreferrer" : undefined}
-        className={mode === "bar" && path === target ? "here" : undefined}
+        className={
+          mode === "bar" &&
+          (path === target ||
+            (href === "/blog" && /^\/(zh\/)?blog\//.test(path)))
+            ? "here"
+            : undefined
+        }
         onClick={mode === "map" ? close : undefined}
       >
         {body}
@@ -402,7 +408,7 @@ export function LakeFrame({
             <span>{name}</span>
           </Link>
           <nav className="lake-nav" aria-label={t.navigation}>
-            {links.slice(0, 4).map((item, i) => renderLink(item, i, "bar"))}
+            {links.slice(0, 5).map((item, i) => renderLink(item, i, "bar"))}
             {!!links.length && (
               <button onClick={() => open("map")}>
                 <span>{copy.explore}</span>
@@ -458,7 +464,10 @@ export function LakeFrame({
             home
               ? ""
               : "lake-inner" +
-                (path === "/projects" || path === "/blog" || path === "/zh/blog"
+                (path === "/projects" ||
+                path === "/blog" ||
+                path === "/zh/blog" ||
+                path.includes("/blog/category/")
                   ? " lake-wide"
                   : "")
           }

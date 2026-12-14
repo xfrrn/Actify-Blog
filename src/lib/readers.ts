@@ -1,3 +1,4 @@
+import { categoryOf, defaultCategories } from "./categories.ts";
 import { randomBytes, createHash } from "node:crypto";
 import nodemailer from "nodemailer";
 import { database, transaction } from "./cms-db.ts";
@@ -112,15 +113,27 @@ export async function unsubscribe(token: string) {
 }
 export async function digestPreview(locale: string, topic: string) {
   const db = await database();
+  const catalog = topic
+    ? ((
+        await db.query(
+          "SELECT settings->'categories' categories FROM site_config WHERE id=1",
+        )
+      ).rows[0]?.categories ?? defaultCategories)
+    : [];
   const rows = await db.query(
     `SELECT slug,published->$1 AS post FROM content WHERE kind='posts' AND deleted_at IS NULL AND published ? $1 AND EXISTS(SELECT 1 FROM revisions WHERE content_id=content.id AND reason='publish' AND locale=$1 AND created_at>=now()-interval '7 days') ORDER BY updated_at DESC`,
     [locale],
   );
+  const selected = categoryOf(topic, catalog);
   return rows.rows
-    .filter(
-      ({ post: p }) =>
-        !p.hideFromFeed && (!topic || [p.category, ...p.tags].includes(topic)),
-    )
+    .filter(({ post: p }) => {
+      if (p.hideFromFeed) return false;
+      if (!topic || p.tags.includes(topic)) return true;
+      const category = categoryOf(p.category, catalog);
+      return category
+        ? category.visible && category === selected
+        : p.category === topic && !topic.startsWith("@");
+    })
     .map(
       ({ post: p, slug }) =>
         p.title +

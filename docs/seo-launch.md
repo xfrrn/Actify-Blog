@@ -2,6 +2,10 @@
 
 正式地址固定在 `src/data/site.tsx`：`https://actify.cc`。博客保留 `/blog` 和 `/blog/{slug}`；不创建博客子域名。旧的 `NEXT_PUBLIC_SITE_URL` 环境变量已不再使用，可以从构建设置中删除。
 
+## 文章分类与旧链接
+
+公开分类使用 `/blog/category/{slug}` 和 `/zh/blog/category/{slug}`，分别提供 canonical 与语言链接。只有当前语言列表中存在公开文章的可见分类进入 sitemap。空分类、标签筛选与旧的查询参数筛选使用 noindex, follow。检查 `/lab` 及 `/zh/lab` 返回 301，目标为相应语言的出海 SEO 分类，保留查询参数。移除或隐藏该分类后，旧入口最终回到文章列表。
+
 ## Cloudflare / DNS（必须手动完成）
 
 目前采用美国服务器 + Cloudflare 代理，服务器与缓存配置见 [后台部署](admin.md)。旧 Worker Custom Domain 需在切换时解绑。下面的边缘重定向仍需配置并在切换后复测。

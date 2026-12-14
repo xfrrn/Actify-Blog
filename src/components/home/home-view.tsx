@@ -32,7 +32,13 @@ export function HomeView({
     settings.pinned.indexOf(slug) < 0 ? 4 : settings.pinned.indexOf(slug);
   const recent = articles.filter((p) => !p.hideFromBlog);
   const posts = [...recent].sort((a, b) => rank(a.slug) - rank(b.slug));
-  const updates = resolveUpdates(DATA.now.items, locale, recent, projects);
+  const updates = resolveUpdates(
+    DATA.now.items,
+    locale,
+    recent,
+    projects,
+    settings.categories,
+  );
   const nowVisible = !hidden.includes("now") && updates.length > 0;
   const hasPosts = !hidden.includes("writing") && posts.length > 0;
   const order =

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useUnsavedChanges } from "./shell";
 import { adminApi, jsonBody, message } from "./api";
 import type { Config, SiteSettings } from "@/lib/site-config";
-import { nowPages, type UpdateItem } from "@/lib/now-links";
+import { nowPages as basePages, type UpdateItem } from "@/lib/now-links";
 import { LivePreview, type PreviewData } from "./live-preview";
 import { Undo2, Redo2 } from "lucide-react";
 import { HomeEditor, type HomePanel } from "./home-editor";
@@ -45,6 +45,14 @@ export function SettingsEditor({
     setDirty(dirty);
     return () => setDirty(false);
   }, [dirty, setDirty]);
+  const nowPages: Record<string, string> = {
+    ...basePages,
+    ...Object.fromEntries(
+      s.categories
+        .filter((c) => c.visible)
+        .map((c) => ["/blog/category/" + c.slug, "分类 · " + c[lang]]),
+    ),
+  };
   function change(data: Partial<SiteSettings>) {
     back([...past.slice(-79), s]);
     ahead([]);
@@ -345,12 +353,12 @@ export function SettingsEditor({
                           ? "关联已失效"
                           : external
                             ? "外部链接"
-                            : dest.startsWith("/blog/")
-                              ? "文章"
-                              : dest.startsWith("/projects/")
-                                ? "作品"
-                                : dest
-                                  ? nowPages[dest as keyof typeof nowPages]
+                            : nowPages[dest]
+                              ? nowPages[dest]
+                              : dest.startsWith("/blog/")
+                                ? "文章"
+                                : dest.startsWith("/projects/")
+                                  ? "作品"
                                   : "仅展示"}
                       </span>
                     </span>

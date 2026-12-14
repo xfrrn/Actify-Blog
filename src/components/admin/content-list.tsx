@@ -150,6 +150,14 @@ export function ContentList({ kind }: { kind: Kind }) {
               ? "记录想法，慢慢写，把完成的内容分享出去。"
               : "整理你做过的工具，让作品自己说话。"}
           </p>
+          {kind === "posts" && (
+            <Link
+              href="/admin/categories"
+              className="text-xs text-[var(--ink)] underline underline-offset-4"
+            >
+              管理文章分类
+            </Link>
+          )}
         </div>
         <Button onClick={create} disabled={busy} className="shrink-0 gap-1.5">
           <Plus className="size-4" />

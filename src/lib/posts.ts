@@ -1,3 +1,4 @@
+import { defaultCategories, postCategory } from "./categories.ts";
 import { database } from "./cms-db.ts";
 import { publishedContent } from "./cms-store.ts";
 import { selectPostTranslations } from "./blog-language.ts";
@@ -5,14 +6,15 @@ import { markdownMetadata } from "./markdown.ts";
 import type { Locale } from "./i18n";
 
 export async function getPosts(locale: Locale = "en") {
-  const raw: string =
-    (
-      await (
-        await database()
-      ).query(
-        "SELECT settings->>'tagAliases' AS aliases FROM site_config WHERE id=1",
-      )
-    ).rows[0]?.aliases || "";
+  const settings = (
+    await (
+      await database()
+    ).query(
+      "SELECT settings->>'tagAliases' AS aliases,settings->'categories' AS categories FROM site_config WHERE id=1",
+    )
+  ).rows[0];
+  const raw: string = settings?.aliases || "";
+  const categories = settings?.categories ?? defaultCategories;
   const aliases = new Map(
     raw
       .split("\n")
@@ -25,6 +27,7 @@ export async function getPosts(locale: Locale = "en") {
   const translations = (await publishedContent("posts")).flatMap((entry) =>
     Object.entries(entry.published!).map(([language, post]) => ({
       ...post,
+      ...postCategory(post.category, categories, locale),
       tags: [...new Set(post.tags.map((k) => aliases.get(k) || k))],
       languages: Object.keys(entry.published!),
       slug: entry.slug,

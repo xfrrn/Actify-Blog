@@ -1,3 +1,4 @@
+import { catalogSchema, defaultCategories } from "./categories";
 import { cache } from "react";
 import { z } from "zod";
 import { getSiteData, DATA } from "@/data/site";
@@ -25,7 +26,13 @@ const destination = z
   .trim()
   .max(2048)
   .refine((value) => {
-    if (!value || Object.hasOwn(nowPages, value)) return true;
+    if (
+      !value ||
+      value === "/lab" ||
+      /^\/blog\/category\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) ||
+      Object.hasOwn(nowPages, value)
+    )
+      return true;
     const content = /^\/(?:blog|projects)\/(.+)$/.exec(value);
     if (content) return slugSchema.safeParse(content[1]).success;
     if (!/^https:\/\/[^\s\\]+$/.test(value) || !url.safeParse(value).success)
@@ -172,6 +179,7 @@ const mainOrder = z
     "首页各模块必须且只能出现一次",
   );
 const schema = z.object({
+  categories: catalogSchema,
   home: homeSchema.default(initialHome),
   name: label.max(36),
   email: z.union([z.literal(""), z.email()]),
@@ -214,6 +222,8 @@ export type SiteSettings = z.infer<typeof schema>;
 export type Config = { version: number; settings: SiteSettings };
 // Only attach links to the original starter cards. An explicit empty choice stays empty.
 function withStarterLink(item: UpdateItem, locale: "zh" | "en"): UpdateItem {
+  if (item.destination === "/lab")
+    return { ...item, destination: "/blog/category/seo" };
   if (item.destination !== undefined) return item;
   const starter = getSiteData(locale).now.items.find(
     (x) =>
@@ -250,6 +260,7 @@ function defaults(locale: "zh" | "en") {
   };
 }
 const initial: SiteSettings = {
+  categories: defaultCategories,
   name: DATA.name,
   avatar: "",
   email: DATA.contact.email,
@@ -283,6 +294,22 @@ export const siteConfig = cache(async (): Promise<Config> => {
   const settings = { ...initial, ...row.settings };
   settings.order = mainOrder.parse(settings.order);
   settings.home = { ...initialHome, ...row.settings.home };
+  const menu = settings.home.menu;
+  if (menu.some((item) => item.href === "/lab")) {
+    const oldDefault =
+      menu.map((item) => item.href).join(",") ===
+      "/,/blog,/projects,/notes,/lab,resources,/#feedback,/#about,saved";
+    settings.home.menu = menu.filter((item) => item.href !== "/lab");
+    if (oldDefault)
+      settings.home.menu.splice(
+        4,
+        0,
+        ...settings.home.menu.splice(
+          settings.home.menu.findIndex((item) => item.href === "/#about"),
+          1,
+        ),
+      );
+  }
   for (const locale of ["zh", "en"] as const) {
     const p = settings[locale];
     settings[locale] = {

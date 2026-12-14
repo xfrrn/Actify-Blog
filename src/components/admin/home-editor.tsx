@@ -81,7 +81,7 @@ function Links({
       <p className="admin-muted">
         {footer
           ? "页脚链接从左到右排列，在所有前台页面生效。"
-          : "前四个可见项目进入桌面导航，全部可见项目进入探索地图和手机菜单。"}{" "}
+          : "前五个可见项目进入桌面导航，全部可见项目进入探索地图和手机菜单。"}{" "}
         选择内置功能，或填写站内路径、HTTPS
         地址。关闭“关于我”或“留言板”后，相应的首页锚点自动隐藏。
       </p>
@@ -540,7 +540,7 @@ export function HomeEditor({
           "/blog",
           "/projects",
           "/notes",
-          "/lab",
+          "/blog/category/seo",
           "/reader",
           "/rss.xml",
           "/#about",

@@ -1119,3 +1119,43 @@
     max-width: 5.5em;
   }
 }
+.lake .archive-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0 0 1.6rem;
+  padding-block: 1.25rem;
+  border-block: 1px solid var(--border);
+}
+.lake .archive-categories a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px 12px;
+  font-size: 0.89rem;
+  color: var(--muted-foreground);
+}
+.lake .archive-categories small {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.76;
+}
+.lake .archive-categories a:hover,
+.lake .archive-categories [aria-current] {
+  color: var(--peach);
+  border-color: var(--peach);
+  background: color-mix(in srgb, var(--peach) 9%, transparent);
+}
+@media (max-width: 560px) {
+  .lake .archive-categories {
+    gap: 0.45rem;
+  }
+  .lake .archive-categories a {
+    font-size: 0.82rem;
+    padding: 5px 9px;
+  }
+}

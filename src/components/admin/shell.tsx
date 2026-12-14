@@ -15,6 +15,7 @@ import {
   LogOut,
   LayoutDashboard,
   BookOpen,
+  Tags,
   Boxes,
   Images,
   MessagesSquare,
@@ -33,6 +34,7 @@ import { NewPost } from "./new-post";
 const pages = [
   ["", "工作台", LayoutDashboard, 2],
   ["posts", "文章", BookOpen, 1],
+  ["categories", "文章分类", Tags, -1],
   ["projects", "作品", Boxes, 4],
   ["media", "素材库", Images, -1],
   ["feedback", "反馈", MessagesSquare, 3],

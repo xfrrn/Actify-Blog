@@ -1,3 +1,4 @@
+import { categoryPath } from "@/lib/categories";
 import { Discussion } from "@/components/blog/discussion";
 import { database } from "@/lib/cms-db";
 import { ReaderActions } from "@/components/lake/discover";
@@ -196,7 +197,16 @@ export default async function Blog({
           <span>
             {post.readingMinutes} {t.minRead}
           </span>
-          {post.category && <span>{post.category}</span>}
+          {post.categorySlug ? (
+            <Link
+              className="hover:underline"
+              href={categoryPath(post.categorySlug, locale)}
+            >
+              {post.category}
+            </Link>
+          ) : (
+            post.category && <span>{post.category}</span>
+          )}
           {post.updatedAt && post.updatedAt !== post.date && (
             <span>
               {t.updated}{" "}

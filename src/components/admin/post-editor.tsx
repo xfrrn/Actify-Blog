@@ -1,6 +1,7 @@
 "use client";
 import { Writer } from "./writer";
 import { Revisions } from "./revisions";
+import { categoryOf, type Category } from "@/lib/categories";
 import Link from "next/link";
 import { useMemo, useRef, useState, type ClipboardEvent } from "react";
 import {
@@ -70,7 +71,13 @@ export function EditorError({
     </div>
   ) : null;
 }
-export function PostEditor({ initial }: { initial: ContentRecord<"posts"> }) {
+export function PostEditor({
+  initial,
+  categories,
+}: {
+  categories: Category[];
+  initial: ContentRecord<"posts">;
+}) {
   const editor = useEditor(initial);
   const [locale, setLocale] = useState<"zh" | "en">(
     initial.data.zh ? "zh" : "en",
@@ -316,14 +323,45 @@ export function PostEditor({ initial }: { initial: ContentRecord<"posts"> }) {
                       {editor.server.locked && " · 发布后锁定"}
                     </span>
                   </label>
-                  <label className="admin-field">
-                    分类
-                    <input
+                  <div className="admin-field">
+                    <div className="flex items-baseline justify-between">
+                      <label htmlFor="post-category">分类</label>
+                      <Link
+                        className="text-xs font-normal text-[var(--ink)]"
+                        href="/admin/categories"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        管理分类 ↗
+                      </Link>
+                    </div>
+                    <select
+                      id="post-category"
                       className="admin-input mt-2"
                       value={post.category}
                       onChange={(e) => update({ category: e.target.value })}
-                    />
-                  </label>
+                    >
+                      <option value="">未分类</option>
+                      {post.category &&
+                        !categories.some(
+                          (c) => "@" + c.slug === post.category,
+                        ) && (
+                          <option value={post.category}>
+                            {categoryOf(post.category, categories)?.[locale] ||
+                              (post.category.startsWith("@")
+                                ? "分类已移除"
+                                : post.category)}{" "}
+                            · 原分类
+                          </option>
+                        )}
+                      {categories.map((c) => (
+                        <option value={"@" + c.slug} key={c.slug}>
+                          {c.icon} {c[locale]}
+                          {!c.visible ? "（已隐藏）" : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                   <label className="admin-field">
                     标签（逗号分隔）
                     <TagsInput

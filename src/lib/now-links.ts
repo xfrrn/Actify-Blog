@@ -1,10 +1,10 @@
+import { categoryPath, type Category } from "./categories";
 import type { Locale } from "./i18n";
 import type { SiteSettings } from "./site-config";
 import type { Post } from "./posts";
 
 export const nowPages = {
   "/blog": "博客列表",
-  "/lab": "SEO 实验",
   "/projects": "作品列表",
   "/notes": "短记",
   "/reader": "读者中心",
@@ -17,10 +17,18 @@ export function resolveUpdates(
   locale: Locale,
   posts: Pick<Post, "slug" | "language" | "hideFromBlog">[],
   projects: { slug: string }[],
+  categories: Category[],
 ) {
   return items.map((item) => {
     let href = item.destination || "";
-    if (href.startsWith("/blog/")) {
+    if (href.startsWith("/blog/category/") || href === "/lab") {
+      const slug =
+        href === "/lab" ? "seo" : href.slice("/blog/category/".length);
+      href = categoryPath(
+        categories.some((c) => c.slug === slug && c.visible) ? slug : "",
+        locale,
+      );
+    } else if (href.startsWith("/blog/")) {
       const post = posts.find(
         (p) => !p.hideFromBlog && "/blog/" + p.slug === href,
       );

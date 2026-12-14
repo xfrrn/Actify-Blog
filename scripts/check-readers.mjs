@@ -14,7 +14,7 @@ try{
  const profile=await reader(session);assert.equal(profile.subscribed,false);
  const db=await database();
  await db.query("UPDATE readers SET subscribed=true,topic='SEO' WHERE id=$1",[profile.id]);
- const {id}=await importDraft("reader-test","zh",{...emptyTranslation(),title:"订阅测试",description:"摘要",category:"SEO",content:"正文"});
+ const {id}=await importDraft("reader-test","zh",{...emptyTranslation(),title:"订阅测试",description:"摘要",category:"@seo",content:"正文"});
  assert.equal(await deliverDigests(send),0);
  await updateContent("posts",id,{action:"publish",locale:"zh",version:1});
  await Promise.all([deliverDigests(send),deliverDigests(send)]);assert.equal(letters.length,1);

@@ -160,10 +160,9 @@ export const defaultMenu = [
   link("文章", "Blog", "/blog", 7),
   link("作品", "Projects", "/projects", 1),
   link("短记", "Notes", "/notes", 2),
-  link("SEO 实验", "SEO lab", "/lab", 6),
+  link("关于我", "About me", "/#about", 4),
   link("资源补给", "Resources", "resources", 5),
   link("留言", "Feedback", "/#feedback", 3),
-  link("关于我", "About me", "/#about", 4),
   link("随身书架", "Bookmarks", "saved", 7),
 ];
 export const defaultFooter = [
@@ -183,7 +182,10 @@ export function siteHref(href: string, lang: Locale, hidden: HomeKey[]) {
     (hidden.includes("contact") && href.startsWith("/#contact"))
   )
     return "";
-  return lang === "zh" && href === "/blog" ? "/zh/blog" : href;
+  return lang === "zh" &&
+    (href === "/blog" || href.startsWith("/blog/category/"))
+    ? "/zh" + href
+    : href;
 }
 export function maxCopyLength(key: CopyKey) {
   if (key === "heroTitle") return 36;

@@ -1,3 +1,4 @@
+import { postCategory } from "@/lib/categories";
 import { assistantInfo, suggest } from "@/lib/studio-assistant";
 import { searchMetrics } from "@/lib/search-metrics";
 import { siteConfig, saveConfig } from "@/lib/site-config";
@@ -362,13 +363,17 @@ async function handle(request: Request, context: Context) {
         const status = params.get("status") || "all";
         const locale = params.get("locale");
         const category = params.get("category");
+        const catalog =
+          kind === "posts" ? (await siteConfig()).settings.categories : [];
+        const label = (value: string) =>
+          postCategory(value, catalog, "zh", true).category;
         const categories = [
           ...new Set(
             kind === "posts"
               ? entries.flatMap((entry) =>
                   !entry.deletedAt
                     ? Object.values(entry.data as PostData)
-                        .map((translation) => translation.category)
+                        .map((translation) => label(translation.category))
                         .filter(Boolean)
                     : [],
                 )
@@ -386,7 +391,7 @@ async function handle(request: Request, context: Context) {
                 ];
                 return (
                   (!locale || lang === locale) &&
-                  (!category || post.category === category) &&
+                  (!category || label(post.category) === category) &&
                   post.title.toLocaleLowerCase().includes(query) &&
                   (status !== "published" || !!published) &&
                   (status !== "draft" ||
