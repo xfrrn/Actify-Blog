@@ -16,7 +16,7 @@
     "test:feedback": "node scripts/check-admin.mjs",
     "data:backup": "node scripts/admin.mjs backup",
     "data:restore": "node scripts/admin.mjs restore",
-    "test:studio": "node scripts/check-studio.mjs && node scripts/check-mcp.mjs && node scripts/check-readers.mjs && node scripts/check-search.mjs && node scripts/check-assistant.mjs",
+    "test:studio": "node scripts/check-studio.mjs && node scripts/check-mcp.mjs && node scripts/check-readers.mjs && node scripts/check-search.mjs",
     "mcp": "node scripts/studio-mcp.mjs",
     "test:editor": "node scripts/check-editor.mjs",
     "test:cms": "node scripts/check-cms.mjs",

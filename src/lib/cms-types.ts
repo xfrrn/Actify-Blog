@@ -77,6 +77,7 @@ export type ContentRecord<K extends Kind = Kind> = {
 };
 export type Media = {
   uses?: number;
+  sources?: string[];
   alt?: string;
   id: string;
   filename: string;

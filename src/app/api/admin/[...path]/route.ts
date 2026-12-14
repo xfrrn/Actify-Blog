@@ -1,5 +1,4 @@
 import { postCategory } from "@/lib/categories";
-import { assistantInfo, suggest } from "@/lib/studio-assistant";
 import { searchMetrics } from "@/lib/search-metrics";
 import { siteConfig, saveConfig } from "@/lib/site-config";
 import { z } from "zod";
@@ -22,14 +21,15 @@ import {
 } from "@/lib/admin-auth";
 import {
   importDraft,
+  lockMediaReferences,
   allContent,
   createContent,
   getContent,
   updateContent,
   CmsError,
 } from "@/lib/cms-store";
-import { database } from "@/lib/cms-db";
-import { listMedia, uploadImage } from "@/lib/media";
+import { database, transaction } from "@/lib/cms-db";
+import { deleteMedia, getMedia, listMedia, uploadImage } from "@/lib/media";
 import type { PostData, ProjectData } from "@/lib/cms-types";
 
 export const runtime = "nodejs";
@@ -118,18 +118,20 @@ async function handle(request: Request, context: Context) {
           key: z.int(),
         })
         .parse(await readJson(request));
-      const db = await database();
-      const query = key
-        ? await db.query(
-            "UPDATE experiments SET details=$1,version=version+1 WHERE id=$2 AND version=$3 RETURNING *",
-            [details, key, version],
-          )
-        : await db.query(
-            "INSERT INTO experiments(details) VALUES($1) RETURNING *",
-            [details],
-          );
-      if (!query.rowCount) throw new CmsError(409, "实验已更新，请刷新。");
-      return json(query.rows[0]);
+      return await transaction(async (db) => {
+        await lockMediaReferences(db, details);
+        const query = key
+          ? await db.query(
+              "UPDATE experiments SET details=$1,version=version+1 WHERE id=$2 AND version=$3 RETURNING *",
+              [details, key, version],
+            )
+          : await db.query(
+              "INSERT INTO experiments(details) VALUES($1) RETURNING *",
+              [details],
+            );
+        if (!query.rowCount) throw new CmsError(409, "实验已更新，请刷新。");
+        return json(query.rows[0]);
+      });
     }
     if (section === "comments" && method === "PATCH") {
       const { key, status } = z
@@ -142,13 +144,6 @@ async function handle(request: Request, context: Context) {
         await database()
       ).query("UPDATE comments SET status=$1 WHERE id=$2", [status, key]);
       return json({ ok: true });
-    }
-    if (section === "assistant" && !id) {
-      if (method === "GET") return json(assistantInfo());
-      if (method === "POST") {
-        await consumeLimit("admin:assistant", 10, 60);
-        return json(await suggest(await readJson(request, 150000)));
-      }
     }
     if (section === "search-metrics" && method === "GET" && !id) {
       try {
@@ -234,6 +229,11 @@ async function handle(request: Request, context: Context) {
           )
         ).rows[0].n,
       });
+    if (section === "media" && id && method === "GET")
+      return json(await getMedia(id));
+    if (section === "media" && id && method === "DELETE") {
+      return json(await deleteMedia(id));
+    }
     if (section === "media" && id && method === "PATCH") {
       // A logical folder is the first segment of the display name. Storage keys never change.
       if (params.get("move") === "1") {
@@ -421,4 +421,4 @@ async function handle(request: Request, context: Context) {
     return apiError(error);
   }
 }
-export { handle as GET, handle as POST, handle as PATCH };
+export { handle as GET, handle as POST, handle as PATCH, handle as DELETE };

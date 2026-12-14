@@ -18,7 +18,7 @@
 
 每条内容有 JSONB `data`（草稿）、`published`（线上快照）和递增 `version`。保存、发布在同一个 PostgreSQL 事务内锁定内容行并核对版本，409 冲突不覆盖新内容。每次发布只替换所选语言。撤回后其他已发布译文仍可访问；全部撤回后详情与分享图返回 404，列表、RSS、站点地图移除该地址。回收站撤下所有译文；恢复只回到草稿。首次发布后地址锁定，文章可恢复到单语检查点，自动保存不会逐次创建历史版本，未提供永久删除。
 
-作品草稿与线上版本同样分开；修改首页精选、排序、简介后需发布。素材上传生成公开链接。接收实际解码、重新编码的 JPEG / PNG / WebP / GIF，最多 10MB、2500 万输入像素、动画最多 100 帧。保留已有外部图片、视频地址，不提供视频上传和素材永久删除。
+作品草稿与线上版本同样分开；修改首页精选、排序、简介后需发布。素材上传生成公开链接。接收实际解码、重新编码的 JPEG / PNG / WebP / GIF，最多 10MB、2500 万输入像素、动画最多 100 帧。保留已有外部图片、视频地址，不提供视频上传。清理未引用图片见 [素材库操作说明](studio.md#清理未引用的图片)。
 
 ## 数据与命令
 
@@ -32,7 +32,7 @@ DATABASE_URL=postgresql://actify:替换为实际密码@127.0.0.1:5432/actify_blo
 
 图片全部使用 R2 时无需配置本地目录。本地开发图片与旧素材默认保存在 `.data/uploads/`；只有需要保留本地图片时，才额外设置 `DATA_DIR` 指向持久化目录，例如 `/var/lib/actify`。数据库文件由 PostgreSQL 管理，不放进应用目录。CLI 读取 `.env.local` / `.env`，进程环境变量优先。
 
-线上新图片存储在 R2，PostgreSQL 保留文件名、尺寸、类型、存储位置和永久公开 URL。素材库、封面和正文直接使用这个 URL。旧本地记录继续从 `/media/` 读取，不删除已有文件。
+线上新图片存储在 R2，PostgreSQL 保留文件名、尺寸、类型、存储位置和永久公开 URL。素材库、封面和正文直接使用这个 URL。旧本地记录继续从 `/media/` 读取，切换存储不会自动清理原图。
 
 ```sh
 pnpm data:backup /private/backups/actify-2026-09-21
@@ -49,9 +49,15 @@ ADMIN_PASSWORD=
 
 保护自动启用：登录每 IP 最多 10 次 / 10 分钟、全站最多 100 次 / 10 分钟；后台写入最多 120 次 / 分钟，图片上传最多 20 次 / 分钟。错误格式的登录请求也计数，账号和密码错误使用相同提示。限流计数保存在 PostgreSQL，重启不清零，超限返回 429 和 Retry-After。退出登录不受写入限流影响。写入接口同时校验来源和请求大小。
 
+## 素材删除
+
+- 仅在独立的 `/admin/media` 页面提供单张永久删除。接口 `DELETE /api/admin/media/{id}` 校验同源请求、管理员会话和写入限流。服务端根据数据库记录确定存储位置，只接受应用生成的图片文件名，禁止客户端指定对象键。R2 公开地址必须匹配当前配置，使用原存储桶的 DeleteObject 权限。
+- 列表、未引用筛选和删除以文件名匹配已保存的文章、作品（含回收站与发布快照）、网站配置、历史版本、预约及实验记录。纯文本中出现同名文件也会受到保护。站外引用和未保存的内容无法检测。保存与删除通过素材行锁协调，引用冲突返回 409，素材不存在返回 404。应用的完整备份从获取快照前到原图复制结束会阻止后台删除。
+- R2 使用签名 DELETE，本地素材只移除上传目录对应的原图。原图删除成功后才删除数据库记录。存储拒绝操作时保留记录。网络中断或数据库提交失败时两边状态可能短暂不一致，先核对再重试同一素材。删除不会清除旧备份和 [R2 自定义域名缓存](https://developers.cloudflare.com/r2/reference/consistency/)。单独的数据库备份无法还原原图。
+
 ## Cloudflare R2 素材
 
-在 R2 选择现有存储桶 `blog`，创建仅授权该桶的 **Object Read & Write** S3 凭据。后台用 Access Key ID / Secret Access Key，通过 S3 API 上传和备份，不使用 Cloudflare 全局 API Key。Endpoint 从存储桶设置复制，去掉末尾 `/blog`，保留 `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`，签名 region 为 `auto`（桶的位置显示 APAC 也使用 auto）。[R2 S3 API](https://developers.cloudflare.com/r2/api/s3/api/)。
+在 R2 选择现有存储桶 `blog`，创建仅授权该桶的 **Object Read & Write** S3 凭据。后台用 Access Key ID / Secret Access Key，通过 S3 API 上传、备份和删除，不使用 Cloudflare 全局 API Key。Endpoint 从存储桶设置复制，去掉末尾 `/blog`，保留 `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`，签名 region 为 `auto`（桶的位置显示 APAC 也使用 auto）。[R2 S3 API](https://developers.cloudflare.com/r2/api/s3/api/)。
 
 此桶已绑定公开图片域名 `img.actify.cc`，截图显示域名活动且访问已启用。生产使用这个 Custom Domain，可使用 Cloudflare 缓存；无需启用公共开发 URL `r2.dev`。[公开存储桶说明](https://developers.cloudflare.com/r2/buckets/public-buckets/)。不要把备份、数据库或私密文件放进这个公开素材桶。
 
@@ -278,7 +284,7 @@ pnpm test:admin
 
 测试连接取 `TEST_DATABASE_URL`，未设置时取 `DATABASE_URL`。测试账号需有 CREATEDB 权限：每次创建随机 `actify_test_*` 库，结束只清理本次创建的库，不操作原博客库。生产账号不必有此权限，另行配置测试账号即可。
 
-核心测试验证真实并发保存、限流、pg_dump 备份和 pg_restore 恢复，并拒绝损坏备份。R2 测试使用假凭据和模拟传输，核对 S3 签名、上传失败、混合备份与不覆盖恢复。HTTP 测试从空数据库启动，验证自动建表、权限、来源、动态发布、译文、RSS / sitemap / 分享图、作品、媒体、审核，重启后检查缺失表补齐、内容与图片保留。
+核心测试验证真实并发保存、限流、pg_dump 备份和 pg_restore 恢复，并拒绝损坏备份。R2 测试使用假凭据和模拟传输，核对 S3 签名、上传和删除失败、引用保护、并发写入及删除、混合备份与不覆盖恢复。HTTP 测试从空数据库启动，验证自动建表、权限、来源、动态发布、译文、RSS / sitemap / 分享图、作品、媒体、审核，重启后检查缺失表补齐、内容与图片保留。
 
 完整站点检查使用与运行服务相同的 DATABASE_URL，不修改内容；连接时会初始化缺少的 CMS 表：
 

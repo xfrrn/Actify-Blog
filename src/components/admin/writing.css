@@ -420,11 +420,6 @@
 .draft-side .admin-muted {
   font-size: 12px;
 }
-.draft-side .writing-tools button {
-  max-width: 100%;
-  white-space: normal;
-  height: auto;
-}
 .draft-side [role="alert"],
 .draft-work > [role="alert"] {
   font-size: 13px;

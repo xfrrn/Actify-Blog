@@ -2,10 +2,10 @@ import sharp from "sharp";
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile, unlink } from "node:fs/promises";
 import { join } from "node:path";
-import { database, dataDirectory } from "./cms-db.ts";
+import { database, dataDirectory, transaction } from "./cms-db.ts";
 import { CmsError } from "./cms-store.ts";
 import type { Media } from "./cms-types.ts";
-import { mediaStorage, writeR2Image } from "./r2.ts";
+import { deleteR2Image, mediaStorage, writeR2Image } from "./r2.ts";
 
 export async function uploadImage(bytes: Buffer, name: string, mime: string) {
   if (!bytes.length || bytes.length > 10 * 1024 * 1024)
@@ -91,10 +91,87 @@ export async function uploadImage(bytes: Buffer, name: string, mime: string) {
   }
   return media;
 }
+// Use the same definition for the library, unused filter and final delete check.
+// Match the stored filename so both /media/ links and public R2 URLs are covered.
+const usageSql = `
+  SELECT count(*)::int AS uses, array_agg(DISTINCT source ORDER BY source) AS sources FROM (
+    SELECT CASE WHEN c.deleted_at IS NOT NULL THEN '回收站'
+                WHEN c.kind='projects' THEN '作品'
+                WHEN strpos(c.published::text,m.filename)>0 THEN '已发布文章'
+                ELSE '文章草稿' END AS source
+      FROM content c WHERE strpos(c.data::text,m.filename)>0 OR strpos(c.published::text,m.filename)>0
+    UNION ALL SELECT '网站设置' FROM site_config WHERE strpos(settings::text,m.filename)>0
+    UNION ALL SELECT '版本历史' FROM revisions WHERE strpos(snapshot::text,m.filename)>0
+    UNION ALL SELECT '预约发布' FROM schedule WHERE strpos(snapshot::text,m.filename)>0
+    UNION ALL SELECT '实验记录' FROM experiments WHERE strpos(details::text,m.filename)>0
+  ) refs`;
+const withUsage = `SELECT m.*,u.uses,coalesce(u.sources,'{}') AS sources
+  FROM media m CROSS JOIN LATERAL (${usageSql}) u`;
+
+export async function getMedia(id: string) {
+  const {
+    rows: [item],
+  } = await (await database()).query<Media>(withUsage + " WHERE m.id=$1", [id]);
+  if (!item) throw new CmsError(404, "素材不存在。");
+  return { ...item, url: item.url || "/media/" + item.filename };
+}
+
+export async function deleteMedia(id: string) {
+  return transaction(async (db) => {
+    // The backup CLI holds the exclusive counterpart through the last file copy.
+    const guard = await db.query(
+      "SELECT pg_try_advisory_xact_lock_shared(816274, 2) AS available",
+    );
+    if (!guard.rows[0].available)
+      throw new CmsError(409, "正在备份素材，请稍后再试。");
+    // Serialize concurrent saves and deletes on this asset only. Re-read usage
+    // AFTER acquiring the lock, in a fresh READ COMMITTED statement snapshot.
+    const locked = await db.query(
+      "SELECT id FROM media WHERE id=$1 FOR UPDATE",
+      [id],
+    );
+    if (!locked.rowCount)
+      throw new CmsError(404, "素材不存在或已删除，请刷新列表。");
+    const {
+      rows: [item],
+    } = await db.query<Media>(withUsage + " WHERE m.id=$1", [id]);
+    if (item.uses !== 0)
+      throw new CmsError(
+        409,
+        "素材仍被" + item.sources?.join("、") + "引用，请先解除引用。",
+      );
+    if (
+      !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\.(?:png|webp|jpg|gif)$/.test(
+        item.filename,
+      )
+    )
+      throw new CmsError(409, "素材文件名不符合存储规则，已取消删除。");
+    // The object key is derived only from the locked record. A failed storage
+    // request leaves the row available for retry, even after a lost response.
+    if (item.storage === "r2") {
+      await deleteR2Image(item.filename, item.url);
+    } else if (
+      item.storage === "local" &&
+      (!item.url || item.url === "/media/" + item.filename)
+    ) {
+      try {
+        await unlink(join(dataDirectory(), "uploads", item.filename));
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT")
+          throw new CmsError(500, "本地文件删除失败，已保留素材记录。");
+      }
+    } else throw new CmsError(409, "素材存储位置不一致，已取消删除。");
+    await db.query("DELETE FROM media WHERE id=$1", [id]);
+    return { deleted: true };
+  });
+}
 export async function listMedia(page = 1, q = "", unused = false, folder = "") {
   const db = await database();
-  const query = `WITH usage AS (SELECT m.*,((SELECT count(*) FROM content c WHERE strpos(c.data::text,m.filename)>0 OR strpos(c.published::text,m.filename)>0)+(SELECT count(*) FROM site_config WHERE strpos(settings::text,m.filename)>0)+(SELECT count(*) FROM revisions WHERE strpos(snapshot::text,m.filename)>0))::int AS uses FROM media m WHERE strpos(lower(m.name||' '||m.alt),lower($1))>0 AND ($3='' OR (strpos(m.name,'/')>0 AND split_part(m.name,'/',1)=$3)))
- SELECT * FROM usage WHERE NOT $2::boolean OR uses=0`;
+  const query =
+    withUsage +
+    ` WHERE strpos(lower(m.name||' '||m.alt),lower($1))>0
+    AND ($3='' OR (strpos(m.name,'/')>0 AND split_part(m.name,'/',1)=$3))
+    AND (NOT $2::boolean OR u.uses=0)`;
   const { rows } = await db.query<Media>(
     query + " ORDER BY created_at DESC,id DESC LIMIT 24 OFFSET $4",
     [q, unused, folder, (page - 1) * 24],

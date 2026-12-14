@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp } from "node:fs/promises";
+import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawn } from "node:child_process";
@@ -76,6 +76,8 @@ try {
   const setCookie = login.headers.get("set-cookie"); assert.match(setCookie, /HttpOnly/); assert.match(setCookie, /Secure/); assert.match(setCookie, /SameSite=Strict/);
   cookie = setCookie.split(";")[0];
   assert.equal((await request("/admin/posts")).status, 200);
+  assert.equal((await request("/api/admin/assistant")).status, 404);
+  assert.equal((await request("/api/admin/assistant", "POST", {})).status, 404);
   for (const path of ["/admin","/admin/home","/admin/categories","/admin/insights","/admin/settings","/admin/transfer","/admin/feedback"])assert.equal((await request(path)).status,200,path);
   assert.equal((await request("/api/admin/export","GET",undefined,false)).status,401);
   const config=await json(await request("/api/admin/settings"));
@@ -250,6 +252,17 @@ try {
   assert.equal((await json(await move("","封面/test.png"))).name,media.name);
   const imageResponse = await request(media.url); assert.equal(imageResponse.status, 200); assert.match(imageResponse.headers.get("cache-control"), /immutable/);
   assert.equal((await request("/api/admin/media", "POST", {}, false)).status, 401);
+  const disposable = await json(await fetch(origin + "/api/admin/media", { method: "POST", headers: { Origin: origin, Cookie: cookie, "Content-Type": "image/png", "X-Filename": "unused.png" }, body: image }), 201);
+  const disposePath = "/api/admin/media/" + disposable.id;
+  assert.equal((await request(disposePath, "DELETE", undefined, false)).status, 401);
+  assert.equal((await request(disposePath, "DELETE", undefined, true, { Origin: "https://example.org" })).status, 403);
+  assert.equal((await request(disposable.url)).status, 200);
+  assert.equal((await request(disposePath,"GET",undefined,false)).status,401);
+  assert.equal((await json(await request(disposePath))).uses,0);
+  assert.deepEqual(await json(await request(disposePath, "DELETE")), { deleted: true });
+  assert.equal((await request(disposePath, "DELETE")).status, 404);
+  assert.equal((await request(disposable.url)).status, 404);
+  await assert.rejects(readFile(join(process.env.DATA_DIR, "uploads", disposable.filename)), { code: "ENOENT" });
   await probe.query("UPDATE rate_limits SET count=20 WHERE key='admin:upload'");
   assert.equal((await fetch(`${origin}/api/admin/media`, { method: "POST", headers: { Origin: origin, Cookie: cookie, "Content-Type": "image/png" }, body: image })).status, 429);
   await probe.query("UPDATE rate_limits SET expires=0 WHERE key='admin:upload'");
@@ -303,6 +316,10 @@ try {
   assert.ok(!(await discover()).some((item) => item.type === "projects"));
   assert.doesNotMatch(await (await request("/projects")).text(), /id="http-project"/);
   assert.equal((await fetch(`${origin}/api/admin/media`, { method: "POST", headers: { Origin: origin, Cookie: cookie, "Content-Type": "image/png" }, body: '<svg onload="alert(1)"/>' })).status, 400);
+  const protectedAsset = (await json(await request("/api/admin/media"))).items.find(item => item.id === media.id);
+  assert.deepEqual(new Set(protectedAsset.sources), new Set(["作品", "网站设置"]));
+  assert.ok(!(await json(await request("/api/admin/media?unused=true"))).items.some(item => item.id === media.id));
+  assert.equal((await request("/api/admin/media/" + media.id, "DELETE")).status, 409);
   await json(await request("/api/admin/media/"+media.id,"PATCH",{alt:"素材替代文字",previous:""}));
   assert.equal((await json(await request("/api/admin/media?q="+encodeURIComponent("替代文字")))).total,1);
   const feedback = { painPoint: "测试反馈内容足够长 <script>bad</script>", searchQuery: "PRIVATE-SEARCH-MARKER", locale: "zh", website: "" };

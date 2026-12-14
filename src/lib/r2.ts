@@ -38,7 +38,7 @@ async function requestObject(location: ReturnType<typeof objectLocation>, init: 
   try {
     const signed = await client.sign(`${config.endpoint}/${config.bucket}/${key}`, init);
     return await fetch(signed, { redirect: "error", signal: AbortSignal.timeout(15000) });
-  } catch { throw new CmsError(502, "暂时无法连接 R2，素材未保存，请稍后重试。"); }
+  } catch { throw new CmsError(502, "暂时无法确认 R2 操作结果，请稍后重试。"); }
 }
 
 export async function readR2Image(filename: string, expectedUrl?: string) {
@@ -59,4 +59,14 @@ export async function writeR2Image(filename: string, mime: string, bytes: Buffer
     if (!(await readR2Image(filename, expectedUrl)).equals(bytes)) throw new CmsError(409, "R2 中存在同名但内容不同的图片，已停止操作，未覆盖文件。");
   } else if (!response.ok) throw new CmsError(502, `R2 上传失败（${response.status}），请检查存储桶和访问权限。`);
   return location.url;
+}
+
+export async function deleteR2Image(filename: string, expectedUrl: string) {
+  if (mediaStorage() !== "r2" || !expectedUrl)
+    throw new CmsError(503, "当前环境与 R2 素材记录不匹配，已取消删除。");
+  const location = objectLocation(filename, expectedUrl);
+  const response = await requestObject(location, { method: "DELETE" });
+  await response.body?.cancel();
+  if (response.status !== 204 && response.status !== 200)
+    throw new CmsError(502, `R2 删除失败（${response.status}），已保留素材记录。请检查权限和存储桶规则后重试。`);
 }

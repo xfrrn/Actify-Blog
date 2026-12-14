@@ -3,7 +3,7 @@ import { cache } from "react";
 import { z } from "zod";
 import { getSiteData, DATA } from "@/data/site";
 import { database, transaction } from "./cms-db";
-import { CmsError } from "./cms-store";
+import { CmsError, lockMediaReferences } from "./cms-store";
 import { slugSchema, translationSchema } from "./cms-types";
 import { nowPages, type UpdateItem } from "./now-links";
 import {
@@ -324,6 +324,7 @@ export async function saveConfig(value: unknown) {
     .object({ version: z.int().nonnegative(), settings: schema })
     .parse(value);
   return transaction(async (db) => {
+    await lockMediaReferences(db, settings);
     await db.query(
       "INSERT INTO site_config VALUES(1,0,$1) ON CONFLICT DO NOTHING",
       [initial],

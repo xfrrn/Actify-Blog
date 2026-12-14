@@ -40,6 +40,8 @@ Markdown 支持目录、GFM 表格、任务列表、代码高亮和代码标题�
 
 [湖畔工作室](docs/studio.md#湖畔工作室) 支持主题切换、快捷命令、创作日历、卡片视图、素材文件夹和站内阅读趋势。登录后打开 `/admin/home` 进入[首页可视化编辑](docs/studio.md#可视化编辑)。原 `/admin/settings` 保留表单模式。
 
+[素材库](docs/studio.md#清理未引用的图片) 可筛选未引用图片。管理员确认删除后，服务端复查引用，删除对应的 R2 对象或本地原图，再移除素材记录。
+
 从 `/admin` 开始写作、管理双语发布与排期。`/admin/settings` 配置网站，`/admin/transfer` 导入导出，`/admin/insights` 查看实验与统计。读者入口为 `/reader`。参阅 [Studio 使用、可选接入与本地验收](docs/studio.md)。
 
 ## 湖畔小屋

@@ -70,6 +70,7 @@ try {
     assert.equal(login.status(), 200);
     const path = origin + "/admin/posts/" + p.id;
     await page.goto(path);
+    assert.equal(await page.getByText("AI 写作助手").count(),0);
     const button = (name) => page.getByRole("button", { name, exact: true });
     const click = (name) => button(name).click();
     const cm = page.getByLabel("Markdown 正文", { exact: true });

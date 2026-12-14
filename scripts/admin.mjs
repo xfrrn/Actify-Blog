@@ -27,23 +27,28 @@ export async function createBackup(destination) {
   await mkdir(output, { recursive: false, mode: 0o700 });
   await mkdir(join(output, "uploads"), { mode: 0o700 });
   const client = await (await database()).connect();
+  const files = {};
   let rows;
   try {
+    // Acquire before taking the snapshot. No delete may run between pg_dump
+    // and the final image copy, even after the read-only transaction commits.
+    await client.query("SELECT pg_advisory_lock(816274, 2)");
     await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
     const { rows: [snapshot] } = await client.query("SELECT pg_export_snapshot() AS id");
     rows = (await client.query("SELECT * FROM media ORDER BY id")).rows;
     await pgTool("pg_dump", ["--format=custom", "--no-owner", "--no-acl", `--snapshot=${snapshot.id}`,
       "--exclude-table-data=public.reader_keys","--exclude-table-data=public.sessions", "--exclude-table-data=public.rate_limits", "--file", join(output, "actify.dump")]);
     await client.query("COMMIT");
-  } catch (error) { await client.query("ROLLBACK"); throw error; }
-  finally { client.release(); }
-  const files = {};
-  for (const { filename, storage, url } of rows) {
-    if (!mediaFilename.test(filename)) throw new Error("Invalid media filename.");
-    const relative = `uploads/${filename}`;
-    if (storage === "r2") await writeFile(join(output, relative), await readR2Image(filename, url), { mode: 0o600 });
-    else await copyFile(join(dataDirectory(), relative), join(output, relative));
-    files[relative] = hash(await readFile(join(output, relative)));
+    for (const { filename, storage, url } of rows) {
+      if (!mediaFilename.test(filename)) throw new Error("Invalid media filename.");
+      const relative = `uploads/${filename}`;
+      if (storage === "r2") await writeFile(join(output, relative), await readR2Image(filename, url), { mode: 0o600 });
+      else await copyFile(join(dataDirectory(), relative), join(output, relative));
+      files[relative] = hash(await readFile(join(output, relative)));
+    }
+  } finally {
+    // Close this session to release the lock and abort any unfinished snapshot.
+    client.release(true);
   }
   await writeFile(join(output, "media.json"), JSON.stringify(rows), { mode: 0o600 });
   for (const name of ["actify.dump", "media.json"]) files[name] = hash(await readFile(join(output, name)));

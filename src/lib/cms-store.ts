@@ -24,6 +24,37 @@ export class CmsError extends Error {
     this.retryAfter = retryAfter;
   }
 }
+// Protect new references until the writer commits. Deletion holds FOR UPDATE
+// on the same row and rechecks all committed sources before touching storage.
+export async function lockMediaReferences(db: PoolClient, payload: unknown) {
+  const text = JSON.stringify(payload);
+  const pattern =
+    /[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}\.(?:jpg|png|webp|gif)/g;
+  const files = [...new Set(text.match(pattern) ?? [])];
+  if (!files.length) return;
+  const { rows } = await db.query<{ filename: string }>(
+    "SELECT filename FROM media WHERE filename=ANY($1::text[]) ORDER BY filename FOR KEY SHARE",
+    [files],
+  );
+  if (rows.length === files.length) return;
+  const present = new Set(rows.map((r) => r.filename));
+  const origins = [process.env.R2_PUBLIC_URL, process.env.SITE_ORIGIN]
+    .filter(Boolean)
+    .map((origin) => origin!.replace(/\/+$/, ""));
+  // Ignore unrelated external images, including other sites with UUID names.
+  for (const match of text.matchAll(pattern)) {
+    if (present.has(match[0])) continue;
+    const prefix = text.slice(0, match.index);
+    if (
+      /(?:^|[\s"'(<])\/media\/$/.test(prefix) ||
+      origins.some((origin) => prefix.endsWith(origin + "/media/"))
+    )
+      throw new CmsError(
+        409,
+        "内容引用的素材已删除或不存在，请重新选择图片后保存。",
+      );
+  }
+}
 type Row = {
   id: string;
   kind: Kind;
@@ -181,6 +212,7 @@ export async function updateContent<K extends Kind>(
         data = (kind === "posts" ? postSchema : projectSchema).parse(
           input.data,
         ) as typeof data;
+        await lockMediaReferences(db, data);
         if (input.source === "mcp" && kind === "posts" && locale) {
           if (draft) await checkpoint("before_mcp");
           await checkpoint("mcp", (data as PostData)[locale]);
@@ -317,6 +349,7 @@ export async function importDraft(
 ) {
   const data = postSchema.parse({ [locale]: draft });
   return transaction(async (db) => {
+    await lockMediaReferences(db, data);
     const result = await db.query(
       "INSERT INTO content(id,kind,slug,data,updated_at) VALUES($1,'posts',$2,$3,$4) ON CONFLICT(kind,slug) DO NOTHING RETURNING id",
       [randomUUID(), slugSchema.parse(slug), data, new Date().toISOString()],

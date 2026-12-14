@@ -8,7 +8,7 @@ import {
   type ClipboardEvent,
   type DragEvent,
 } from "react";
-import { Upload, ImagePlus, Check, Copy, X } from "lucide-react";
+import { Upload, ImagePlus, Check, Copy, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Media } from "@/lib/cms-types";
 import { adminApi, jsonBody, message } from "./api";
@@ -44,6 +44,13 @@ export function MediaLibrary({
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [copied, setCopied] = useState("");
+  const [pending, setPending] = useState<Media | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [notice, setNotice] = useState("");
+  const confirmation = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (pending) confirmation.current?.showModal();
+  }, [pending]);
   const input = useRef<HTMLInputElement>(null);
   const request = useRef(0);
   const cancelLoad = useCallback(() => {
@@ -60,6 +67,12 @@ export function MediaLibrary({
         `media?page=${page}&q=${encodeURIComponent(query)}&unused=${unused}&folder=${encodeURIComponent(folder)}`,
       );
       if (sequence === request.current) {
+        if (folder && !result.folders.includes(folder)) {
+          selectFolder("");
+          setPage(1);
+        } else if (!result.items.length && page > 1) {
+          setPage(Math.max(1, Math.ceil(result.total / 24)));
+        }
         setItems(result.items);
         collect(result.folders);
         setTotal(result.total);
@@ -72,8 +85,35 @@ export function MediaLibrary({
     void load();
     return cancelLoad;
   }, [load, cancelLoad]);
+  async function remove() {
+    if (!pending || pending.uses !== 0 || deleting || busy || onSelect) return;
+    setDeleting(true);
+    cancelLoad();
+    setError("");
+    setNotice("");
+    try {
+      await adminApi("media/" + encodeURIComponent(pending.id), {
+        method: "DELETE",
+      });
+      setItems((current) => current.filter((item) => item.id !== pending.id));
+      setNotice(
+        "已删除「" +
+          pending.name +
+          "」和对应的" +
+          (pending.storage === "r2" ? " R2 原图。" : "本地原图。"),
+      );
+    } catch (error) {
+      setError(message(error));
+    } finally {
+      confirmation.current?.close();
+      setPending(null);
+      setDeleting(false);
+      await load();
+    }
+  }
   async function upload(files: File[]) {
-    if (!files.length || busy) return;
+    if (!files.length || busy || pending) return;
+    setNotice("");
     setBusy(true);
     setError("");
     try {
@@ -151,17 +191,24 @@ export function MediaLibrary({
           {busy ? "正在上传…" : "选择图片"}
         </Button>
       </div>
+      {notice && (
+        <p role="status" className="mt-4 break-all text-sm">
+          {notice}
+        </p>
+      )}
       {error && (
         <p role="alert" className="mt-4 text-sm text-destructive">
           {error}{" "}
-          <a
-            href="/admin/login"
-            target="_blank"
-            rel="noreferrer"
-            className="underline"
-          >
-            重新登录
-          </a>
+          {error.includes("登录") && (
+            <a
+              href="/admin/login"
+              target="_blank"
+              rel="noreferrer"
+              className="underline"
+            >
+              重新登录
+            </a>
+          )}
         </p>
       )}
       <div className="my-3 flex flex-wrap items-center gap-4">
@@ -227,9 +274,14 @@ export function MediaLibrary({
               </p>
               <p className="text-[11px] text-muted-foreground">
                 {item.width} × {item.height} · {Math.ceil(item.size / 1024)} KB
-                · 引用 {item.uses}
+                · {item.storage === "r2" ? "R2" : "本地"}
               </p>
-              <div className="flex flex-wrap gap-2">
+              <p className="text-xs text-muted-foreground">
+                {item.uses === 0
+                  ? "未引用"
+                  : "引用 " + item.uses + " · " + item.sources?.join("、")}
+              </p>
+              <div className="flex flex-wrap items-center gap-1">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -246,6 +298,7 @@ export function MediaLibrary({
                 <Button
                   variant="outline"
                   size="sm"
+                  className="px-2"
                   onClick={async () => {
                     const alt = prompt(
                       "替代文字 · 用于下次插图，不修改已有文章",
@@ -288,6 +341,19 @@ export function MediaLibrary({
                 >
                   移动
                 </Button>
+                {!onSelect && item.uses === 0 && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="ml-auto gap-1 px-1.5 text-destructive hover:text-destructive"
+                    aria-label={"删除 " + item.name}
+                    disabled={busy || deleting}
+                    onClick={() => setPending(item)}
+                  >
+                    <Trash2 className="size-3.5" />
+                    删除
+                  </Button>
+                )}
                 {onSelect && (
                   <Button
                     size="sm"
@@ -310,6 +376,69 @@ export function MediaLibrary({
         </p>
       )}
       <Pagination page={page} total={total} pageSize={24} onChange={setPage} />
+      {pending && (
+        <dialog
+          ref={confirmation}
+          aria-labelledby="delete-media-title"
+          aria-describedby="delete-media-warning"
+          onCancel={(e) => {
+            if (deleting) e.preventDefault();
+          }}
+          onClose={() => setPending(null)}
+          className="w-[min(420px,92vw)] rounded-xl p-6 shadow-xl"
+        >
+          <h2 id="delete-media-title" className="text-lg font-semibold">
+            永久删除这张图片？
+          </h2>
+          <div className="my-5 flex items-center gap-3 rounded-lg border bg-muted/20 p-3">
+            <img
+              src={pending.url}
+              alt=""
+              className="size-16 shrink-0 rounded object-contain"
+            />
+            <div className="min-w-0 text-sm">
+              <p className="break-all font-medium">{pending.name}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {pending.width} × {pending.height} ·{" "}
+                {Math.ceil(pending.size / 1024)} KB · 未引用
+              </p>
+            </div>
+          </div>
+          <div
+            id="delete-media-warning"
+            className="space-y-2 text-sm leading-relaxed"
+          >
+            <p>
+              将同时删除素材记录和
+              {pending.storage === "r2"
+                ? " Cloudflare R2 中的"
+                : "本地磁盘上的"}
+              原图，无法撤销。
+            </p>
+            <p className="text-muted-foreground">
+              请确认站外没有使用这张图，其他窗口也没有尚未保存的引用。删除后缓存图片可能短时间内仍可访问。
+            </p>
+          </div>
+          <div className="mt-6 flex justify-end gap-3">
+            <Button
+              variant="outline"
+              disabled={deleting}
+              onClick={() => confirmation.current?.close()}
+            >
+              取消
+            </Button>
+            <Button
+              variant="destructive"
+              className="gap-2 bg-red-700 text-white hover:bg-red-800"
+              disabled={deleting}
+              onClick={remove}
+            >
+              <Trash2 className="size-4" />
+              {deleting ? "正在删除…" : "永久删除"}
+            </Button>
+          </div>
+        </dialog>
+      )}
     </section>
   );
 }
