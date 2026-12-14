@@ -25,7 +25,7 @@ Windows PowerShell 首次配置使用 `Copy-Item .env.example .env.local`。打�
 | --- | --- |
 | `/admin/categories` | 文章分类、双语名称与简介、图标、排序、显示状态和文章数 |
 | `/admin/posts` | 搜索、状态 / 分类 / 语言筛选；文章编辑、回收站与恢复 |
-| 文章编辑页 | Markdown 实时预览，停止输入 2 秒后自动保存，Ctrl / Cmd + S 手动保存 |
+| [文章编辑页](docs/studio.md#写文章) | CodeMirror 6、Markdown 分栏预览、查找替换，停止输入 2 秒后自动保存，Ctrl / Cmd + S 手动保存 |
 | `/admin/projects` | 中英文简介、封面、视频地址、技术标签、链接、排序与首页精选 |
 | `/admin/feedback` | 审核匿名反馈，搜索词仅管理员可见 |
 | `/admin/media` | 选择、拖放或粘贴图片；复制链接；编辑页选封面或插入正文 |
@@ -72,6 +72,8 @@ pnpm test:r2
 pnpm build
 pnpm test:admin
 ```
+
+完成构建后，`pnpm test:editor` 使用 playwright-core 启动本机 Edge，检查桌面及手机宽度的写作、格式与模板、图片粘贴、双语草稿和发布。可通过 `EDITOR_BROWSER=chrome` 切换本机浏览器。测试在随机回环端口及独立临时数据库中运行，图片仅保存到临时目录。
 
 测试使用真实 PostgreSQL，通过 `TEST_DATABASE_URL`（未设置时使用 `DATABASE_URL`）的账号创建随机临时库并在结束后清理，需要 CREATEDB 权限，不操作原库内容。备份检查需要 `pg_dump` / `pg_restore` 在 PATH 中，或设置 `PG_BIN_DIR`。覆盖启动自动建表、并发保存与限流、草稿隔离、中英文发布、鉴权、图片解码、反馈审核、生产 HTTP 输出、重启与备份恢复。`test:r2` 仅模拟 S3 传输，不会使用真实 R2 密钥或存储桶；`test:admin` 自动启动和关闭临时生产服务，需要先构建。
 

@@ -18,11 +18,20 @@
     "data:restore": "node scripts/admin.mjs restore",
     "test:studio": "node scripts/check-studio.mjs && node scripts/check-mcp.mjs && node scripts/check-readers.mjs && node scripts/check-search.mjs && node scripts/check-assistant.mjs",
     "mcp": "node scripts/studio-mcp.mjs",
+    "test:editor": "node scripts/check-editor.mjs",
     "test:cms": "node scripts/check-cms.mjs",
     "test:r2": "node scripts/check-r2.mjs",
     "test:admin": "node scripts/check-admin.mjs"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3",
+    "@lezer/highlight": "^1.2.5",
     "@radix-ui/react-accordion": "^1.2.12",
     "@radix-ui/react-avatar": "^1.1.11",
     "@radix-ui/react-icons": "^1.3.2",
@@ -70,6 +79,7 @@
     "@types/react-dom": "^19.2.3",
     "eslint": "^9.39.2",
     "eslint-config-next": "16.3.5",
+    "playwright-core": "1.66.0",
     "postcss": "^8.5.6",
     "typescript": "^5.9.3"
   },

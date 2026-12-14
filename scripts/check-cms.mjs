@@ -48,6 +48,7 @@ try {
   await change("publish", { locale: "zh" });
   assert.equal(post.published.zh.title, "未发布修改");
   const meta = markdownMetadata(zh.content);
+  assert.deepEqual(meta.toc.map((item) => item.offset), [0, zh.content.lastIndexOf("## 中文标题")]);
   assert.deepEqual(meta.toc.map((item) => item.id), ["section-中文标题", "section-中文标题-2"]);
   assert.equal(markdownMetadata("中".repeat(601)).readingMinutes, 3);
   assert.equal(markdownMetadata("## 湖畔\n\nHello **world**").wordCount, 4);

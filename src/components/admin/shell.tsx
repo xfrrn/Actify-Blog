@@ -73,7 +73,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
       } catch {}
     }
     function palette(e: KeyboardEvent) {
-      if (!isLogin && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      if (
+        !e.defaultPrevented &&
+        !isLogin &&
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "k"
+      ) {
         e.preventDefault();
         query("");
         dialog.current?.showModal();

@@ -3,16 +3,26 @@ import { Writer } from "./writer";
 import { Revisions } from "./revisions";
 import { categoryOf, type Category } from "@/lib/categories";
 import Link from "next/link";
-import { useMemo, useRef, useState, type ClipboardEvent } from "react";
+import { useState, useRef, useEffect, useDeferredValue, useMemo } from "react";
+import type { EditorView } from "@codemirror/view";
 import {
   ArrowLeft,
-  Bold,
-  Code,
-  Heading2,
-  ImagePlus,
-  Link as LinkIcon,
   ExternalLink,
+  PanelRight,
+  Maximize2,
+  Minimize2,
+  Columns2,
+  Eye,
+  PenLine,
+  Check,
+  CloudCheck,
+  Clock3,
+  ListTree,
+  X,
 } from "lucide-react";
+import { MarkdownPad, insertImage } from "./markdown-pad";
+import { IconTile } from "./scenery";
+import "./writing.css";
 import { Button } from "@/components/ui/button";
 import { MarkdownBody } from "@/components/blog/markdown-body";
 import { LanguageProvider } from "@/components/layout/language-provider";
@@ -27,50 +37,7 @@ import { MediaPicker, uploadFile } from "./media-library";
 import { message } from "./api";
 import { TagsInput } from "./fields";
 
-export function EditorError({
-  error,
-  retry,
-}: {
-  error: string;
-  retry: () => void;
-}) {
-  return error ? (
-    <div
-      role="alert"
-      className="my-4 rounded-lg border border-destructive/40 p-4 text-sm leading-relaxed"
-    >
-      <p className="text-destructive">{error}</p>
-      <div className="mt-2 flex flex-wrap gap-4">
-        <button className="underline underline-offset-4" onClick={retry}>
-          重试保存
-        </button>
-        <a
-          className="underline underline-offset-4"
-          href="/admin/login"
-          target="_blank"
-          rel="noreferrer"
-        >
-          在新标签页登录
-        </a>
-        <button
-          className="underline underline-offset-4"
-          onClick={() => {
-            if (
-              confirm("请先复制需要保留的修改。重新载入将丢弃当前未保存内容。")
-            ) {
-              sessionStorage.removeItem(
-                `actify-draft:${location.pathname.split("/").at(-1)}`,
-              );
-              location.reload();
-            }
-          }}
-        >
-          重新载入
-        </button>
-      </div>
-    </div>
-  ) : null;
-}
+import { EditorError } from "./editor-error";
 export function PostEditor({
   initial,
   categories,
@@ -82,18 +49,82 @@ export function PostEditor({
   const [locale, setLocale] = useState<"zh" | "en">(
     initial.data.zh ? "zh" : "en",
   );
-  const [view, setView] = useState<"edit" | "preview">("edit");
+
+  const [view, setView] = useState<"edit" | "preview" | "split">("edit");
   const [picker, setPicker] = useState<"body" | "cover" | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [focus, toggle] = useState(false),
-    [slash, open] = useState(false);
-  const textarea = useRef<HTMLTextAreaElement>(null);
-  const selection = useRef({ start: 0, end: 0 });
+  const [focus, toggle] = useState(false);
+  const [panel, showPanel] = useState<boolean | null>(null);
+  const [attempted, warn] = useState(false);
+  const controllerRef = useRef<EditorView | null>(null);
   const post = editor.draft.data[locale];
-  const metadata = useMemo(
-    () => markdownMetadata(post?.content || ""),
-    [post?.content],
-  );
+  const content = useDeferredValue(post?.content || "");
+  const metadata = useMemo(() => markdownMetadata(content), [content]);
+  const missing = post
+    ? [
+        !post.title.trim() && "标题",
+        !post.description.trim() && "摘要",
+        !post.content.trim() && "正文",
+        !post.date && "日期",
+      ].filter(Boolean)
+    : [];
+  const disabled = editor.acting || !!editor.server.deletedAt || uploading;
+  const previewPane = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    function escape(event: KeyboardEvent) {
+      if (
+        event.key !== "Escape" ||
+        event.defaultPrevented ||
+        document.querySelector("dialog[open]")
+      )
+        return;
+      if (focus) toggle(false);
+      else if (panel === true) showPanel(false);
+    }
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [focus, panel]);
+  useEffect(() => {
+    if (view !== "split") return;
+    const scroller = controllerRef.current?.scrollDOM;
+    const pane = previewPane.current;
+    if (!scroller || !pane) return;
+    const sync = () => {
+      pane.scrollTop =
+        ((pane.scrollHeight - pane.clientHeight) * scroller.scrollTop) /
+        Math.max(1, scroller.scrollHeight - scroller.clientHeight);
+    };
+    sync();
+    scroller.addEventListener("scroll", sync);
+    return () => scroller.removeEventListener("scroll", sync);
+  }, [view, locale]);
+  useEffect(() => {
+    const narrow = window.matchMedia("(max-width:760px)");
+    function preferSingle() {
+      if (narrow.matches) setView((mode) => (mode === "split" ? "edit" : mode));
+    }
+    narrow.addEventListener("change", preferSingle);
+    return () => narrow.removeEventListener("change", preferSingle);
+  }, []);
+  function togglePanel() {
+    if (focus) toggle(false);
+    if (view === "split") setView("edit");
+    showPanel(
+      focus ||
+        view === "split" ||
+        !(panel ?? window.matchMedia("(min-width: 1180px)").matches),
+    );
+  }
+  async function upload(file: File) {
+    setUploading(true);
+    try {
+      return (await uploadFile(file)).url;
+    } catch (e) {
+      editor.setError(message(e));
+    } finally {
+      setUploading(false);
+    }
+  }
   const update = (patch: Partial<Translation>) =>
     editor.change({
       ...editor.draft,
@@ -112,41 +143,40 @@ export function PostEditor({
     }
     toggle(false);
     setLocale(next);
-    open(false);
-    selection.current = { start: 0, end: 0 };
-  }
-  function insert(before: string, after = "", placeholder = "") {
-    if (!post) return;
-    const { start, end } = selection.current;
-    const text =
-      before + (post.content.slice(start, end) || placeholder) + after;
-    update({
-      content: post.content.slice(0, start) + text + post.content.slice(end),
-    });
-    requestAnimationFrame(() => {
-      textarea.current?.focus();
-      textarea.current?.setSelectionRange(
-        start + before.length,
-        start + text.length - after.length,
-      );
-    });
-  }
-  async function paste(event: ClipboardEvent<HTMLTextAreaElement>) {
-    const file = [...event.clipboardData.files][0];
-    if (!file) return;
-    event.preventDefault();
-    setUploading(true);
-    try {
-      const image = await uploadFile(file);
-      insert(`\n![图片说明](${image.url})\n`);
-    } catch (error) {
-      editor.setError(message(error));
-    } finally {
-      setUploading(false);
-    }
+    warn(false);
+    setView("edit");
   }
   async function publish() {
     if (!post) return;
+    if (missing.length) {
+      toggle(false);
+      if (!post.description.trim() || !post.date) {
+        setView("edit");
+        showPanel(true);
+        if (!post.date)
+          document
+            .querySelector<HTMLDetailsElement>(".draft-extra")
+            ?.setAttribute("open", "");
+      }
+      const field = !post.description.trim()
+        ? "文章摘要"
+        : !post.date
+          ? "发布日期"
+          : !post.title.trim()
+            ? "文章标题"
+            : "Markdown 正文";
+      if (field === "文章标题" || field === "Markdown 正文") {
+        setView("edit");
+        showPanel(false);
+      }
+      requestAnimationFrame(() =>
+        document
+          .querySelector<HTMLElement>('[aria-label="' + field + '"]')
+          ?.focus(),
+      );
+      warn(true);
+      return;
+    }
     if (
       !confirm(
         `将${locale === "zh" ? "中文" : "英文"}版本发布到 ${locale === "zh" ? "/zh" : ""}/blog/${editor.draft.slug}？`,
@@ -176,46 +206,57 @@ export function PostEditor({
       : editor.dirty
         ? "有未保存的修改"
         : `已保存 ${new Date(editor.server.updatedAt).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}`;
+
   return (
     <div
-      className={
-        "editing-cabin mx-auto max-w-[1280px] px-5 pb-16 sm:px-8 " +
-        (focus ? "fixed inset-0 z-40 overflow-y-auto bg-background" : "")
-      }
+      className="editing-cabin"
+      data-panel={focus || view === "split" ? "false" : (panel ?? "auto")}
+      data-mode={view}
+      data-focus={focus}
     >
-      <div className="sticky top-0 z-20 -mx-5 flex flex-wrap items-center justify-between gap-3 border-b bg-background px-5 py-4 sm:-mx-8 sm:px-8">
-        <Link
-          href="/admin/posts"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground"
-        >
-          <ArrowLeft className="size-4" />
-          文章列表
+      <header className="draft-top">
+        <Link href="/admin/posts" className="draft-back" aria-label="文章列表">
+          <ArrowLeft size={16} />
+          <span>文章列表</span>
         </Link>
-        <div className="flex flex-wrap items-center gap-2">
-          <span role="status" className="mr-2 text-xs text-muted-foreground">
-            {status}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={
-              editor.saving || editor.acting || !!editor.server.deletedAt
-            }
-            onClick={() => void editor.save().catch(() => {})}
+        <span role="status" className="draft-save">
+          {!editor.dirty && !editor.error && <CloudCheck size={15} />}
+          {uploading ? "上传图片中…" : status}
+        </span>
+        {post && (
+          <button
+            type="button"
+            className="draft-settings"
+            aria-controls="post-settings"
+            onClick={togglePanel}
           >
-            保存草稿
-          </Button>
-          <Button
-            size="sm"
-            disabled={
-              !post || editor.acting || !!editor.server.deletedAt || uploading
-            }
-            onClick={publish}
-          >
-            {editor.server.published?.[locale] ? "发布更新" : "发布"}
-          </Button>
-        </div>
-      </div>
+            <PanelRight size={16} />
+            文章设置
+          </button>
+        )}
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={
+            uploading ||
+            editor.saving ||
+            editor.acting ||
+            !!editor.server.deletedAt
+          }
+          onClick={() => void editor.save().catch(() => {})}
+        >
+          保存草稿
+        </Button>
+        <Button
+          size="sm"
+          disabled={
+            !post || editor.acting || !!editor.server.deletedAt || uploading
+          }
+          onClick={publish}
+        >
+          {editor.server.published?.[locale] ? "发布更新" : "发布"}
+        </Button>
+      </header>
       <EditorError
         error={editor.error}
         retry={() => void editor.save().catch(() => {})}
@@ -228,41 +269,9 @@ export function PostEditor({
           </Button>
         </div>
       )}
-      <fieldset
-        disabled={editor.acting || !!editor.server.deletedAt || uploading}
-        className="min-w-0"
-      >
+      <fieldset disabled={disabled} className="min-w-0">
         <legend className="sr-only">文章编辑</legend>
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex gap-6">
-            {(["zh", "en"] as const).map((lang) => (
-              <button
-                key={lang}
-                type="button"
-                onClick={() => switchLanguage(lang)}
-                aria-pressed={locale === lang}
-                className={`border-b-2 pb-3 text-sm ${locale === lang ? "border-foreground font-medium" : "border-transparent text-muted-foreground"}`}
-              >
-                {lang === "zh" ? "中文" : "English"}
-                <span className="ml-2 text-xs text-muted-foreground">
-                  {editor.server.published?.[lang]
-                    ? "已发布"
-                    : editor.draft.data[lang]
-                      ? "草稿"
-                      : "未创建"}
-                </span>
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={preview}
-            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-          >
-            完整预览
-            <ExternalLink className="size-3" />
-          </button>
-        </div>
+
         {!post ? (
           <div className="py-20 text-center">
             <h1 className="text-xl font-semibold">
@@ -271,110 +280,295 @@ export function PostEditor({
             <p className="admin-muted mt-3">
               译文独立保存和发布，未发布时网站继续展示已有版本。
             </p>
+            <Button
+              className="mt-6 mr-3"
+              variant="outline"
+              onClick={() => switchLanguage(locale === "en" ? "zh" : "en")}
+            >
+              返回{locale === "en" ? "中文" : "英文"}版本
+            </Button>
             <Button className="mt-6" onClick={() => update(emptyTranslation())}>
               开始写{locale === "en" ? "英文" : "中文"}版本
             </Button>
           </div>
         ) : (
-          <>
-            <div className="py-7">
-              <h1 className="sr-only">编辑文章</h1>
-              <input
-                aria-label="文章标题"
-                value={post.title}
-                maxLength={200}
-                placeholder="给这篇记录起个标题"
-                onChange={(event) => update({ title: event.target.value })}
-                className="w-full min-w-0 bg-transparent text-[28px] font-semibold tracking-tight outline-none placeholder:text-muted-foreground/60 focus-visible:ring-2 focus-visible:ring-ring rounded-md"
-              />
-              <textarea
-                aria-label="文章摘要"
-                value={post.description}
-                maxLength={1000}
-                placeholder="用一两句话，说明这篇文章写了什么。"
-                rows={2}
-                onChange={(event) =>
-                  update({ description: event.target.value })
-                }
-                className="mt-4 w-full resize-y rounded-md bg-transparent text-sm leading-relaxed text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              />
-            </div>
-            <div className="writer-settings">
-              <details className="mb-7 rounded-xl border p-4">
-                <summary className="cursor-pointer text-sm font-medium">
-                  文章设置{" "}
-                  <span className="ml-3 text-xs font-normal text-muted-foreground">
-                    地址、分类、标签、日期与封面
-                  </span>
-                </summary>
-                <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  <label className="admin-field">
-                    文章地址
-                    <input
-                      className="admin-input mt-2 font-mono"
-                      value={editor.draft.slug}
-                      disabled={editor.server.locked}
-                      onChange={(e) =>
-                        editor.change({ ...editor.draft, slug: e.target.value })
-                      }
-                    />
-                    <span className="mt-1 block break-all text-xs font-normal text-muted-foreground">
-                      {locale === "zh" ? "/zh" : ""}/blog/{editor.draft.slug}
-                      {editor.server.locked && " · 发布后锁定"}
-                    </span>
-                  </label>
-                  <div className="admin-field">
-                    <div className="flex items-baseline justify-between">
-                      <label htmlFor="post-category">分类</label>
-                      <Link
-                        className="text-xs font-normal text-[var(--ink)]"
-                        href="/admin/categories"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        管理分类 ↗
-                      </Link>
-                    </div>
-                    <select
-                      id="post-category"
-                      className="admin-input mt-2"
-                      value={post.category}
-                      onChange={(e) => update({ category: e.target.value })}
+          <div className="draft-layout">
+            <section className="draft-work">
+              <div className="draft-switch">
+                <h1 className="sr-only">编辑文章</h1>
+                <div className="draft-languages">
+                  {(["zh", "en"] as const).map((lang) => (
+                    <button
+                      key={lang}
+                      type="button"
+                      onClick={() => switchLanguage(lang)}
+                      aria-pressed={locale === lang}
+                      className="draft-lang"
                     >
-                      <option value="">未分类</option>
-                      {post.category &&
-                        !categories.some(
-                          (c) => "@" + c.slug === post.category,
-                        ) && (
-                          <option value={post.category}>
-                            {categoryOf(post.category, categories)?.[locale] ||
-                              (post.category.startsWith("@")
-                                ? "分类已移除"
-                                : post.category)}{" "}
-                            · 原分类
-                          </option>
-                        )}
-                      {categories.map((c) => (
-                        <option value={"@" + c.slug} key={c.slug}>
-                          {c.icon} {c[locale]}
-                          {!c.visible ? "（已隐藏）" : ""}
+                      {lang === "zh" ? "中文" : "English"}
+                      <span className="lang-state">
+                        {editor.server.published?.[lang]
+                          ? "已发布"
+                          : editor.draft.data[lang]
+                            ? "草稿"
+                            : "未创建"}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <div className="draft-views">
+                  {(
+                    [
+                      ["edit", "写作", PenLine],
+                      ["split", "分栏", Columns2],
+                      ["preview", "预览", Eye],
+                    ] as const
+                  ).map(([id, text, Icon]) => (
+                    <button
+                      type="button"
+                      data-view={id}
+                      key={id}
+                      aria-pressed={view === id}
+                      onClick={() => {
+                        setView(id);
+                        if (id !== "preview")
+                          requestAnimationFrame(() =>
+                            controllerRef.current?.focus(),
+                          );
+                      }}
+                    >
+                      <Icon />
+                      {text}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="draft-icon"
+                  title={focus ? "退出专注 (Esc)" : "专注写作"}
+                  aria-label={focus ? "退出专注" : "专注写作"}
+                  onClick={() => toggle(!focus)}
+                >
+                  {focus ? <Minimize2 /> : <Maximize2 />}
+                </button>
+              </div>
+              <div className="draft-paper">
+                <textarea
+                  rows={1}
+                  aria-label="文章标题"
+                  className="draft-title"
+                  placeholder="文章标题"
+                  value={post.title}
+                  maxLength={200}
+                  onChange={(event) =>
+                    update({
+                      title: event.target.value.replace(/[\r\n]+/g, " "),
+                    })
+                  }
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter" || event.nativeEvent.isComposing)
+                      return;
+                    event.preventDefault();
+                    if (view === "preview") setView("edit");
+                    requestAnimationFrame(() => controllerRef.current?.focus());
+                  }}
+                />
+                <div className="draft-body">
+                  <MarkdownPad
+                    key={locale}
+                    controllerRef={controllerRef}
+                    value={post.content}
+                    onChange={(value) => update({ content: value })}
+                    disabled={disabled}
+                    onImage={upload}
+                    pick={() => setPicker("body")}
+                  />
+                  {view !== "edit" && (
+                    <section className="draft-preview" aria-label="网站预览">
+                      <div className="draft-preview-head">
+                        <Eye size={15} />
+                        网站预览
+                        <button type="button" onClick={preview}>
+                          完整预览 <ExternalLink size={13} />
+                        </button>
+                      </div>
+                      <div ref={previewPane} className="draft-render">
+                        <LanguageProvider locale={locale}>
+                          <div className="prose min-w-0 max-w-full dark:prose-invert wrap-anywhere">
+                            <MarkdownBody
+                              content={content || "*预览会显示在这里。*"}
+                            />
+                          </div>
+                        </LanguageProvider>
+                      </div>
+                    </section>
+                  )}
+                </div>
+                <footer className="draft-meter">
+                  <span>{metadata.wordCount} 字</span>
+                  <span>
+                    <Clock3 size={13} />
+                    {metadata.readingMinutes} 分钟阅读
+                  </span>
+                  <label className="draft-outline" title="跳转到小标题">
+                    <ListTree size={15} />
+                    大纲 {metadata.toc.length}
+                    <select
+                      aria-label="文章大纲"
+                      value=""
+                      disabled={!metadata.toc.length}
+                      onChange={(e) => {
+                        const item = metadata.toc[Number(e.target.value)];
+                        if (!item) return;
+                        if (view === "preview") {
+                          document
+                            .getElementById(item.id)
+                            ?.scrollIntoView({ block: "start" });
+                          return;
+                        }
+                        const v = controllerRef.current;
+                        if (!v) return;
+                        const offset = item.offset;
+                        if (offset != null && offset <= v.state.doc.length) {
+                          v.dispatch({
+                            selection: { anchor: offset },
+                            scrollIntoView: true,
+                          });
+                          v.focus();
+                        }
+                      }}
+                    >
+                      <option disabled value="">
+                        跳到小标题
+                      </option>
+                      {metadata.toc.map((h, i) => (
+                        <option value={i} key={h.id}>
+                          {h.depth === 3 ? "　" : ""}
+                          {h.title}
                         </option>
                       ))}
                     </select>
-                  </div>
-                  <label className="admin-field">
-                    标签（逗号分隔）
-                    <TagsInput
-                      key={locale}
-                      values={post.tags}
-                      onChange={(tags) => update({ tags })}
-                    />
                   </label>
+                  {view === "edit" && (
+                    <button type="button" onClick={preview}>
+                      完整预览 <ExternalLink size={13} />
+                    </button>
+                  )}
+                </footer>
+              </div>
+              {attempted && missing.length > 0 && (
+                <p role="alert">发布前还需要填写{missing.join("、")}</p>
+              )}
+            </section>
+            <aside
+              className="draft-side"
+              id="post-settings"
+              aria-label="文章设置"
+            >
+              <div className="draft-side-head">
+                <IconTile i={1} />
+                <h2>文章设置</h2>
+                <button
+                  type="button"
+                  className="draft-icon"
+                  aria-label="关闭文章设置"
+                  onClick={() => showPanel(false)}
+                >
+                  <X />
+                </button>
+              </div>
+              {attempted && missing.length > 0 && (
+                <p role="alert">请补充{missing.join("、")}</p>
+              )}
+              <div className="draft-side-fields">
+                <label className="admin-field">
+                  摘要
+                  <textarea
+                    aria-label="文章摘要"
+                    className="admin-input mt-2 resize-y"
+                    placeholder="用一两句话概括文章内容"
+                    rows={3}
+                    value={post.description}
+                    maxLength={1000}
+                    onChange={(event) =>
+                      update({ description: event.target.value })
+                    }
+                  />
+                </label>
+                <div className="admin-field">
+                  <div className="flex items-baseline justify-between">
+                    <label htmlFor="post-category">分类</label>
+                    <Link
+                      className="text-xs font-normal text-[var(--ink)]"
+                      href="/admin/categories"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      管理分类 ↗
+                    </Link>
+                  </div>
+                  <select
+                    id="post-category"
+                    className="admin-input mt-2"
+                    value={post.category}
+                    onChange={(e) => update({ category: e.target.value })}
+                  >
+                    <option value="">未分类</option>
+                    {post.category &&
+                      !categories.some(
+                        (c) => "@" + c.slug === post.category,
+                      ) && (
+                        <option value={post.category}>
+                          {categoryOf(post.category, categories)?.[locale] ||
+                            (post.category.startsWith("@")
+                              ? "分类已移除"
+                              : post.category)}{" "}
+                          · 原分类
+                        </option>
+                      )}
+                    {categories.map((c) => (
+                      <option value={"@" + c.slug} key={c.slug}>
+                        {c.icon} {c[locale]}
+                        {!c.visible ? "（已隐藏）" : ""}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <label className="admin-field">
+                  标签（逗号分隔）
+                  <TagsInput
+                    key={locale}
+                    values={post.tags}
+                    onChange={(tags) => update({ tags })}
+                  />
+                </label>
+
+                <label className="admin-field">
+                  文章地址
+                  <input
+                    className="admin-input mt-2 font-mono"
+                    value={editor.draft.slug}
+                    disabled={editor.server.locked}
+                    onChange={(e) =>
+                      editor.change({ ...editor.draft, slug: e.target.value })
+                    }
+                  />
+                  <span className="mt-1 block break-all text-xs font-normal text-muted-foreground">
+                    {locale === "zh" ? "/zh" : ""}/blog/{editor.draft.slug}
+                    {editor.server.locked && " · 发布后锁定"}
+                  </span>
+                </label>
+              </div>
+              <details className="draft-extra">
+                <summary>封面、作者与日期</summary>
+                <div className="grid gap-4 mt-4">
+                  {" "}
                   <label className="admin-field">
                     发布日期
                     <input
                       type="date"
                       className="admin-input mt-2"
+                      aria-label="发布日期"
                       value={post.date}
                       onChange={(e) => update({ date: e.target.value })}
                     />
@@ -397,9 +591,9 @@ export function PostEditor({
                       onChange={(e) => update({ author: e.target.value })}
                     />
                   </label>
-                  <label className="admin-field sm:col-span-2">
+                  <label className="admin-field ">
                     封面地址
-                    <div className="mt-2 flex gap-2">
+                    <div className="mt-2 flex gap-2 min-w-0">
                       <input
                         className="admin-input"
                         value={post.cover}
@@ -423,175 +617,35 @@ export function PostEditor({
                   </label>
                 </div>
               </details>
+              <Writer key={"writer" + locale} post={post} update={update} />
               <Revisions editor={editor} key={locale} locale={locale} />
-            </div>
-            <Writer
-              key={"writer" + locale}
-              post={post}
-              update={update}
-              slash={slash}
-              focus={focus}
-              toggle={() => toggle(!focus)}
-              insert={(snippet) => {
-                if (
-                  slash &&
-                  post.content[selection.current.start - 1] === "/"
-                ) {
-                  const at = selection.current.start - 1;
-                  update({
-                    content:
-                      post.content.slice(0, at) +
-                      snippet +
-                      post.content.slice(at + 1),
-                  });
-                  requestAnimationFrame(() => {
-                    textarea.current?.focus();
-                    textarea.current?.setSelectionRange(
-                      at + snippet.length,
-                      at + snippet.length,
-                    );
-                  });
-                } else insert("\n" + snippet);
-                open(false);
-              }}
-            />
-            <div className="mb-3 flex gap-2 lg:hidden">
-              <Button
-                size="sm"
-                variant={view === "edit" ? "default" : "outline"}
-                onClick={() => setView("edit")}
-              >
-                编辑
-              </Button>
-              <Button
-                size="sm"
-                variant={view === "preview" ? "default" : "outline"}
-                onClick={() => setView("preview")}
-              >
-                预览
-              </Button>
-            </div>
-            <div className="writing-paper grid min-w-0 overflow-hidden rounded-xl border lg:grid-cols-2">
-              <div
-                className={`${view === "preview" ? "hidden lg:block" : ""} min-w-0 lg:border-r`}
-              >
-                <div className="flex flex-wrap items-center gap-1 border-b px-3 py-2">
-                  <span className="mr-auto text-xs text-muted-foreground">
-                    Markdown
+              <div className="draft-check">
+                {missing.length ? (
+                  <span>待填写 · {missing.join("、")}</span>
+                ) : (
+                  <span>
+                    <Check size={14} />
+                    发布信息完整
                   </span>
-                  {[
-                    [Heading2, "插入标题", "## ", "", "标题"],
-                    [Bold, "加粗", "**", "**", "文字"],
-                    [LinkIcon, "插入链接", "[", "](https://)", "链接文字"],
-                    [Code, "插入代码块", "\n```text\n", "\n```\n", "代码"],
-                  ].map(([Icon, label, before, after, placeholder]) => {
-                    const Symbol = Icon as typeof Bold;
-                    return (
-                      <Button
-                        key={String(label)}
-                        variant="ghost"
-                        size="icon"
-                        aria-label={String(label)}
-                        onClick={() =>
-                          insert(
-                            String(before),
-                            String(after),
-                            String(placeholder),
-                          )
-                        }
-                      >
-                        <Symbol className="size-4" />
-                      </Button>
-                    );
-                  })}
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="插入图片"
-                    onClick={() => setPicker("body")}
+                )}
+                {post.cover && !post.coverAlt && <p>请补充封面说明</p>}
+                {/!\[(?:图片说明)?\]\(/.test(post.content) && (
+                  <p>请检查正文图片说明</p>
+                )}
+                {editor.server.published?.[locale] && (
+                  <button
+                    className="underline underline-offset-4"
+                    onClick={() => {
+                      if (confirm("撤回当前语言版本？其他已发布译文不受影响。"))
+                        void editor.action("unpublish", locale);
+                    }}
                   >
-                    <ImagePlus className="size-4" />
-                  </Button>
-                </div>
-                <textarea
-                  ref={textarea}
-                  aria-label="Markdown 正文"
-                  className="block min-h-[560px] w-full resize-y bg-transparent p-5 font-mono text-sm leading-7 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                  value={post.content}
-                  onSelect={(e) => {
-                    selection.current = {
-                      start: e.currentTarget.selectionStart,
-                      end: e.currentTarget.selectionEnd,
-                    };
-                  }}
-                  onChange={(e) => {
-                    const { value, selectionStart: start } = e.target;
-                    selection.current = { start, end: start };
-                    open(/(?:^|\n)\/$/.test(value.slice(0, start)));
-                    update({ content: value });
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") {
-                      open(false);
-                      toggle(false);
-                    }
-                  }}
-                  onPaste={paste}
-                  placeholder="从一个想法开始。支持 Markdown、表格、代码块，也可以直接粘贴图片。"
-                />
+                    撤回当前版本
+                  </button>
+                )}
               </div>
-              <div
-                className={`${view === "edit" ? "hidden lg:block" : ""} min-w-0`}
-              >
-                <div className="flex h-[53px] items-center justify-between border-b px-5 text-xs text-muted-foreground">
-                  <span>网站预览</span>
-                  <span>{metadata.readingMinutes} 分钟阅读</span>
-                </div>
-                <LanguageProvider locale={locale}>
-                  <div className="p-5 sm:p-7">
-                    {metadata.toc.length > 0 && (
-                      <details className="mb-6 rounded-lg border p-3 text-sm">
-                        <summary>文章目录</summary>
-                        <ul className="mt-3 space-y-2">
-                          {metadata.toc.map((item) => (
-                            <li
-                              key={item.id}
-                              className={item.depth === 3 ? "pl-3" : ""}
-                            >
-                              {item.title}
-                            </li>
-                          ))}
-                        </ul>
-                      </details>
-                    )}
-                    <div className="prose min-w-0 max-w-full text-sm leading-relaxed dark:prose-invert wrap-anywhere">
-                      <MarkdownBody
-                        content={post.content || "*预览会显示在这里。*"}
-                      />
-                    </div>
-                  </div>
-                </LanguageProvider>
-              </div>
-            </div>
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
-              <span>
-                {uploading
-                  ? "正在上传图片…"
-                  : "修改会保存为草稿。点击发布后，读者才会看到更新。"}
-              </span>
-              {editor.server.published?.[locale] && (
-                <button
-                  className="underline underline-offset-4"
-                  onClick={() => {
-                    if (confirm("撤回当前语言版本？其他已发布译文不受影响。"))
-                      void editor.action("unpublish", locale);
-                  }}
-                >
-                  撤回当前版本
-                </button>
-              )}
-            </div>
-          </>
+            </aside>
+          </div>
         )}
       </fieldset>
       {picker && (
@@ -600,9 +654,7 @@ export function PostEditor({
           onSelect={(media) =>
             picker === "cover"
               ? update({ cover: media.url, coverAlt: media.alt || "" })
-              : insert(
-                  `\n![${media.alt?.replace(/[[\]\\\n]/g, " ") || "图片说明"}](${media.url})\n`,
-                )
+              : insertImage(controllerRef.current, media.url, media.alt)
           }
         />
       )}

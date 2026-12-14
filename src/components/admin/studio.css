@@ -388,8 +388,6 @@
 .library-cards > div,
 .library-list > div,
 .media-masonry > div,
-.editing-cabin details,
-.writing-paper,
 .live-preview {
   border: 1px solid var(--border);
   background: var(--background);
@@ -659,25 +657,6 @@
 .admin-page > .text-center .thumb {
   margin: 0 auto 18px;
   border-radius: 8px;
-}
-.editing-cabin .sticky {
-  background: var(--nav);
-  border-bottom: 1px solid var(--border);
-}
-.editing-cabin details {
-  padding: 14px 18px;
-}
-.editing-cabin summary {
-  color: var(--ink);
-}
-.editing-cabin .writing-paper {
-  padding: 0;
-  box-shadow: 0 10px 28px #08081218;
-}
-.writing-paper textarea {
-  font-size: 16px;
-  line-height: 1.85;
-  caret-color: var(--ink);
 }
 .project-cabin fieldset {
   background: var(--background);
@@ -1191,16 +1170,6 @@
   .library-list > div {
     gap: 12px;
   }
-  .editing-cabin .sticky {
-    gap: 8px;
-    padding-block: 10px;
-  }
-  .editing-cabin .sticky button {
-    padding-inline: 8px;
-  }
-  .editing-cabin .sticky [role="status"] {
-    font-size: 11px;
-  }
   .activity-days {
     grid-template-columns: repeat(14, 1fr);
   }
@@ -1250,48 +1219,6 @@
 .studio-brand em {
   font-size: 15px;
 }
-.cabin-studio .editing-cabin fieldset > .py-7 {
-  padding: 18px 0 10px;
-}
-.editing-cabin fieldset > .py-7 textarea {
-  background: transparent;
-  margin-top: 8px;
-}
-.editing-cabin .writer-settings {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-.editing-cabin .writer-settings details {
-  margin: 0;
-  align-self: start;
-  padding: 10px 14px;
-}
-.editing-cabin .writer-settings details[open] {
-  grid-column: 1/-1;
-}
-.editing-cabin .writer-settings details[open] + details {
-  grid-column: 1/-1;
-}
-.editing-cabin .writing-tools details {
-  padding: 9px 13px;
-}
-.editing-cabin .writing-tools details[open] {
-  width: 100%;
-}
-.editing-cabin .writing-tools select {
-  max-width: 150px;
-}
-.editing-cabin.fixed .writer-settings,
-.editing-cabin.fixed .writing-tools > details,
-.editing-cabin.fixed .writing-tools .ml-auto,
-.editing-cabin.fixed fieldset > .py-7 textarea {
-  display: none;
-}
-.editing-cabin.fixed fieldset > .py-7 {
-  padding: 5px 0;
-}
 .cabin-studio .admin-input {
   max-width: 100%;
 }
@@ -1320,9 +1247,6 @@
   .studio-layout .studio-brand {
     font-size: 18px;
   }
-  .editing-cabin .writer-settings {
-    grid-template-columns: 1fr;
-  }
   .visual-mode .settings-fields > .home-config > .config-tabs {
     scrollbar-width: thin;
   }
@@ -1330,9 +1254,6 @@
     gap: 5px;
   }
   .cabin-studio .studio-brand em {
-    margin-left: 0;
-  }
-  .editing-cabin .writing-tools .ml-auto {
     margin-left: 0;
   }
   .cabin-studio .studio-person {

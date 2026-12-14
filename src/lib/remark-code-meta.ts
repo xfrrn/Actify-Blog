@@ -1,11 +1,12 @@
 export type PostContentMetadata = {
-  toc: { id: string; title: string; depth: number }[];
+  toc: { id: string; title: string; depth: number; offset?: number }[];
   readingMinutes: number;
   wordCount: number;
 };
 
 type MarkdownNode = {
   type: string;
+  position?: { start: { offset?: number } };
   value?: string;
   alt?: string;
   depth?: number;
@@ -43,7 +44,12 @@ export function remarkCodeMeta(metadata?: PostContentMetadata) {
         node.data ||= {};
         node.data.hProperties = { ...node.data.hProperties, id };
         if (node.depth <= 3)
-          metadata?.toc.push({ id, title, depth: node.depth });
+          metadata?.toc.push({
+            id,
+            title,
+            depth: node.depth,
+            offset: node.position?.start.offset,
+          });
       }
       if (node.type === "code" && node.meta) {
         node.data ||= {};

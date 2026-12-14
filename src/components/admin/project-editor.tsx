@@ -7,7 +7,7 @@ import { ProjectCard } from "@/components/projects/project-card";
 import { LanguageProvider } from "@/components/layout/language-provider";
 import type { ContentRecord, ProjectData } from "@/lib/cms-types";
 import { useEditor } from "./use-editor";
-import { EditorError } from "./post-editor";
+import { EditorError } from "./editor-error";
 import { MediaPicker } from "./media-library";
 import { TagsInput } from "./fields";
 
