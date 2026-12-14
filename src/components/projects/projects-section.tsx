@@ -15,7 +15,7 @@ export default async function ProjectsSection({
   featuredOnly?: boolean;
   items?: Awaited<ReturnType<typeof getProjects>>;
 }) {
-  const { locale, t } = await getLanguage();
+  const { locale, t, copy } = await getLanguage();
   const projects = items ?? (await getProjects(locale, featuredOnly));
   if (featuredOnly && projects.length === 0) return null;
   return (
@@ -23,9 +23,9 @@ export default async function ProjectsSection({
       <div className="flex min-h-0 flex-col gap-y-8">
         {featuredOnly ? (
           <div className="lake-title">
-            <h2>{t.featured}</h2>
+            <h2>{copy.featured}</h2>
             <Link className="lake-more" href="/projects">
-              {t.viewProjects} →
+              {copy.viewProjects} →
             </Link>
           </div>
         ) : (

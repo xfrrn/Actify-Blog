@@ -3,8 +3,10 @@ import { getLanguage } from "@/lib/server-language";
 import { getPublishedFeedback } from "@/lib/feedback";
 
 export default async function FeedbackSection() {
-  const { t, locale } = await getLanguage();
-  const feedback = await getPublishedFeedback();
+  const { copy: t, locale, hidden } = await getLanguage();
+  const feedback = hidden.includes("publicLetters")
+    ? []
+    : await getPublishedFeedback();
   return (
     <section id="feedback" aria-labelledby="feedback-title">
       <div className="lake-title">
@@ -17,7 +19,7 @@ export default async function FeedbackSection() {
         >
           {t.feedbackDescription}
         </p>
-        <FeedbackForm />
+        <FeedbackForm t={t} showSearch={!hidden.includes("searchField")} />
       </div>
       {feedback.length > 0 && (
         <div className="mt-8 border-t pt-6">

@@ -6,7 +6,9 @@ import type { Locale } from "@/lib/i18n";
 import type { Post } from "@/lib/posts";
 import { getLanguage } from "@/lib/server-language";
 import { getPosts } from "@/lib/posts";
-import { ArrowRight } from "lucide-react";
+import { resolveUpdates, type ResolvedUpdate } from "@/lib/now-links";
+import { getProjects } from "@/lib/projects";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 
 export function Stories({ posts, locale }: { posts: Post[]; locale: Locale }) {
   return posts.map((post, i) => (
@@ -35,31 +37,65 @@ export function Stories({ posts, locale }: { posts: Post[]; locale: Locale }) {
     </Link>
   ));
 }
-export async function Now() {
+export async function Now({ items }: { items: ResolvedUpdate[] }) {
   const { locale, data } = await getLanguage();
-  return data.now.items.map((item, i) => (
-    <div className="story" id={"update-" + i} key={i}>
-      <Pixel kind={[1, 6, 0][i % 3]} />
-      <div>
-        <div className="byline">
-          <b>{item.label}</b>
-          <time dateTime={data.now.updatedAt}>
-            {formatDate(data.now.updatedAt, locale)}
-          </time>
+  return items.map((item, i) => {
+    const date = item.date || data.now.updatedAt;
+    const content = (
+      <>
+        {item.cover ? (
+          <img src={item.cover} alt="" loading="lazy" />
+        ) : (
+          <Pixel kind={[1, 6, 0][i % 3]} />
+        )}
+        <div>
+          <div className="byline flex-wrap">
+            <b>{item.label}</b>
+            <time dateTime={date}>{formatDate(date, locale)}</time>
+            {item.href &&
+              (item.href.startsWith("https://") || item.newTab ? (
+                <ArrowUpRight className="update-arrow" aria-hidden />
+              ) : (
+                <ArrowRight className="update-arrow" aria-hidden />
+              ))}
+          </div>
+          <h3>{item.title}</h3>
+          <p>{item.description}</p>
         </div>
-        <h3>{item.title}</h3>
-        <p>{item.description}</p>
+      </>
+    );
+    const id = "update-" + i;
+    return item.href ? (
+      <Link
+        key={id}
+        id={id}
+        className="story"
+        href={item.href}
+        target={item.newTab ? "_blank" : undefined}
+        rel={item.newTab ? "noopener noreferrer" : undefined}
+      >
+        {content}
+        {item.newTab && (
+          <span className="sr-only">
+            {locale === "zh" ? "在新标签页打开" : "Opens in a new tab"}
+          </span>
+        )}
+      </Link>
+    ) : (
+      <div key={id} id={id} className="story">
+        {content}
       </div>
-    </div>
-  ));
+    );
+  });
 }
 export async function Collection({ notes }: { notes: boolean }) {
-  const { locale, t } = await getLanguage(),
+  const { locale, t, data } = await getLanguage(),
     cn = locale === "zh";
   const matches = notes
     ? /^(短记|随笔|notes?|moments)$/i
     : /^(seo|seo 实验|出海 seo|seo lab)$/i;
-  const posts = (await getPosts(locale)).filter(
+  const articles = await getPosts(locale);
+  const posts = articles.filter(
     (p) =>
       (notes && p.note) ||
       [p.category, ...p.tags].some((k) => matches.test(k.trim())),
@@ -102,7 +138,14 @@ export async function Collection({ notes }: { notes: boolean }) {
       {posts.length ? (
         <Stories posts={posts} locale={locale} />
       ) : notes ? (
-        <Now />
+        <Now
+          items={resolveUpdates(
+            data.now.items,
+            locale,
+            articles,
+            await getProjects(locale),
+          )}
+        />
       ) : (
         <p className="py-6 text-muted-foreground">
           {cn

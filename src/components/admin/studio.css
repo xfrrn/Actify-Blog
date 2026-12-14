@@ -321,3 +321,43 @@
     margin: 1px 0;
   }
 }
+.home-config .home-tab {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  min-height: 46px;
+  background: var(--mist);
+  font-weight: 600;
+  cursor: pointer;
+}
+.home-config .home-tab:hover {
+  border-color: var(--ink);
+}
+.sheet.home-config button.home-tab[aria-expanded="true"] {
+  background: var(--ink);
+  color: var(--background);
+}
+.home-link-row {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.home-config input[type="checkbox"] {
+  accent-color: var(--ink);
+}
+.home-config summary::-webkit-details-marker {
+  display: none;
+}
+.home-config .admin-input {
+  min-width: 0;
+  max-width: 100%;
+}
+.home-config button {
+  cursor: pointer;
+}
+.home-config button:disabled {
+  cursor: default;
+}

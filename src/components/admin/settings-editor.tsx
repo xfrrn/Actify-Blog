@@ -4,18 +4,27 @@ import { Button } from "@/components/ui/button";
 import { useUnsavedChanges } from "./shell";
 import { adminApi, jsonBody, message } from "./api";
 import type { Config, SiteSettings } from "@/lib/site-config";
+import { nowPages, type UpdateItem } from "@/lib/now-links";
+import { HomeEditor } from "./home-editor";
 import { MediaPicker } from "./media-library";
 export function SettingsEditor({
   initial,
   posts,
+  projects,
 }: {
   initial: Config;
-  posts: { slug: string; title: string }[];
+  posts: {
+    slug: string;
+    title: string;
+    hiddenZh?: boolean;
+    hiddenEn?: boolean;
+  }[];
+  projects: { slug: string; title: string }[];
 }) {
   const [saved, store] = useState(initial),
     [s, set] = useState(initial.settings),
     [lang, language] = useState<"zh" | "en">("zh"),
-    [picker, pick] = useState(false),
+    [picker, pick] = useState<"avatar" | number | null>(null),
     [busy, saving] = useState(false),
     [notice, say] = useState("");
   const { setDirty } = useUnsavedChanges(),
@@ -32,6 +41,14 @@ export function SettingsEditor({
   function profile(data: Partial<typeof p>) {
     change({ [lang]: { ...p, ...data } });
   }
+  function editUpdate(index: number, patch: Partial<UpdateItem>) {
+    profile({
+      now: p.now.map((item, i) => (i === index ? { ...item, ...patch } : item)),
+    });
+  }
+  const availablePosts = posts.filter(
+    (a) => !(lang === "zh" ? a.hiddenZh : a.hiddenEn),
+  );
   async function save() {
     saving(true);
     try {
@@ -87,6 +104,7 @@ export function SettingsEditor({
         </Button>
       </div>
       <fieldset disabled={busy} className="space-y-5 min-w-0">
+        <HomeEditor s={s} change={change} lang={lang} language={language} />
         <section className="sheet">
           <h2>身份与联系方式</h2>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -95,7 +113,7 @@ export function SettingsEditor({
               {field("头像地址（留空使用像素头像）", s.avatar, (avatar) =>
                 change({ avatar }),
               )}
-              <button onClick={() => pick(true)}>从素材库选择</button>
+              <button onClick={() => pick("avatar")}>从素材库选择</button>
             </div>
             {field("邮箱", s.email, (email) => change({ email }))}
             {field("GitHub", s.github, (github) => change({ github }))}
@@ -131,7 +149,7 @@ export function SettingsEditor({
           {field("博客简介", p.blog, (blog) => profile({ blog }), 2)}
           {field("联系说明", p.contact, (contact) => profile({ contact }), 2)}
           <label className="admin-field">
-            近况更新日期
+            近况默认日期（中英文共用）
             <input
               className="admin-input"
               type="date"
@@ -139,79 +157,215 @@ export function SettingsEditor({
               onChange={(e) => change({ updatedAt: e.target.value })}
             />
           </label>
-          {p.now.map((item, i) => (
-            <div key={i} className="studio-row">
-              {(["label", "title", "description"] as const).map((key, k) =>
-                field(["栏目", "标题", "近况"][k], item[key], (v) =>
-                  profile({
-                    now: p.now.map((n, j) =>
-                      i === j ? { ...n, [key]: v } : n,
-                    ),
-                  }),
-                ),
-              )}
-              <button
-                onClick={() =>
-                  profile({ now: p.now.filter((_, j) => j !== i) })
-                }
+          <p className="admin-muted">
+            每种语言可添加 12
+            条。独立日期留空时沿用默认日期，封面留空时显示像素插画。更换语言后可单独编辑。
+          </p>
+          {p.now.map((item, i) => {
+            const dest = item.destination || "";
+            const external = !!dest && !dest.startsWith("/");
+            const unavailable =
+              dest.startsWith("/") &&
+              !Object.hasOwn(nowPages, dest) &&
+              !availablePosts.some((a) => "/blog/" + a.slug === dest) &&
+              !projects.some((a) => "/projects/" + a.slug === dest);
+            const update = (patch: Partial<UpdateItem>) => editUpdate(i, patch);
+            return (
+              <details
+                id={"now-editor-" + i}
+                key={lang + i}
+                className="group min-w-0 rounded-xl border bg-background"
               >
-                移除
-              </button>
-            </div>
-          ))}
+                <summary className="flex cursor-pointer items-center gap-3 p-4 list-none">
+                  <span className="text-xs text-muted-foreground">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <strong className="block wrap-anywhere">
+                      {item.title || "新近况"}
+                    </strong>
+                    <span className="block text-xs text-muted-foreground mt-1">
+                      {item.date || s.updatedAt} ·{" "}
+                      {unavailable
+                        ? "关联已失效"
+                        : external
+                          ? "外部链接"
+                          : dest.startsWith("/blog/")
+                            ? "文章"
+                            : dest.startsWith("/projects/")
+                              ? "作品"
+                              : dest
+                                ? nowPages[dest as keyof typeof nowPages]
+                                : "仅展示"}
+                    </span>
+                  </span>
+                  <span className="text-sm text-[var(--ink)] group-open:hidden">
+                    编辑
+                  </span>
+                  <span className="text-sm text-[var(--ink)] hidden group-open:block">
+                    收起
+                  </span>
+                </summary>
+                <div className="space-y-4 border-t p-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {field("栏目", item.label, (label) => update({ label }))}
+                    {field("标题", item.title, (title) => update({ title }))}
+                  </div>
+                  {field(
+                    "近况内容",
+                    item.description,
+                    (description) => update({ description }),
+                    2,
+                  )}
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="admin-field">
+                      独立更新日期
+                      <input
+                        className="admin-input mt-2"
+                        type="date"
+                        value={item.date || ""}
+                        onChange={(e) => update({ date: e.target.value })}
+                      />
+                    </label>
+                    <label className="admin-field">
+                      点击后前往
+                      <select
+                        className="admin-input mt-2"
+                        value={external ? "external" : dest}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          update({
+                            destination:
+                              value === "external" ? "https://" : value,
+                            newTab: value === "external",
+                          });
+                        }}
+                      >
+                        <option value="">仅展示（不跳转）</option>
+                        <option value="external">自定义外部链接</option>
+                        {unavailable && (
+                          <option disabled value={dest}>
+                            不可用 · {dest}
+                          </option>
+                        )}
+                        <optgroup label="站内栏目">
+                          {Object.entries(nowPages).map(([path, name]) => (
+                            <option key={path} value={path}>
+                              {name}
+                            </option>
+                          ))}
+                        </optgroup>
+                        <optgroup label="关联文章">
+                          {availablePosts.length ? (
+                            availablePosts.map((a) => (
+                              <option key={a.slug} value={"/blog/" + a.slug}>
+                                {a.title} · {a.slug}
+                              </option>
+                            ))
+                          ) : (
+                            <option disabled>暂无可选文章</option>
+                          )}
+                        </optgroup>
+                        <optgroup label="关联作品">
+                          {projects.length ? (
+                            projects.map((a) => (
+                              <option
+                                key={a.slug}
+                                value={"/projects/" + a.slug}
+                              >
+                                {a.title} · {a.slug}
+                              </option>
+                            ))
+                          ) : (
+                            <option disabled>暂无已发布作品</option>
+                          )}
+                        </optgroup>
+                      </select>
+                    </label>
+                  </div>
+                  {unavailable && (
+                    <p className="text-sm text-amber-600">
+                      原关联已隐藏或撤下，前台只展示卡片。可以选择其他目标。
+                    </p>
+                  )}
+                  {external &&
+                    field("外部链接（HTTPS）", dest, (destination) =>
+                      update({ destination: destination || "https://" }),
+                    )}
+                  {!!dest && !unavailable && (
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={!!item.newTab}
+                        onChange={(e) => update({ newTab: e.target.checked })}
+                      />
+                      在新标签页打开
+                    </label>
+                  )}
+                  {field(
+                    "封面地址（站内路径或 HTTPS）",
+                    item.cover || "",
+                    (cover) => update({ cover }),
+                  )}
+                  <div className="flex flex-wrap items-center gap-3">
+                    {item.cover &&
+                      /^(https:\/\/|\/(?!\/|\\))/.test(item.cover) && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          className="w-24 aspect-video rounded-md object-cover"
+                          alt="近况封面预览"
+                          src={item.cover}
+                          referrerPolicy="no-referrer"
+                        />
+                      )}
+                    <Button size="sm" variant="outline" onClick={() => pick(i)}>
+                      从素材库选择封面
+                    </Button>
+                    {item.cover && (
+                      <button onClick={() => update({ cover: "" })}>
+                        恢复像素插画
+                      </button>
+                    )}
+                    <button
+                      className="ml-auto"
+                      onClick={() =>
+                        profile({ now: p.now.filter((_, j) => i !== j) })
+                      }
+                    >
+                      移除近况
+                    </button>
+                  </div>
+                </div>
+              </details>
+            );
+          })}
           <Button
             variant="outline"
             disabled={p.now.length >= 12}
-            onClick={() =>
+            onClick={() => {
               profile({
-                now: [...p.now, { title: "", label: "", description: "" }],
-              })
-            }
+                now: [
+                  ...p.now,
+                  { title: "", label: "", description: "", destination: "" },
+                ],
+              });
+              requestAnimationFrame(() => {
+                const card = document.getElementById(
+                  "now-editor-" + p.now.length,
+                );
+                if (card instanceof HTMLDetailsElement) {
+                  card.open = true;
+                  card.querySelector("input")?.focus();
+                }
+              });
+            }}
           >
             ＋ 添加近况
           </Button>
         </section>
         <section className="sheet space-y-4">
-          <h2>主页布局</h2>
-          {(["showProjects", "showNow", "showContact"] as const).map((k, i) => (
-            <label className="mr-6" key={k}>
-              <input
-                type="checkbox"
-                checked={s[k]}
-                onChange={(e) => change({ [k]: e.target.checked })}
-              />{" "}
-              {["作品", "近况", "联系"][i]}
-            </label>
-          ))}
-          <div className="flex flex-wrap gap-3">
-            <p className="w-full text-sm">
-              点击向前移动。联系卡在桌面固定于右栏，在手机上按此顺序排列。
-            </p>
-            {s.order.map((k, i) => (
-              <Button
-                key={k}
-                variant="outline"
-                disabled={!i}
-                onClick={() => {
-                  const order = [...s.order];
-                  order.splice(i, 1);
-                  order.splice(i - 1, 0, k);
-                  change({ order });
-                }}
-              >
-                ←{" "}
-                {
-                  {
-                    projects: "作品",
-                    now: "近况",
-                    about: "关于",
-                    contact: "联系",
-                  }[k]
-                }
-              </Button>
-            ))}
-          </div>
-          <p>置顶文章 · 按选择顺序排列，最多 3 篇</p>
+          <h2>置顶文章</h2>
+          <p>按选择顺序排列，最多 3 篇。显示数量和顺序在首页定制中调整。</p>
           {posts.length ? (
             posts.map((a) => (
               <label key={a.slug} className="block">
@@ -321,10 +475,14 @@ export function SettingsEditor({
           )}
         </section>
       </fieldset>
-      {picker && (
+      {picker !== null && (
         <MediaPicker
-          onClose={() => pick(false)}
-          onSelect={(m) => change({ avatar: m.url })}
+          onClose={() => pick(null)}
+          onSelect={(m) =>
+            picker === "avatar"
+              ? change({ avatar: m.url })
+              : editUpdate(picker, { cover: m.url })
+          }
         />
       )}
     </div>

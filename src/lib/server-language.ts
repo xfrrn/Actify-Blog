@@ -1,4 +1,5 @@
-import { siteConfig } from "./site-config";
+import { homeText } from "./home-options";
+import { siteConfig, hiddenSections } from "./site-config";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { languageCookie, messages, normalizeLocale } from "@/lib/i18n";
@@ -13,6 +14,8 @@ export const getLanguage = cache(async () => {
   return {
     locale,
     t: messages[locale],
+    copy: homeText(locale, settings.name, settings.home[locale]),
+    hidden: hiddenSections(settings),
     settings,
     data: {
       ...base,

@@ -9,7 +9,7 @@ export default async function SiteLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { settings } = await getLanguage();
+  const { settings, copy, hidden } = await getLanguage();
   const domain = process.env.PLAUSIBLE_DOMAIN;
   const origin = process.env.PLAUSIBLE_ORIGIN;
   const production = process.env.NODE_ENV === "production";
@@ -33,6 +33,14 @@ export default async function SiteLayout({
       )}
       <LakeFrame
         name={settings.name}
+        navigation={{
+          menu: settings.home.menu,
+          footer: settings.home.footer,
+          logo: settings.home.logo,
+          hidden,
+          copy,
+          custom: !!settings.home.heroImage,
+        }}
         scene={settings.scene}
         resources={settings.resources}
       >

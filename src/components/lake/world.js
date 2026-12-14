@@ -745,6 +745,7 @@ export const World = (() => {
       };
       for (let [id, [x, y, a, d]] of Object.entries(locationData)) {
         let el = c.parentElement.querySelector("#spot-" + id);
+        if (!el) continue;
         el.style.cssText =
           "left:" +
           (x / w) * 100 +

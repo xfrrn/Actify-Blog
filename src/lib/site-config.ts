@@ -3,17 +3,56 @@ import { z } from "zod";
 import { getSiteData, DATA } from "@/data/site";
 import { database, transaction } from "./cms-db";
 import { CmsError } from "./cms-store";
+import { slugSchema, translationSchema } from "./cms-types";
+import { nowPages, type UpdateItem } from "./now-links";
+import {
+  defaultMenu,
+  defaultFooter,
+  spotDefaults,
+  homeKeys,
+  homeLabels,
+  homeSections,
+  railSections,
+  maxCopyLength,
+  type HomeKey,
+} from "./home-options";
 const label = z.string().trim().min(1).max(120);
 const text = z.string().max(5000);
 const url = z.url({ protocol: /^https$/ }).max(2048);
 const link = z.union([z.literal(""), url]);
+const destination = z
+  .string()
+  .trim()
+  .max(2048)
+  .refine((value) => {
+    if (!value || Object.hasOwn(nowPages, value)) return true;
+    const content = /^\/(?:blog|projects)\/(.+)$/.exec(value);
+    if (content) return slugSchema.safeParse(content[1]).success;
+    if (!/^https:\/\/[^\s\\]+$/.test(value) || !url.safeParse(value).success)
+      return false;
+    const parsed = URL.parse(value);
+    if (!parsed) return false;
+    return !parsed.username && !parsed.password;
+  }, "请选择已发布的内容、站内栏目或填写完整的 HTTPS 链接");
 const profile = z.object({
   tagline: label,
   description: text,
   summary: text,
   blog: text,
   contact: text,
-  now: z.array(z.object({ label, title: label, description: text })).max(12),
+  now: z
+    .array(
+      z.object({
+        label,
+        title: label,
+        description: text,
+        date: translationSchema.shape.date.optional(),
+        cover: translationSchema.shape.cover.optional(),
+        destination: destination.optional(),
+        newTab: z.boolean().optional(),
+      }),
+    )
+    .max(12),
 });
 const pairs = (pattern: RegExp) =>
   z
@@ -42,7 +81,98 @@ const pairs = (pattern: RegExp) =>
       }
       return [...from].every((k) => !targets.has(k));
     }, "每行填 原值 => 新值，不能重复、连跳或循环");
+const path = z
+  .string()
+  .trim()
+  .max(2048)
+  .refine((value) => {
+    if (/^\/(?!\/)[^\s\\\p{Cc}]*$/u.test(value)) {
+      const u = new URL(value, "https://actify.cc");
+      return (
+        u.origin === "https://actify.cc" &&
+        !/^\/(?:admin|api)(?:\/|$)/i.test(u.pathname)
+      );
+    }
+    if (!/^https:\/\/[^\s\\]+$/.test(value)) return false;
+    const u = URL.parse(value);
+    return !!u && !u.username && !u.password;
+  }, "请填写以 / 开头的前台路径或完整 HTTPS 地址");
+const navLink = z.object({
+  zh: label.max(36),
+  en: label.max(36),
+  href: z.union([
+    z.enum(["resources", "saved", "map", "search", "settings"]),
+    path,
+  ]),
+  icon: z.int().min(0).max(7),
+  visible: z.boolean(),
+  newTab: z.boolean(),
+});
+const copy = z
+  .partialRecord(z.enum(homeLabelsEnum()), z.string().trim().max(500))
+  .superRefine((v, ctx) => {
+    for (const k of homeLabelsEnum())
+      if ((v[k]?.length || 0) > maxCopyLength(k))
+        ctx.addIssue({ code: "custom", path: [k], message: "文案过长" });
+  });
+function homeLabelsEnum() {
+  return Object.keys(homeLabels) as (keyof typeof homeLabels)[];
+}
+const homeSchema = z.object({
+  hidden: z
+    .array(z.enum(Object.keys(homeKeys) as HomeKey[]))
+    .max(Object.keys(homeKeys).length),
+  menu: z.array(navLink).max(24),
+  footer: z.array(navLink).max(12),
+  rail: z
+    .array(z.enum(Object.keys(railSections) as (keyof typeof railSections)[]))
+    .length(5)
+    .refine((a) => new Set(a).size === 5),
+  zh: copy,
+  en: copy,
+  startDate: z.iso.date(),
+  postLimit: z.int().min(1).max(12),
+  newsLimit: z.int().min(1).max(8),
+  tagLimit: z.int().min(1).max(24),
+  logo: translationSchema.shape.cover,
+  heroImage: translationSchema.shape.cover,
+  shoreImage: translationSchema.shape.cover,
+  tone: z.enum(["normal", "amber", "indigo", "mist"]),
+  spots: z.object({ hotHome: path, hotWork: path, hotPost: path }),
+});
+export type HomeConfig = z.infer<typeof homeSchema>;
+const initialHome: HomeConfig = {
+  hidden: [],
+  menu: defaultMenu,
+  footer: defaultFooter,
+  rail: ["profile", "stats", "news", "tags", "contact"],
+  zh: {},
+  en: {},
+  startDate: "2026-12-14",
+  postLimit: 3,
+  newsLimit: 3,
+  tagLimit: 8,
+  logo: "",
+  heroImage: "",
+  shoreImage: "",
+  tone: "normal",
+  spots: spotDefaults,
+};
+const mainOrder = z
+  .array(z.enum(Object.keys(homeSections) as (keyof typeof homeSections)[]))
+  .transform((order) =>
+    order.length === 4 &&
+    !order.includes("writing") &&
+    !order.includes("feedback")
+      ? ["writing" as const, ...order, "feedback" as const]
+      : order,
+  )
+  .refine(
+    (order) => order.length === 6 && new Set(order).size === 6,
+    "首页各模块必须且只能出现一次",
+  );
 const schema = z.object({
+  home: homeSchema.default(initialHome),
   name: label.max(36),
   email: z.union([z.literal(""), z.email()]),
   avatar: z.union([
@@ -63,10 +193,7 @@ const schema = z.object({
   redirects: pairs(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).default(""),
   tagAliases: pairs(/^[^=<>]{1,50}$/).default(""),
   pinned: z.array(z.string().max(100)).max(3),
-  order: z
-    .array(z.enum(["projects", "now", "about", "contact"]))
-    .length(4)
-    .refine((v) => new Set(v).size === 4),
+  order: mainOrder,
   scene: z.object({
     time: z.int().min(0).max(4),
     season: z.int().min(0).max(4),
@@ -84,7 +211,31 @@ const schema = z.object({
     .max(80),
 });
 export type SiteSettings = z.infer<typeof schema>;
+export function hiddenSections(s: SiteSettings) {
+  const hidden = new Set<HomeKey>(s.home.hidden);
+  if (!s.showProjects) hidden.add("projects");
+  if (!s.showContact) hidden.add("contact");
+  if (!s.showNow) hidden.add("now");
+  return [...hidden];
+}
 export type Config = { version: number; settings: SiteSettings };
+// Only attach links to the original starter cards. An explicit empty choice stays empty.
+function withStarterLink(item: UpdateItem, locale: "zh" | "en"): UpdateItem {
+  if (item.destination !== undefined) return item;
+  const starter = getSiteData(locale).now.items.find(
+    (x) =>
+      x.title === item.title &&
+      x.label === item.label &&
+      x.description === item.description,
+  );
+  return starter
+    ? {
+        ...item,
+        destination: starter.destination,
+        newTab: starter.destination.startsWith("https://"),
+      }
+    : item;
+}
 function defaults(locale: "zh" | "en") {
   const d = getSiteData(locale);
   return {
@@ -96,10 +247,12 @@ function defaults(locale: "zh" | "en") {
       locale === "zh"
         ? "写代码，读论文，在互联网上造点小东西。"
         : "Code, papers, and small tools for the web.",
-    now: d.now.items.map(({ label, title, description }) => ({
+    now: d.now.items.map(({ label, title, description, destination }) => ({
       label,
       title,
       description,
+      destination,
+      newTab: destination.startsWith("https://"),
     })),
   };
 }
@@ -118,7 +271,8 @@ const initial: SiteSettings = {
   redirects: "",
   tagAliases: "",
   pinned: [],
-  order: ["projects", "now", "about", "contact"],
+  home: initialHome,
+  order: ["writing", "projects", "now", "about", "contact", "feedback"],
   scene: { time: 2, season: 2, weather: 0 },
   resources: [
     ["Obsidian", "https://obsidian.md/"],
@@ -132,9 +286,18 @@ export const siteConfig = cache(async (): Promise<Config> => {
       await database()
     ).query<Config>("SELECT version, settings FROM site_config WHERE id=1")
   ).rows[0];
-  return row
-    ? { version: row.version, settings: { ...initial, ...row.settings } }
-    : { version: 0, settings: initial };
+  if (!row) return { version: 0, settings: initial };
+  const settings = { ...initial, ...row.settings };
+  settings.order = mainOrder.parse(settings.order);
+  settings.home = { ...initialHome, ...row.settings.home };
+  for (const locale of ["zh", "en"] as const) {
+    const p = settings[locale];
+    settings[locale] = {
+      ...p,
+      now: p.now.map((item) => withStarterLink(item, locale)),
+    };
+  }
+  return { version: row.version, settings };
 });
 export async function saveConfig(value: unknown) {
   const { version, settings } = z

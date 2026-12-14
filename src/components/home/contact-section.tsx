@@ -2,7 +2,7 @@ import { ChevronDown, Rss } from "lucide-react";
 import { getLanguage } from "@/lib/server-language";
 
 export default async function ContactSection({ order }: { order: number }) {
-  const { data, t, locale } = await getLanguage();
+  const { data, copy: t, locale } = await getLanguage();
   return (
     <details id="contact" className="rail-panel cabin-mail" style={{ order }}>
       <summary>
@@ -35,7 +35,7 @@ export default async function ContactSection({ order }: { order: number }) {
         </svg>
         <span>
           {t.contact}
-          <small>{locale === "zh" ? "湖畔信箱" : "Lakeside mailbox"}</small>
+          <small>{t.mailbox}</small>
         </span>
         <ChevronDown aria-hidden className="size-4" />
       </summary>

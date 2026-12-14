@@ -1,5 +1,12 @@
 "use client";
-import type { SiteSettings } from "@/lib/site-config";
+/* eslint-disable @next/next/no-img-element */
+import {
+  siteHref,
+  type HomeText,
+  type HomeKey,
+  type SiteLink,
+} from "@/lib/home-options";
+import type { HomeConfig, SiteSettings } from "@/lib/site-config";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -111,6 +118,8 @@ function Controls({
   toggle,
   volume,
   setVolume,
+  showSound,
+  interactive,
 }: {
   settings: Settings;
   change: (v: Partial<Settings>) => void;
@@ -118,57 +127,67 @@ function Controls({
   toggle: () => void;
   volume: number;
   setVolume: (v: number) => void;
+  showSound: boolean;
+  interactive: boolean;
 }) {
   const { cn, t, times, seasons, weathers } = useLabels();
   return (
     <>
-      <p className="text-sm text-muted-foreground">
-        {cn
-          ? "光线、季节和天气用于首页。自动模式使用设备时间。"
-          : "Scene controls apply to the home page. Auto uses your local clock."}
-      </p>
-      {(
-        [
-          ["time", cn ? "光线" : "Light", times],
-          ["season", cn ? "季节" : "Season", seasons],
-          ["weather", cn ? "天气" : "Weather", weathers],
-        ] as const
-      ).map(([k, title, items]) => (
-        <fieldset key={k} className="mt-4">
-          <legend className="text-sm mb-2">{title}</legend>
-          <div className="lake-select">
-            {items.map((name, i) => (
-              <button
-                key={name}
-                className={settings[k] === i ? "chosen" : ""}
-                aria-pressed={settings[k] === i}
-                onClick={() => change({ [k]: i })}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-      ))}
+      {interactive && (
+        <>
+          <p className="text-sm text-muted-foreground">
+            {cn
+              ? "光线、季节和天气用于首页。自动模式使用设备时间。"
+              : "Scene controls apply to the home page. Auto uses your local clock."}
+          </p>
+          {(
+            [
+              ["time", cn ? "光线" : "Light", times],
+              ["season", cn ? "季节" : "Season", seasons],
+              ["weather", cn ? "天气" : "Weather", weathers],
+            ] as const
+          ).map(([k, title, items]) => (
+            <fieldset key={k} className="mt-4">
+              <legend className="text-sm mb-2">{title}</legend>
+              <div className="lake-select">
+                {items.map((name, i) => (
+                  <button
+                    key={name}
+                    className={settings[k] === i ? "chosen" : ""}
+                    aria-pressed={settings[k] === i}
+                    onClick={() => change({ [k]: i })}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+        </>
+      )}
       <div className="audio">
-        <button onClick={toggle} aria-pressed={sound}>
-          {sound
-            ? cn
-              ? "关闭湖浪声"
-              : "Mute waves"
-            : cn
-              ? "打开湖浪声"
-              : "Play waves"}
-        </button>
-        <input
-          aria-label={cn ? "音量" : "Volume"}
-          type="range"
-          max=".8"
-          min="0"
-          step=".02"
-          value={volume}
-          onChange={(e) => setVolume(+e.target.value)}
-        />
+        {showSound && (
+          <>
+            <button onClick={toggle} aria-pressed={sound}>
+              {sound
+                ? cn
+                  ? "关闭湖浪声"
+                  : "Mute waves"
+                : cn
+                  ? "打开湖浪声"
+                  : "Play waves"}
+            </button>
+            <input
+              aria-label={cn ? "音量" : "Volume"}
+              type="range"
+              max=".8"
+              min="0"
+              step=".02"
+              value={volume}
+              onChange={(e) => setVolume(+e.target.value)}
+            />
+          </>
+        )}
         <button onClick={() => change({ paused: !settings.paused })}>
           {settings.paused
             ? cn
@@ -204,10 +223,15 @@ export function LakeFrame({
   name,
   scene,
   resources,
-}: { children: ReactNode } & Pick<
-  SiteSettings,
-  "name" | "scene" | "resources"
->) {
+  navigation,
+}: {
+  children: ReactNode;
+  navigation: Pick<HomeConfig, "menu" | "footer" | "logo"> & {
+    hidden: HomeKey[];
+    copy: HomeText;
+    custom: boolean;
+  };
+} & Pick<SiteSettings, "name" | "scene" | "resources">) {
   const path = usePathname(),
     { cn, t, titles } = useLabels();
   useEffect(() => {
@@ -288,58 +312,98 @@ export function LakeFrame({
         : prefs.season,
   };
   const clock = now?.toTimeString().slice(0, 5) || "";
-  const links: [[string, string, number], ...[string, string, number][]] = [
-    ["/", t.home, 0],
-    [cn ? "/zh/blog" : "/blog", cn ? "文章" : t.blog, 7],
-    ["/projects", t.projects, 1],
-    ["/notes", cn ? "短记" : "Notes", 2],
-    ["/lab", cn ? "SEO 实验" : "SEO lab", 6],
-    ["resources", titles.resources, 5],
-    ["/#feedback", cn ? "留言" : "Feedback", 3],
-    ["/#about", t.about, 4],
-    ["saved", titles.saved, 7],
-  ];
+  const { hidden, copy } = navigation,
+    lang = cn ? "zh" : "en";
+  const visible = (item: SiteLink) =>
+    item.visible && siteHref(item.href, lang, hidden);
+  const links = navigation.menu.filter(visible);
   const home = path === "/";
+  const renderLink = (
+    { href, icon, newTab, ...label }: SiteLink,
+    index: number,
+    mode: "bar" | "map" | "footer",
+  ) => {
+    const target = siteHref(href, lang, hidden);
+    const body = (
+      <>
+        {mode === "map" && <Pixel kind={icon} />}
+        <span>{label[lang]}</span>
+      </>
+    );
+    if (
+      target === "saved" ||
+      target === "resources" ||
+      target === "map" ||
+      target === "search" ||
+      target === "settings"
+    ) {
+      return (
+        <button key={index} onClick={() => open(target)}>
+          {body}
+        </button>
+      );
+    }
+    return (
+      <Link
+        key={index}
+        href={target}
+        target={newTab ? "_blank" : undefined}
+        rel={newTab ? "noopener noreferrer" : undefined}
+        className={mode === "bar" && path === target ? "here" : undefined}
+        onClick={mode === "map" ? close : undefined}
+      >
+        {body}
+      </Link>
+    );
+  };
   return (
     <LakeContext.Provider value={{ settings, clock, open }}>
       <div
         data-paused={prefs.paused}
         className={`lake ${prefs.light ? "day" : "dark"} ${home ? "sky" : ""}`}
       >
-        <header className="bar">
+        <header
+          className={home && hidden.includes("hero") ? "bar plain" : "bar"}
+        >
           <Link className="logo" href="/">
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 18 20"
-              shapeRendering="crispEdges"
-            >
-              <path
-                fill="#ff7543"
-                d="M4 15v-2H2V9h2V6h2v2h1V5h2V0h1v2h2v4h1v3h1V7h1v3h1v4h-2v2H4z"
+            {navigation.logo ? (
+              <img
+                className="size-8 shrink-0 rounded-md object-cover"
+                src={navigation.logo}
+                alt=""
               />
-              <path
-                fill="#ffcb64"
-                d="M6 16v-2H5v-4h2v2h1V8h2V6h1v5h2v4h-2v1z"
-              />
-              <path fill="#fff4bb" d="M8 16v-3h1v-2h1v2h1v3z" />
-              <path
-                stroke="#db8a57"
-                strokeWidth="1.6"
-                d="M1 16l16 3m-16 0 16-3"
-              />
-            </svg>
-            {name}
+            ) : (
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 18 20"
+                shapeRendering="crispEdges"
+              >
+                <path
+                  fill="#ff7543"
+                  d="M4 15v-2H2V9h2V6h2v2h1V5h2V0h1v2h2v4h1v3h1V7h1v3h1v4h-2v2H4z"
+                />
+                <path
+                  fill="#ffcb64"
+                  d="M6 16v-2H5v-4h2v2h1V8h2V6h1v5h2v4h-2v1z"
+                />
+                <path fill="#fff4bb" d="M8 16v-3h1v-2h1v2h1v3z" />
+                <path
+                  stroke="#db8a57"
+                  strokeWidth="1.6"
+                  d="M1 16l16 3m-16 0 16-3"
+                />
+              </svg>
+            )}
+            <span>{name}</span>
           </Link>
           <nav className="lake-nav" aria-label={t.navigation}>
-            {links.slice(0, 4).map(([url, name]) => (
-              <Link key={url} href={url} className={path === url ? "here" : ""}>
-                {name}
-              </Link>
-            ))}
-            <button onClick={() => open("map")}>
-              {cn ? "探索" : "Explore"}
-              <ChevronDown className="ico" />
-            </button>
+            {links.slice(0, 4).map((item, i) => renderLink(item, i, "bar"))}
+            {!!links.length && (
+              <button onClick={() => open("map")}>
+                <span>{copy.explore}</span>
+                <ChevronDown className="ico" />
+              </button>
+            )}
           </nav>
           <div className="actions">
             <LanguageToggle />
@@ -351,18 +415,20 @@ export function LakeFrame({
             >
               <Search className="ico" />
             </button>
-            <button
-              className="tool"
-              aria-label={cn ? "湖浪声" : "Lake waves"}
-              aria-pressed={sound}
-              onClick={toggle}
-            >
-              {sound ? (
-                <Volume2 className="ico" />
-              ) : (
-                <VolumeX className="ico" />
-              )}
-            </button>
+            {!hidden.includes("sound") && (
+              <button
+                className="tool"
+                aria-label={cn ? "湖浪声" : "Lake waves"}
+                aria-pressed={sound}
+                onClick={toggle}
+              >
+                {sound ? (
+                  <Volume2 className="ico" />
+                ) : (
+                  <VolumeX className="ico" />
+                )}
+              </button>
+            )}
             <button
               className="tool"
               aria-label={titles.settings}
@@ -370,13 +436,15 @@ export function LakeFrame({
             >
               <SlidersHorizontal className="ico" />
             </button>
-            <button
-              className="tool mobile"
-              aria-label={titles.map}
-              onClick={() => open("map")}
-            >
-              <Menu className="ico" />
-            </button>
+            {!!links.length && (
+              <button
+                className="tool mobile"
+                aria-label={copy.map}
+                onClick={() => open("map")}
+              >
+                <Menu className="ico" />
+              </button>
+            )}
           </div>
         </header>
         <div
@@ -392,12 +460,17 @@ export function LakeFrame({
         >
           {children}
         </div>
-        <footer className="wrap lake-footer">
-          <Link href="/">✦　{name}</Link>
-          <Link href="/reader">{cn ? "订阅" : "Subscribe"}</Link>
-          <a href="/rss.xml">RSS</a>
-          <button onClick={() => open("map")}>{titles.map} ↑</button>
-        </footer>
+        {!hidden.includes("footer") && (
+          <footer className="wrap lake-footer">
+            {!hidden.includes("footerBrand") && (
+              <Link href="/">✦　{copy.footerBrand}</Link>
+            )}
+            {navigation.footer
+              .filter(visible)
+              .map((item, i) => renderLink(item, i, "footer"))}
+            {copy.footerNote && <p>{copy.footerNote}</p>}
+          </footer>
+        )}
         <dialog
           aria-labelledby="lake-panel-title"
           ref={dlg}
@@ -419,7 +492,9 @@ export function LakeFrame({
           }}
         >
           <div className="lake-row">
-            <p id="lake-panel-title">{titles[panel]}</p>
+            <p id="lake-panel-title">
+              {panel === "map" ? copy.map : titles[panel]}
+            </p>
             <button
               className="tool"
               aria-label={cn ? "关闭" : "Close"}
@@ -428,31 +503,19 @@ export function LakeFrame({
               <X className="ico" />
             </button>
           </div>
-          {panel === "map" && <Passport cn={cn} />}
+          {panel === "map" && !hidden.includes("passport") && (
+            <Passport cn={cn} />
+          )}
           {panel === "map" && (
             <div className="lake-map">
-              {links.map(([url, name, kind]) =>
-                url === "resources" || url === "saved" ? (
-                  <button
-                    key={url}
-                    className="text-[13px]"
-                    onClick={() => open(url)}
-                  >
-                    <Pixel kind={kind} />
-                    {name}
-                  </button>
-                ) : (
-                  <Link key={url} href={url} onClick={close}>
-                    <Pixel kind={kind} />
-                    {name}
-                  </Link>
-                ),
-              )}
+              {links.map((item, i) => renderLink(item, i, "map"))}
             </div>
           )}
           {panel === "settings" && (
             <Controls
               settings={prefs}
+              showSound={!hidden.includes("sound")}
+              interactive={!hidden.includes("hero") && !navigation.custom}
               change={change}
               sound={sound}
               toggle={toggle}
@@ -488,84 +551,122 @@ export function LakeFrame({
     </LakeContext.Provider>
   );
 }
-export function LakeHero({ name, tagline }: { name: string; tagline: string }) {
+export function LakeHero({
+  name,
+  tagline,
+  copy,
+  hidden,
+  visual,
+}: {
+  name: string;
+  tagline: string;
+  copy: HomeText;
+  hidden: HomeKey[];
+  visual: Pick<HomeConfig, "heroImage" | "tone" | "spots">;
+}) {
   const { settings, clock, open } = useContext(LakeContext),
     { time, season, weather, paused } = settings;
-  const { cn, t, titles, times, weathers } = useLabels();
+  const { cn, t, times, weathers } = useLabels();
   const canvas = useRef<HTMLCanvasElement>(null),
     scene = useRef<ReturnType<typeof World.mount> | null>(null);
   const [caught, setCaught] = useState(false);
+  const [failedImage, failImage] = useState("");
+  const image = visual.heroImage === failedImage ? "" : visual.heroImage;
   useEffect(() => {
-    const instance = World.mount(canvas.current!, { ...initial });
+    if (image || !canvas.current) return;
+    const instance = World.mount(canvas.current, { ...initial });
     scene.current = instance;
     return () => {
       instance.destroy();
       scene.current = null;
     };
-  }, []);
+  }, [image]);
   useEffect(() => {
     scene.current?.update({ time, season, weather, paused });
-  }, [time, season, weather, paused]);
+  }, [time, season, weather, paused, image]);
   useEffect(() => {
     if (!caught) return;
     const id = setTimeout(() => setCaught(false), 3700);
     return () => clearTimeout(id);
   }, [caught]);
   return (
-    <section className="world" id="hero">
-      <canvas id="lake" ref={canvas} aria-hidden="true" />
+    <section
+      className="world"
+      id="hero"
+      data-tone={visual.tone}
+      data-custom={!!image}
+    >
+      {image ? (
+        <img id="lake" src={image} alt="" onError={() => failImage(image)} />
+      ) : (
+        <canvas id="lake" ref={canvas} aria-hidden="true" />
+      )}
       <div className="hero-copy">
-        <div className="lake-tag">✦　FIELD NOTES　✦</div>
-        <h1>{name}</h1>
+        {!hidden.includes("badge") && (
+          <div className="lake-tag">✦　{copy.badge}　✦</div>
+        )}
+        <h1 className={name.length > 10 ? "long-name" : undefined}>{name}</h1>
         <p>{tagline}</p>
       </div>
-      {[
-        [
-          "home",
-          cn ? "图书馆 · 读文章" : "Library · Blog",
-          cn ? "/zh/blog" : "/blog",
-        ],
-        ["work", cn ? "电脑 · 看作品" : "Studio · Projects", "/projects"],
-        ["post", cn ? "邮箱 · 写留言" : "Mailbox · Feedback", "/#feedback"],
-      ].map(([id, name, url]) => (
-        <Link
-          key={id}
-          href={url}
-          id={"spot-" + id}
-          aria-label={name}
+      <div className={image ? "scene-links" : "contents"}>
+        {(
+          [
+            ["home", "hotHome", copy.homeSpot],
+            ["work", "hotWork", copy.workSpot],
+            ["post", "hotPost", copy.postSpot],
+          ] as const
+        ).map(([id, key, label]) => {
+          const href = siteHref(visual.spots[key], cn ? "zh" : "en", hidden);
+          if (hidden.includes(key) || !href) return null;
+          return (
+            <Link
+              key={id}
+              href={href}
+              id={"spot-" + id}
+              aria-label={label}
+              className={image ? "lake-button" : "spot"}
+            >
+              <span>{label}</span>
+            </Link>
+          );
+        })}
+      </div>
+      {!image && !hidden.includes("fishing") && (
+        <button
+          id="spot-fish"
           className="spot"
+          onClick={() => {
+            award("fish");
+            scene.current?.catch();
+            setCaught(true);
+          }}
         >
-          <span>{name}</span>
-        </Link>
-      ))}
-      <button
-        id="spot-fish"
-        className="spot"
-        onClick={() => {
-          award("fish");
-          scene.current?.catch();
-          setCaught(true);
-        }}
-      >
-        <span>{cn ? "试试钓鱼" : "Try fishing"}</span>
-      </button>
+          <span>{copy.fish}</span>
+        </button>
+      )}
       <div className="ctrl">
         <button onClick={() => open("map")}>
           <MapIcon className="ico" />
-          {titles.map}
+          {copy.map}
         </button>
         <button onClick={() => open("settings")}>
           {time === 3 ? <Moon className="ico" /> : <Sun className="ico" />}
-          {times[time]} · {weathers[weather]}
-          <span className="time">{clock}</span>
+          {image ? (
+            cn ? (
+              "设置"
+            ) : (
+              "Settings"
+            )
+          ) : (
+            <>
+              {times[time]} · {weathers[weather]}
+            </>
+          )}
+          {!hidden.includes("clock") && <span className="time">{clock}</span>}
         </button>
       </div>
       <div role="status" className="toast">
-        {caught
-          ? cn
-            ? "钓到一条金鱼！旁边的猫醒了。"
-            : "A goldfish! The cat is awake."
-          : ""}
+        {caught ? copy.caught : ""}
       </div>
       <noscript>
         <Link className="absolute bottom-20 left-8" href="/blog">

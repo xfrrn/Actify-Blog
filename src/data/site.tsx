@@ -18,9 +18,9 @@ const chineseData = {
   now: {
     updatedAt: "2026-09-15",
     items: [
-      { label: "最近的工具", title: "Obsidian PDF 划词翻译", description: "在 Obsidian 里阅读 PDF 时，选中单词或段落就能翻译，支持接入自己的模型。", icon: Hammer },
-      { label: "正在学", title: "出海 SEO", description: "学习如何让海外用户通过搜索找到自己做的工具，并在实际做站的过程中尝试。", icon: Compass },
-      { label: "正在整理", title: "个人网站与博客", description: "整理做过的小工具，重写个人介绍，给之后的学习和生活记录留一个地方。", icon: BookOpen },
+      { label: "最近的工具", title: "Obsidian PDF 划词翻译", description: "在 Obsidian 里阅读 PDF 时，选中单词或段落就能翻译，支持接入自己的模型。", destination: "https://github.com/xfrrn/obsidian-pdf-selection-translator", icon: Hammer },
+      { label: "正在学", title: "出海 SEO", description: "学习如何让海外用户通过搜索找到自己做的工具，并在实际做站的过程中尝试。", destination: "/lab", icon: Compass },
+      { label: "正在整理", title: "个人网站与博客", description: "整理做过的小工具，重写个人介绍，给之后的学习和生活记录留一个地方。", destination: "/blog", icon: BookOpen },
     ],
   },
   blog: {
@@ -62,9 +62,9 @@ export const DATA = {
   now: {
     ...chineseData.now,
     items: [
-      { label: "Current tool", title: "Obsidian PDF translation", description: "Translate selected words and paragraphs while reading PDFs in Obsidian, using your own model provider.", icon: Hammer },
-      { label: "Learning", title: "SEO for a global audience", description: "Learning how people discover tools through search, and trying what I learn on real websites.", icon: Compass },
-      { label: "Putting together", title: "My website and blog", description: "Collecting the tools I've built, rewriting my introduction, and making room for notes on learning and life.", icon: BookOpen },
+      { label: "Current tool", title: "Obsidian PDF translation", description: "Translate selected words and paragraphs while reading PDFs in Obsidian, using your own model provider.", destination: "https://github.com/xfrrn/obsidian-pdf-selection-translator", icon: Hammer },
+      { label: "Learning", title: "SEO for a global audience", description: "Learning how people discover tools through search, and trying what I learn on real websites.", destination: "/lab", icon: Compass },
+      { label: "Putting together", title: "My website and blog", description: "Collecting the tools I've built, rewriting my introduction, and making room for notes on learning and life.", destination: "/blog", icon: BookOpen },
     ],
   },
   blog: { description: "Notes on learning, everyday life, building tools, writing papers, and practicing global SEO." },

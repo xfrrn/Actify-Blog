@@ -78,10 +78,51 @@ try {
   for (const path of ["/admin","/admin/insights","/admin/settings","/admin/transfer","/admin/feedback"])assert.equal((await request(path)).status,200,path);
   assert.equal((await request("/api/admin/export","GET",undefined,false)).status,401);
   const config=await json(await request("/api/admin/settings"));
+  const starterRepo="https://github.com/xfrrn/obsidian-pdf-selection-translator";
+  assert.deepEqual(config.settings.zh.now.map(n=>n.destination), [starterRepo,"/lab","/blog"]);
+  // Simulate the previous release and a fourth, personally edited card.
+  config.settings.zh.now=config.settings.zh.now.map(({label,title,description})=>({label,title,description}));
+  config.settings.zh.now.push({...config.settings.zh.now[0],title:"旧版自定义近况"});
+  delete config.settings.home;
+  config.settings.order=["projects","now","about","contact"];
   config.settings.zh.tagline="回归测试标语";
   await json(await request("/api/admin/settings","PATCH",config));
   assert.equal((await request("/api/admin/settings","PATCH",config)).status,409);
   assert.match(await (await request("/","GET",undefined,false,{Cookie:"site-language=zh"})).text(),/回归测试标语/);
+  const zhHome=async()=> (await (await request("/","GET",undefined,false,{Cookie:"site-language=zh"})).text()).split("<script>self.__next_f")[0];
+  const card=(html,i)=>html.match(new RegExp('<(?:a|div) [^>]*id="update-'+i+'"[^>]*>'))?.[0]||"";
+  const restored=await zhHome();
+  assert.ok(card(restored,0).includes(starterRepo)&&card(restored,0).includes('target="_blank"'));
+  assert.match(card(restored,1),/href="\/lab"/);
+  assert.match(card(restored,2),/href="\/zh\/blog"/);
+  assert.match(card(restored,3),/^<div /);
+  const invalid=await json(await request("/api/admin/settings"));
+  for (const override of [{destination:"javascript:alert(1)"},{destination:"//example.org"},{destination:"/admin"},{destination:"/blog/../admin"},{date:"2026-02-31"},{cover:"data:text/html,test"}]) {
+    const copy=structuredClone(invalid);
+    Object.assign(copy.settings.zh.now[0],override);
+    assert.equal((await request("/api/admin/settings","PATCH",copy)).status,400);
+  }
+  assert.deepEqual(invalid.settings.order, ["writing","projects","now","about","contact","feedback"]);
+  assert.equal(invalid.settings.home.postLimit,3);
+  for(const href of ["javascript:alert(1)","//example.org","/admin","/api/admin/settings","https://name:pass@example.com"]) {
+    const copy=structuredClone(invalid);
+    copy.settings.home.menu[0].href=href;
+    assert.equal((await request("/api/admin/settings","PATCH",copy)).status,400);
+  }
+  const homepageChanges=structuredClone(invalid);
+  homepageChanges.settings.home.hidden=["feedback","about","stats","autoNow","hotWork","fishing"];
+  homepageChanges.settings.home.zh={now:"近况自定义",heroTitle:"自定义小屋",footerNote:"测试页脚"};
+  homepageChanges.settings.home.menu[0]={...homepageChanges.settings.home.menu[0],zh:"测试导航",href:"https://example.com/",newTab:true};
+  homepageChanges.settings.home.rail.reverse();
+  homepageChanges.settings.order=["contact","feedback","projects","about","writing","now"];
+  const changed=await json(await request("/api/admin/settings","PATCH",homepageChanges));
+  const customHome=await zhHome();
+  for (const text of ["近况自定义","自定义小屋","测试页脚","测试导航"]) assert.ok(customHome.includes(text));
+  assert.doesNotMatch(customHome,/id="(?:spot-work|spot-fish|spot-post|feedback|about)"|class="rail-panel cabin-stats"|href="\/?#(?:feedback|about)"/);
+  assert.doesNotMatch((await (await request("/")).text()).split("<script>self.__next_f")[0],/测试页脚|近况自定义/);
+  assert.equal((await request("/api/feedback","POST",{painPoint:"留言板关闭时不得写入新内容",searchQuery:"",website:"",locale:"zh"},false)).status,403);
+  const reset={...invalid,version:changed.version};
+  await json(await request("/api/admin/settings","PATCH",reset));
   const trackedHome = await (await request("/")).text();
   assert.ok(trackedHome.includes("https://analytics.example/js/script.exclusions.js"), "Public pages load the configured self-hosted tracker");
   assert.ok(trackedHome.includes("actify.example") && trackedHome.includes("/admin,/admin/**"), "Tracker uses the configured site and excludes admin navigation");
@@ -191,7 +232,23 @@ try {
   await projectChange("save", { ...project.data, name: "HTTP project", description: { zh: "动态作品中文简介", en: "Live project summary" }, image: media.url, featured: true });
   assert.doesNotMatch(await (await request("/projects")).text(), /id="http-project"/);
   assert.equal((await request("/projects/http-project")).status, 404);
+  const links=await json(await request("/api/admin/settings"));
+  const [tool,lab,blog,custom]=links.settings.zh.now;
+  Object.assign(tool,{destination:"/projects/http-project",date:"2026-12-01",cover:media.url,newTab:false});
+  Object.assign(lab,{destination:"/blog/http-publish-check"});
+  Object.assign(blog,{destination:""});
+  Object.assign(custom,{destination:"https://example.org/updates",newTab:true});
+  await json(await request("/api/admin/settings","PATCH",links));
+  const unpublished=await zhHome();
+  assert.match(card(unpublished,0),/^<div /);
+  assert.match(card(unpublished,1),/href="\/zh\/blog\/http-publish-check"/);
+  assert.match(card(unpublished,2),/^<div /);
+  assert.ok(card(unpublished,3).includes('href="https://example.org/updates"')&&card(unpublished,3).includes('rel="noopener noreferrer"'));
+  assert.ok(unpublished.includes('dateTime="2026-12-01"')&&unpublished.includes('src="'+media.url+'"'));
+  assert.ok(card(await homepage(),0).includes(starterRepo));
   await projectChange("publish");
+  assert.match(card(await zhHome(),0),/href="\/projects\/http-project"/);
+  assert.doesNotMatch(card(await zhHome(),0),/target=/);
   assert.equal((await request("/projects/http-project")).status, 200);
   assert.match(await (await request("/sitemap.xml")).text(), /projects\/http-project/);
   assert.match(await (await request("/")).text(), /id="http-project"/);
@@ -204,6 +261,7 @@ try {
   assert.doesNotMatch(await (await request("/")).text(), /id="http-project"/);
   assert.match(await (await request("/projects")).text(), /Unpublished project change/);
   await projectChange("unpublish");
+  assert.match(card(await zhHome(),0),/^<div /);
   assert.equal((await request("/projects/http-project")).status, 404);
   assert.ok(!(await discover()).some((item) => item.type === "projects"));
   assert.doesNotMatch(await (await request("/projects")).text(), /id="http-project"/);

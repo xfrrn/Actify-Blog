@@ -320,7 +320,22 @@
   border-bottom: 1px dashed var(--line);
   padding: 21px 0;
 }
-.lake .story:hover {
+.lake .story[id^="update-"] {
+  overflow-wrap: anywhere;
+}
+.lake .story .update-arrow {
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  flex: none;
+  color: var(--peach);
+}
+.lake a.story:focus-visible {
+  outline: 2px solid var(--peach);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+.lake a.story:hover {
   transform: translateX(5px);
 }
 .lake .story canvas,
@@ -1016,4 +1031,91 @@
 .lake .lake-footer {
   flex-wrap: wrap;
   gap: 12px;
+}
+.lake .bar.plain,
+.lake .bar.plain .logo:hover {
+  color: var(--ink);
+  text-shadow: none;
+}
+.lake .logo,
+.lake .lake-nav,
+.lake .lake-nav > * {
+  min-width: 0;
+}
+.lake .logo svg,
+.lake .actions {
+  flex: none;
+}
+.lake .bar .logo span,
+.lake .lake-nav span,
+.lake .ctrl button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lake .lake-nav span {
+  max-width: 9em;
+}
+.lake .logo span {
+  max-width: 8em;
+}
+.lake .lake-map :is(a, button) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lake .lake-footer :is(a, button, p) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.lake .lake-footer p {
+  width: 100%;
+  white-space: pre-line;
+  color: var(--dim);
+}
+.lake .world .hero-copy {
+  overflow-wrap: anywhere;
+  padding-inline: 5%;
+}
+.lake .world .hero-copy h1.long-name {
+  font-size: clamp(26px, 5vw, 68px);
+  letter-spacing: -0.02em;
+}
+.lake .world .ctrl button {
+  max-width: 48%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.lake .world[data-tone="amber"] #lake {
+  filter: sepia(0.4) saturate(1.3);
+}
+.lake .world[data-tone="indigo"] #lake {
+  filter: hue-rotate(-32deg) saturate(1.18);
+}
+.lake .world[data-tone="mist"] #lake {
+  filter: contrast(0.82) brightness(1.12);
+}
+.lake .world[data-custom="true"] #lake {
+  object-fit: cover;
+  image-rendering: auto;
+}
+.lake .world[data-custom="true"]:before {
+  background: linear-gradient(#100f237a, #100f2338 65%, var(--bg));
+}
+.lake .scene-links {
+  position: absolute;
+  bottom: 20%;
+  left: 5%;
+  right: 5%;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.lake .scene-links a {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1100px) {
+  .lake .lake-nav span {
+    max-width: 5.5em;
+  }
 }

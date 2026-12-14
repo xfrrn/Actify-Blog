@@ -1,12 +1,19 @@
 "use client";
 
+import type { HomeText } from "@/lib/home-options";
 import { useState, type FormEvent } from "react";
 import { useLanguage } from "@/components/layout/language-provider";
 import { House, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export default function FeedbackForm() {
-  const { locale, t } = useLanguage();
+export default function FeedbackForm({
+  t,
+  showSearch,
+}: {
+  t: HomeText;
+  showSearch: boolean;
+}) {
+  const { locale } = useLanguage();
   const [status, setStatus] = useState<
     "idle" | "pending" | "success" | "invalid" | "limited" | "error"
   >("idle");
@@ -29,7 +36,7 @@ export default function FeedbackForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           painPoint,
-          searchQuery: fields.get("searchQuery"),
+          searchQuery: fields.get("searchQuery") || "",
           website: fields.get("website"),
           locale,
         }),
@@ -86,22 +93,24 @@ export default function FeedbackForm() {
             {t.feedbackHint}
           </p>
         </div>
-        <div className="space-y-2">
-          <label
-            htmlFor="feedback-search"
-            className="block text-sm font-medium"
-          >
-            {t.feedbackSearch}
-          </label>
-          <input
-            id="feedback-search"
-            name="searchQuery"
-            type="text"
-            maxLength={200}
-            placeholder={t.feedbackSearchPlaceholder}
-            className="block w-full rounded-md border border-input bg-background px-3 py-2.5 text-base placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
-          />
-        </div>
+        {showSearch && (
+          <div className="space-y-2">
+            <label
+              htmlFor="feedback-search"
+              className="block text-sm font-medium"
+            >
+              {t.feedbackSearch}
+            </label>
+            <input
+              id="feedback-search"
+              name="searchQuery"
+              type="text"
+              maxLength={200}
+              placeholder={t.feedbackSearchPlaceholder}
+              className="block w-full rounded-md border border-input bg-background px-3 py-2.5 text-base placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+            />
+          </div>
+        )}
         <div hidden aria-hidden="true">
           <label htmlFor="feedback-website">Website</label>
           <input

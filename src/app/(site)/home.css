@@ -16,8 +16,7 @@
   overflow-wrap: anywhere;
 }
 .journal-feed,
-.rail-bio,
-.rail-dock {
+.home-rail {
   display: flex;
   flex-direction: column;
 }
@@ -98,14 +97,36 @@
 .home-rail {
   min-width: 0;
 }
-.rail-bio,
-.rail-dock {
+.home-rail {
   gap: 18px;
 }
-.rail-dock {
-  margin-top: 18px;
+.home-rail .rail-slot:last-child {
   position: sticky;
   top: 24px;
+}
+.lake.sky .journal:not(:has(.home-rail)),
+.lake.sky .journal:not(:has(.journal-feed > *)) {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 852px;
+}
+.journal-feed:not(:has(> *)) {
+  display: none;
+}
+.home-rail .rail-slot:only-child .profile {
+  margin-top: 0;
+}
+.lake.sky .journal .lake-title {
+  flex-wrap: wrap;
+}
+.lake.sky .journal .lake-title .lake-more {
+  max-width: 100%;
+  flex-shrink: 1;
+}
+.lake.sky .journal .letter-send button {
+  max-width: 100%;
+  white-space: normal;
+  height: auto;
+  min-height: 44px;
 }
 .rail-panel,
 .letter-paper,
@@ -202,16 +223,16 @@
 .cabin-news h2 {
   margin-bottom: 4px;
 }
-.cabin-news a {
+.cabin-news .news-item {
   display: block;
   line-height: 1.55;
   font-size: 14px;
   padding: 9px 0;
 }
-.cabin-news a + a {
+.cabin-news .news-item + .news-item {
   border-top: 1px dashed var(--line);
 }
-.cabin-news a:last-child {
+.cabin-news .news-item:last-child {
   padding-bottom: 0;
 }
 .cabin-news span {
@@ -416,7 +437,7 @@
   transition: none;
 }
 @media (max-height: 700px) {
-  .rail-dock {
+  .home-rail .rail-slot:last-child {
     position: static;
   }
 }
@@ -447,24 +468,14 @@
     padding-top: 22px;
   }
   .journal-feed,
-  .home-rail,
-  .rail-dock {
+  .home-rail {
     display: contents;
   }
-  .rail-bio {
-    order: 5;
-    display: grid;
-    grid-template-columns: 1.4fr 1fr;
-    align-items: start;
+  .home-rail .rail-slot:last-child {
+    position: static;
   }
-  .rail-bio .profile {
-    align-self: stretch;
-  }
-  .cabin-news {
+  .rail-news {
     display: none;
-  }
-  .cabin-tags {
-    order: 5;
   }
   .letter-paper {
     padding: 21px 18px;
@@ -474,10 +485,6 @@
   }
 }
 @media (max-width: 560px) {
-  .rail-bio {
-    display: flex;
-    align-items: stretch;
-  }
   .cabin-stats dl {
     grid-template-columns: repeat(4, 1fr);
     gap: 8px;
@@ -548,4 +555,29 @@
   .cabin-stats dl {
     grid-template-columns: repeat(2, 1fr);
   }
+}
+@media (min-width: 801px) {
+  .home-rail .rail-slot {
+    order: 0 !important;
+  }
+}
+@media (max-width: 800px) {
+  .home-rail:has(.rail-news:only-child) .rail-news {
+    display: block;
+  }
+}
+.lake.sky .journal .lake-title .lake-more:hover {
+  color: var(--peach);
+}
+.lake.sky .journal .profile .lake-more {
+  flex-wrap: wrap;
+}
+.lake.sky .journal .cabin-mail summary span {
+  min-width: 0;
+}
+.lake.sky .journal .cabin-mail summary {
+  overflow-wrap: anywhere;
+}
+.lake.sky .journal #feedback-description {
+  white-space: pre-line;
 }
