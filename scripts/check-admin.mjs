@@ -338,6 +338,9 @@ try {
   for (let i = 0; i < 21; i++) await json(await request("/api/admin/posts", "POST"), 201);
   const firstPage = await json(await request("/api/admin/posts"));
   const secondPage = await json(await request("/api/admin/posts?page=2"));
+  const compact=await json(await request("/api/admin/posts?view=cards"));
+  assert.deepEqual(compact.items.map(p=>p.id),firstPage.items.map(p=>p.id));
+  assert.ok(compact.items.every(p=>!("data" in p)&&typeof p.published==="boolean" && p.name));
   assert.equal(firstPage.total, 22); assert.equal(firstPage.items.length, 20); assert.equal(secondPage.items.length, 2);
   assert.equal(new Set([...firstPage.items, ...secondPage.items].map((item) => item.id)).size, 22);
   const search = await json(await request("/api/admin/posts?q=HTTP&status=published&locale=zh")); assert.deepEqual(search.items.map((item) => item.id), [entry.id]);

@@ -1,10 +1,11 @@
+import { articleImages } from "@/lib/article-images";
 import { categoryPath } from "@/lib/categories";
 import { Discussion } from "@/components/blog/discussion";
 import { database } from "@/lib/cms-db";
 import { ReaderActions } from "@/components/lake/discover";
 /* eslint-disable @next/next/no-img-element */
 import { getLanguage } from "@/lib/server-language";
-import { getPosts, getPost } from "@/lib/posts";
+import { getPostIndex, getPost, publishedMetadata } from "@/lib/posts";
 import { formatDate } from "@/lib/utils";
 import { getProjects } from "@/lib/projects";
 import { ReaderTools } from "@/components/blog/reader-tools";
@@ -86,7 +87,7 @@ export default async function Blog({
 }) {
   const { t, locale, data: DATA } = await getLanguage();
   const { slug } = await params;
-  const sortedPosts = await getPosts(locale);
+  const sortedPosts = await getPostIndex(locale);
   const currentIndex = sortedPosts.findIndex((p) => p.slug === slug);
   const post = sortedPosts[currentIndex];
 
@@ -94,14 +95,16 @@ export default async function Blog({
     notFound();
   }
 
-  const comments = (
-    await (
-      await database()
-    ).query(
+  const { readingMinutes, toc } = publishedMetadata(post.content);
+  const [commentsResult, images, projects] = await Promise.all([
+    (await database()).query(
       `SELECT c.id,c.body,c.author,c.parent FROM comments c JOIN content a ON a.id=c.content_id LEFT JOIN comments p ON p.id=c.parent WHERE a.slug=$1 AND a.kind='posts' AND c.locale=$2 AND c.status='published' AND (c.parent IS NULL OR p.status='published') ORDER BY coalesce(c.parent,c.id),c.id LIMIT 200`,
       [slug, post.language],
-    )
-  ).rows;
+    ),
+    articleImages(post.cover, post.content),
+    post.project ? getProjects(locale) : [],
+  ]);
+  const comments = commentsResult.rows;
   const cn = post.language === "zh";
   const series = post.series
     ? sortedPosts
@@ -109,7 +112,7 @@ export default async function Blog({
         .sort((a, b) => (a.chapter || 0) - (b.chapter || 0))
     : [];
   const project = post.project
-    ? (await getProjects(locale)).find((p) => p.slug === post.project)
+    ? projects.find((p) => p.slug === post.project)
     : null;
   const related = sortedPosts
     .filter(
@@ -150,7 +153,7 @@ export default async function Blog({
     mainEntityOfPage: `${DATA.url}${post.language === "zh" ? "/zh" : ""}/blog/${slug}`,
     articleSection: post.category,
     keywords: post.tags.join(", "),
-    timeRequired: `PT${post.readingMinutes}M`,
+    timeRequired: `PT${readingMinutes}M`,
   }).replace(/</g, "\\u003c");
 
   return (
@@ -195,7 +198,7 @@ export default async function Blog({
           <span>{post.author || DATA.name}</span>
           <time dateTime={post.date}>{formatDate(post.date, locale)}</time>
           <span>
-            {post.readingMinutes} {t.minRead}
+            {readingMinutes} {t.minRead}
           </span>
           {post.categorySlug ? (
             <Link
@@ -227,11 +230,13 @@ export default async function Blog({
       {post.cover && (
         <img
           src={post.cover}
+          {...images.get(post.cover)}
+          decoding="async"
           alt={post.coverAlt || post.title}
           className="mt-6 w-full h-auto rounded-xl border"
         />
       )}
-      {post.toc.length > 0 && (
+      {toc.length > 0 && (
         <details
           open
           className="article-toc mt-8 border border-border rounded-xl p-4 text-sm"
@@ -239,7 +244,7 @@ export default async function Blog({
           <summary className="cursor-pointer font-medium">{t.toc}</summary>
           <nav aria-label={t.toc} className="mt-3">
             <ul className="space-y-2">
-              {post.toc.map((heading) => (
+              {toc.map((heading) => (
                 <li
                   key={heading.id}
                   className={heading.depth === 3 ? "pl-4" : ""}
@@ -272,7 +277,7 @@ export default async function Blog({
         lang={post.language}
         className="prose min-w-0 max-w-full text-pretty font-sans leading-relaxed text-foreground/90 dark:prose-invert wrap-anywhere"
       >
-        <MarkdownBody content={post.content} />
+        <MarkdownBody content={post.content} images={images} />
       </article>
       {project && (
         <Link

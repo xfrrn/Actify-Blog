@@ -10,7 +10,7 @@ type CodeProps = ComponentProps<"code"> & {
 
 export const mdxComponents = {
   MediaContainer,
-  img: (props: ComponentProps<"img">) => <img {...props} alt={props.alt || ""} loading="lazy" className="max-w-full h-auto rounded-xl border" />,
+  img: (props: ComponentProps<"img">) => <img {...props} alt={props.alt || ""} loading="lazy" decoding="async" className="max-w-full h-auto rounded-xl border" />,
   pre: (props: ComponentProps<"pre">) => <CodeBlock {...props} />,
   hr: (props: ComponentProps<"hr">) => (
     <div className="my-10 flex w-full items-center" {...props}>

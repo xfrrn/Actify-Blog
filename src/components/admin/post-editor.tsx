@@ -3,7 +3,14 @@ import { Writer } from "./writer";
 import { Revisions } from "./revisions";
 import { categoryOf, type Category } from "@/lib/categories";
 import Link from "next/link";
-import { useState, useRef, useEffect, useDeferredValue, useMemo } from "react";
+import {
+  memo,
+  useState,
+  useRef,
+  useEffect,
+  useDeferredValue,
+  useMemo,
+} from "react";
 import type { EditorView } from "@codemirror/view";
 import {
   ArrowLeft,
@@ -24,7 +31,7 @@ import { MarkdownPad, insertImage } from "./markdown-pad";
 import { IconTile } from "./scenery";
 import "./writing.css";
 import { Button } from "@/components/ui/button";
-import { MarkdownBody } from "@/components/blog/markdown-body";
+import dynamic from "next/dynamic";
 import { LanguageProvider } from "@/components/layout/language-provider";
 import { markdownMetadata } from "@/lib/markdown";
 import {
@@ -38,6 +45,12 @@ import { message } from "./api";
 import { TagsInput } from "./fields";
 
 import { EditorError } from "./editor-error";
+const MarkdownBody = memo(
+  dynamic(
+    () => import("@/components/blog/markdown-body").then((m) => m.MarkdownBody),
+    { loading: () => <p role="status">正在加载预览…</p> },
+  ),
+);
 export function PostEditor({
   initial,
   categories,

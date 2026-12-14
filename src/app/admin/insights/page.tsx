@@ -2,7 +2,7 @@ import { SearchPanel } from "@/components/admin/search-panel";
 import { requireAdminPage } from "@/lib/admin-page";
 import { database } from "@/lib/cms-db";
 import { Experiments } from "@/components/admin/lab";
-import { getPosts } from "@/lib/posts";
+import { getPostIndex } from "@/lib/posts";
 import Link from "next/link";
 export default async function Page() {
   await requireAdminPage();
@@ -16,8 +16,8 @@ export default async function Page() {
   );
   const max = Math.max(1, ...trend.map((r) => r.reads || 0));
   const posts = [
-    ...(await getPosts("zh")).filter((p) => p.language === "zh"),
-    ...(await getPosts("en")).filter((p) => p.language === "en"),
+    ...(await getPostIndex("zh")).filter((p) => p.language === "zh"),
+    ...(await getPostIndex("en")).filter((p) => p.language === "en"),
   ];
   return (
     <div className="desk space-y-5">

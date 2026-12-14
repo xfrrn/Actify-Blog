@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import type { ContentRecord, Kind } from "@/lib/cms-types";
 import { adminApi, jsonBody, message } from "./api";
 import { useUnsavedChanges } from "./shell";
@@ -15,13 +15,14 @@ export function useEditor<K extends Kind>(initial: ContentRecord<K>) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [acting, setActing] = useState(false);
-  const [saved, setSaved] = useState(serialize(initial));
+  const [saved, setSaved] = useState(() => serialize(initial));
   const { setDirty } = useUnsavedChanges();
   const current = useRef(draft),
     latest = useRef(initial),
     baseline = useRef(saved);
   const pending = useRef<Promise<ContentRecord<K>> | null>(null);
-  const dirty = serialize(draft) !== saved;
+  const serialized = useMemo(() => serialize(draft), [draft]);
+  const dirty = serialized !== saved;
   const recoveryKey = `actify-draft:${initial.id}`;
   useEffect(() => {
     try {
@@ -41,13 +42,13 @@ export function useEditor<K extends Kind>(initial: ContentRecord<K>) {
   useEffect(() => {
     setDirty(dirty);
     try {
-      if (dirty) sessionStorage.setItem(recoveryKey, serialize(draft));
+      if (dirty) sessionStorage.setItem(recoveryKey, serialized);
       else if (serialize(current.current) === saved)
         sessionStorage.removeItem(recoveryKey);
     } catch {
       /* beforeunload still protects unsaved edits */
     }
-  }, [dirty, draft, saved, recoveryKey, setDirty]);
+  }, [dirty, serialized, saved, recoveryKey, setDirty]);
   function change(next: typeof draft) {
     current.current = next;
     setDraft(next);

@@ -1,19 +1,20 @@
 import { categoryPath } from "@/lib/categories";
-import { getPosts } from "@/lib/posts";
+import { postSource, selectPosts } from "@/lib/posts";
 import { getProjects } from "@/lib/projects";
 import type { MetadataRoute } from "next";
 import { DATA } from "@/data/site";
-import { publishedContent } from "@/lib/cms-store";
 
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const categories = await Promise.all(
-    (["en", "zh"] as const).map(async (locale) =>
-      (await getPosts(locale))
-        .filter((p) => !p.hideFromBlog && p.categorySlug)
-        .map((p) => categoryPath(p.categorySlug, locale)),
-    ),
+  const [source, projects] = await Promise.all([
+    postSource(),
+    getProjects("en"),
+  ]);
+  const categories = (["en", "zh"] as const).flatMap((locale) =>
+    selectPosts(source, locale)
+      .filter((p) => !p.hideFromBlog && p.categorySlug)
+      .map((p) => categoryPath(p.categorySlug, locale)),
   );
   return [
     ...[
@@ -22,14 +23,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       "/blog",
       "/zh/blog",
       "/notes",
-      ...new Set(categories.flat()),
+      ...new Set(categories),
     ].map((path) => ({
       url: `${DATA.url}${path}`,
     })),
-    ...(await getProjects("en")).map((project) => ({
+    ...projects.map((project) => ({
       url: `${DATA.url}/projects/${project.slug}`,
     })),
-    ...(await publishedContent("posts")).flatMap((entry) =>
+    ...source.entries.flatMap((entry) =>
       Object.entries(entry.published!).map(([locale, post]) => ({
         url: DATA.url + (locale === "zh" ? "/zh" : "") + "/blog/" + entry.slug,
         lastModified: post.updatedAt || post.date,

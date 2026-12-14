@@ -6,7 +6,13 @@ import remarkGfm from "remark-gfm";
 import { remarkCodeMeta } from "@/lib/remark-code-meta";
 import { mdxComponents } from "@/mdx-components";
 
-export function MarkdownBody({ content }: { content: string }) {
+export function MarkdownBody({
+  content,
+  images,
+}: {
+  content: string;
+  images?: ReadonlyMap<string, { width: number; height: number }>;
+}) {
   return (
     <Markdown
       skipHtml
@@ -14,7 +20,18 @@ export function MarkdownBody({ content }: { content: string }) {
       rehypePlugins={[
         [rehypeKatex, { trust: false, maxExpand: 500, maxSize: 20 }],
       ]}
-      components={mdxComponents}
+      components={
+        images?.size
+          ? {
+              ...mdxComponents,
+              img: (props) =>
+                mdxComponents.img({
+                  ...props,
+                  ...images.get(typeof props.src === "string" ? props.src : ""),
+                }),
+            }
+          : mdxComponents
+      }
     >
       {content}
     </Markdown>

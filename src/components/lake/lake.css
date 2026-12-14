@@ -224,8 +224,35 @@
   color: #ffd397;
 }
 .lake .ctrl .time {
+  min-width: calc(5ch + 5px);
   font: 14px var(--mono);
   letter-spacing: 1px;
+}
+.lake #spot-home.spot {
+  left: 75.7%;
+  top: 60.6%;
+  width: 17%;
+  height: 28%;
+}
+.lake #spot-work.spot {
+  left: 14.6%;
+  top: 84%;
+}
+.lake #spot-post.spot {
+  left: 86.1%;
+  top: 84.8%;
+}
+.lake #spot-fish.spot {
+  left: 43.5%;
+  top: 80.5%;
+}
+@media (max-width: 600px) {
+  .lake #spot-home.spot {
+    left: 77.9%;
+    top: 66%;
+    width: 32%;
+    height: 18%;
+  }
 }
 .lake .spot {
   position: absolute;
@@ -262,7 +289,9 @@
   border: 1px solid #ffd59685;
   opacity: 0;
   transform: translateY(5px);
-  transition: 0.22s;
+  transition:
+    opacity 0.22s,
+    transform 0.22s;
   pointer-events: none;
 }
 .lake .spot:hover span,
@@ -440,6 +469,9 @@
 }
 
 .lake .lake-progress {
+  width: 100%;
+  transform-origin: left;
+  transform: scaleX(0);
   position: fixed;
   top: 0;
   left: 0;
@@ -986,6 +1018,22 @@
 }
 .lake .lake-progress {
   pointer-events: none;
+}
+@keyframes lake-reading {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@supports (animation-timeline: scroll(root block)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .lake .lake-progress {
+      animation: lake-reading linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
 }
 .lake .lake-banner small {
   letter-spacing: 1.5px;

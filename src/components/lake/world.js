@@ -715,6 +715,8 @@ export const World = (() => {
   }
   function mount(c, prefs) {
     let catchTimer,
+      resizeTimer,
+      lastScene,
       b,
       scene,
       raf = 0,
@@ -730,13 +732,16 @@ export const World = (() => {
       let W = c.clientWidth,
         H = c.clientHeight;
       if (!W || !H) return;
-      h = H / W > 1 ? 354 : 304;
-      w = R(min(930, max(240, (h * W) / H)));
-      c.width = w;
-      c.height = h;
-      b = layer(w, h);
+      const height = H / W > 1 ? 354 : 304;
+      const width = R(min(930, max(240, (height * W) / H)));
+      const signature = [width, height, prefs.time, prefs.season, prefs.weather].join(":");
+      if (lastScene === signature) return;
+      lastScene = signature;
+      if (c.width !== width) c.width = width;
+      if (c.height !== height) c.height = height;
+      b = layer(width, height);
       scene = build(b, prefs.time, prefs.season, prefs.weather);
-      let { fx, fy, lx, ly, hx, hy, mx, my, scale } = scene;
+      const { w, h, fx, fy, lx, ly, hx, hy, mx, my, scale } = scene;
       locationData = {
         home: [hx, hy - 43 * scale, 114 * scale, 86 * scale],
         work: [lx, ly - 8, 36, 30],
@@ -763,13 +768,19 @@ export const World = (() => {
     function tick(t) {
       if (!c.isConnected || !visible || prefs.paused) return;
       raf = requestAnimationFrame(tick);
-      if (!document.hidden && t - then > 53) {
+      if (scene && !document.hidden && t - then > 53) {
         frame += min((t - then) * 0.001, 0.1);
         then = t;
         draw();
       }
     }
-    let size = new ResizeObserver(resize),
+    // The canvas and its percentage-based hit areas scale together while
+    // the window is moving. Rebuild the pixel layers at the final aspect ratio.
+    let size = new ResizeObserver(() => {
+        clearTimeout(resizeTimer);
+        if (!scene) resize();
+        else resizeTimer = setTimeout(resize, 90);
+      }),
       vis = new IntersectionObserver((e) => {
         visible = e[0].isIntersecting;
         resume();
@@ -785,17 +796,21 @@ export const World = (() => {
     return {
       destroy() {
         clearTimeout(catchTimer);
+        clearTimeout(resizeTimer);
         size.disconnect();
         vis.disconnect();
         cancelAnimationFrame(raf);
       },
       update(next) {
+        const pauseChanged = next.paused !== prefs.paused;
         prefs = next;
         resize();
+        if (pauseChanged && next.paused && scene) previewFrame(c);
         resume();
       },
       catch() {
         clearTimeout(catchTimer);
+        if (!scene) return;
         fish = true;
         draw();
         catchTimer = setTimeout(() => {
@@ -806,7 +821,16 @@ export const World = (() => {
     };
   }
   // Small hand-drawn vignettes for the journal and map.
+  const thumbnails = new Map();
   function cover(c, kind) {
+    const cached = thumbnails.get(kind);
+    if (cached) {
+      c.width = cached.width;
+      c.height = cached.height;
+      c.getContext("2d").drawImage(cached, 0, 0);
+      previewFrame(c);
+      return;
+    }
     w = c.width = 144;
     h = c.height = 82;
     g = c.getContext("2d");
@@ -890,6 +914,12 @@ export const World = (() => {
       }
       box(37, 69, 74, 2, "#dc7941");
       lamp(33, 60);
+    }
+    // Cache only the eight deterministic icons. Never retain a mounted canvas.
+    if (Number.isInteger(kind) && kind >= 0 && kind < 8) {
+      const copy = layer(w, h);
+      copy.getContext("2d").drawImage(c, 0, 0);
+      thumbnails.set(kind, copy);
     }
     previewFrame(c);
   }

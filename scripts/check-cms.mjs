@@ -1,3 +1,4 @@
+import { articleImages } from "../src/lib/article-images.ts";
 import {copyArchive} from "./offsite.mjs";import {randomBytes as backupRandomBytes} from "node:crypto";
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, writeFile, readdir } from "node:fs/promises";
@@ -99,6 +100,9 @@ try {
   for (const [format, mime] of [["png", "image/png"], ["jpeg", "image/jpeg"], ["webp", "image/webp"], ["gif", "image/gif"]]) {
     const buffer = await sharp({ create: { width: 20, height: 10, channels: 3, background: "white" } }).toFormat(format).toBuffer();
     const image = await uploadImage(buffer, `test.${format}`, mime);
+    const sizes=await articleImages("", "![image]("+image.url+")");
+    assert.deepEqual(sizes.get(image.url),{width:20,height:10});
+    assert.equal(sizes.get("https://other.example"+image.url),undefined);
     assert.equal(image.width, 20); assert.equal(image.height, 10);
     assert.ok((await readFile(join(dataDirectory(), "uploads", image.filename))).length > 0);
     await assert.rejects(uploadImage(buffer, "spoof.png", "text/html"));

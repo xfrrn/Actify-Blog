@@ -45,25 +45,41 @@ export function ReaderActions({ slug }: { slug: string }) {
           if (active) setSaved(read().has(slug));
         });
     }
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const native = CSS.supports("animation-timeline: scroll(root block)");
+    let frame = 0;
     function scroll() {
-      if (ref.current)
-        ref.current.style.width =
-          Math.min(
-            100,
-            (window.scrollY * 100) /
-              Math.max(document.documentElement.scrollHeight - innerHeight, 1),
-          ) + "%";
+      if (frame || (native && !reduced.matches)) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const max = document.documentElement.scrollHeight - innerHeight;
+        const progress = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
+        if (ref.current)
+          ref.current.style.transform = "scaleX(" + progress + ")";
+      });
     }
-    const id = requestAnimationFrame(() => {
-      sync();
-      scroll();
-    });
-    addEventListener("scroll", scroll, { passive: true });
-    addEventListener("resize", scroll);
+    function configure() {
+      removeEventListener("scroll", scroll);
+      removeEventListener("resize", scroll);
+      cancelAnimationFrame(frame);
+      frame = 0;
+      if (native && !reduced.matches)
+        ref.current?.style.removeProperty("transform");
+      else {
+        addEventListener("scroll", scroll, { passive: true });
+        addEventListener("resize", scroll);
+        scroll();
+      }
+    }
+    reduced.addEventListener("change", configure);
+    configure();
+    const id = requestAnimationFrame(sync);
     addEventListener("storage", sync);
     return () => {
       active = false;
       cancelAnimationFrame(id);
+      cancelAnimationFrame(frame);
+      reduced.removeEventListener("change", configure);
       removeEventListener("scroll", scroll);
       removeEventListener("resize", scroll);
       removeEventListener("storage", sync);
@@ -135,10 +151,13 @@ export function Discover({
     list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     input.current?.focus();
+  }, []);
+  const needle = q.trim().toLowerCase();
+  useEffect(() => {
     const controller = new AbortController();
     const timer = setTimeout(
       () =>
-        fetch("/api/discover?q=" + encodeURIComponent(q), {
+        fetch("/api/discover?q=" + encodeURIComponent(needle), {
           signal: controller.signal,
           cache: "no-store",
         })
@@ -163,14 +182,13 @@ export function Discover({
           .catch(() => {
             if (!controller.signal.aborted) setFailed(true);
           }),
-      150,
+      needle ? 80 : 100,
     );
     return () => {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [saved, q]);
-  const needle = q.trim().toLowerCase();
+  }, [saved, needle]);
   const matches = items?.filter(
     (i) =>
       (!kind || i.type === kind) &&

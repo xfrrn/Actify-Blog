@@ -296,11 +296,14 @@ export async function publishedContent<K extends Kind>(kind: K) {
   return (
     await (
       await database()
-    ).query<Row>(
-      "SELECT * FROM content WHERE kind = $1 AND deleted_at IS NULL AND published IS NOT NULL",
+    ).query<{
+      slug: string;
+      published: NonNullable<ContentRecord<K>["published"]>;
+    }>(
+      "SELECT slug,published FROM content WHERE kind = $1 AND deleted_at IS NULL AND published IS NOT NULL",
       [kind],
     )
-  ).rows.map(record<K>);
+  ).rows;
 }
 export async function publishDue() {
   // Match the editor's lock order. A second worker skips rows already in flight.

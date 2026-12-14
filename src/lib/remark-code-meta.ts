@@ -24,7 +24,11 @@ export function remarkCodeMeta(metadata?: PostContentMetadata) {
       node.value ?? node.alt ?? node.children?.map(headingText).join("") ?? "";
 
     const walk = (node: MarkdownNode) => {
-      if (["text", "code", "inlineCode"].includes(node.type) && node.value) {
+      if (
+        metadata &&
+        ["text", "code", "inlineCode"].includes(node.type) &&
+        node.value
+      ) {
         words.push(node.value);
       }
       if (node.type === "heading" && node.depth && node.depth > 1) {

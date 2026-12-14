@@ -1,0 +1,2547 @@
+{
+  "format": "2026-12-14.1",
+  "baseline": "c3ca9c5a89bd9a764ffc6f7e7d7afdfb4e012cd6",
+  "optimized": "local uncommitted production build",
+  "notes": "See performance-2026-12-14.md. Times ms, sizes bytes, heap MiB. Mixed runs 0-2 desktop, 3 exploratory narrow. Use separate narrow groups for 4x medians. Omitted injected heap samples.",
+  "groups": {
+    "before": {
+      "runs": [
+        {
+          "throttle": 1,
+          "http": {
+            "/": {"ttfb":82.5,"end":84.6,"bytes":71753},
+            "/zh/blog": {"ttfb":75.9,"end":77,"bytes":122855},
+            "/zh/blog/lab-0": {"ttfb":119,"end":120.9,"bytes":180925},
+            "/api/discover?q=onlyneedle": {"ttfb":50.5,"end":50.7,"bytes":418},
+            "/zh/blog/category/seo": {"ttfb":58.6,"end":59.9,"bytes":78288},
+            "/zh/blog?tag=PerfLab": {"ttfb":59.5,"end":60.9,"bytes":123223},
+            "/sitemap.xml": {"ttfb":102.3,"end":102.4,"bytes":2671}
+          },
+          "errors": [],
+          "home": {
+            "scores": {
+              "TTFB": 85.39999997615814,
+              "FCP": 492,
+              "LCP": 492,
+              "CLS": 0.04499791694249923
+            },
+            "long": [97,79],
+            "resets": 3,
+            "shifts": [
+              [
+                0.04481729373649892,
+                [
+                  "A.spot",
+                  "A.spot"
+                ]
+              ],
+              [
+                0.00018062320600031455,
+                [
+                  "BUTTON."
+                ]
+              ]
+            ],
+            "dom": 422,
+            "js": 281585,
+            "css": 21741,
+            "fonts": 140960,
+            "requests": 36,
+            "nav": 85.39999997615814
+          },
+          "idle": {
+            "fps": 120,
+            "p95": 8.6,
+            "over33": 0,
+            "script": 18.8,
+            "layout": 0,
+            "style": 45.4,
+            "task": 162.7,
+            "layouts": 0
+          },
+          "resize": {
+            "fps": 89.3,
+            "p95": 24.9,
+            "over33": 0,
+            "script": 240.5,
+            "layout": 34.2,
+            "style": 68,
+            "task": 441.5,
+            "layouts": 46
+          },
+          "resized": 19,
+          "search": 313.3,
+          "searches": 1,
+          "tag": 225,
+          "toList": 76,
+          "category": 79,
+          "toPost": 263,
+          "routeStats": {
+            "scores": {
+              "TTFB": 85.39999997615814,
+              "FCP": 492,
+              "LCP": 492,
+              "CLS": 0.04499791694249923,
+              "INP": 80
+            },
+            "long": [97,79,98],
+            "resets": 22,
+            "shifts": [
+              [
+                0.04481729373649892,
+                [
+                  "A.spot",
+                  "A.spot"
+                ]
+              ],
+              [
+                0.00018062320600031455,
+                [
+                  "BUTTON."
+                ]
+              ]
+            ],
+            "dom": 1293,
+            "js": 589959,
+            "css": 25872,
+            "fonts": 140960,
+            "requests": 75,
+            "nav": 85.39999997615814
+          },
+          "highlightedBeforeScroll": 16,
+          "documents": 1,
+          "scroll": {
+            "fps": 120.1,
+            "p95": 8.6,
+            "over33": 0,
+            "script": 72.4,
+            "layout": 24.6,
+            "style": 34.5,
+            "task": 592.8,
+            "layouts": 217
+          },
+          "highlighted": 16,
+          "article": {
+            "scores": {
+              "TTFB": 85.39999997615814,
+              "FCP": 492,
+              "LCP": 492,
+              "CLS": 0.04499791694249923,
+              "INP": 80
+            },
+            "long": [97,79,98],
+            "resets": 22,
+            "shifts": [
+              [
+                0.04481729373649892,
+                [
+                  "A.spot",
+                  "A.spot"
+                ]
+              ],
+              [
+                0.00018062320600031455,
+                [
+                  "BUTTON."
+                ]
+              ]
+            ],
+            "dom": 1294,
+            "js": 589959,
+            "css": 25872,
+            "fonts": 140960,
+            "requests": 82,
+            "nav": 85.39999997615814
+          },
+          "direct": {
+            "scores": {
+              "TTFB": 242.5,
+              "FCP": 348,
+              "LCP": 348,
+              "CLS": 0.005074564542287399
+            },
+            "long": [95],
+            "resets": 0,
+            "shifts": [
+              [
+                0.005074564542287399,
+                [
+                  "DIV.group relative my-6 min-w-0 ro",
+                  "P."
+                ]
+              ]
+            ],
+            "dom": 1284,
+            "js": 496677,
+            "css": 23119,
+            "fonts": 140960,
+            "requests": 36,
+            "nav": 242.5
+          },
+          "adminList": 410.1,
+          "admin": {
+            "scores": {
+              "TTFB": 54.099999994039536,
+              "FCP": 132,
+              "LCP": 132,
+              "CLS": 0.028803475935828878
+            },
+            "long": [],
+            "resets": 0,
+            "shifts": [
+              [
+                0.028803475935828878,
+                [
+                  "DIV.mt-6 flex items-center justify",
+                  "BUTTON.inline-flex items-center justi"
+                ]
+              ]
+            ],
+            "dom": 586,
+            "js": 206037,
+            "css": 24679,
+            "fonts": 140960,
+            "requests": 53,
+            "nav": 54.099999994039536
+          },
+          "toEditor": 323,
+          "editor": {
+            "scores": {
+              "TTFB": 54.099999994039536,
+              "FCP": 132,
+              "LCP": 132,
+              "CLS": 0.028803475935828878,
+              "INP": 24
+            },
+            "long": [98,57],
+            "resets": 0,
+            "shifts": [
+              [
+                0.028803475935828878,
+                [
+                  "DIV.mt-6 flex items-center justify",
+                  "BUTTON.inline-flex items-center justi"
+                ]
+              ]
+            ],
+            "dom": 652,
+            "js": 654315,
+            "css": 31378,
+            "fonts": 140960,
+            "requests": 66,
+            "nav": 54.099999994039536
+          }
+        },
+        {
+          "throttle": 1,
+          "http": {
+            "/": {"ttfb":139.2,"end":141.2,"bytes":71753},
+            "/zh/blog": {"ttfb":74.3,"end":75.7,"bytes":122855},
+            "/zh/blog/lab-0": {"ttfb":116.6,"end":117.8,"bytes":180925},
+            "/api/discover?q=onlyneedle": {"ttfb":58,"end":58.1,"bytes":418},
+            "/zh/blog/category/seo": {"ttfb":55.7,"end":56.6,"bytes":78288},
+            "/zh/blog?tag=PerfLab": {"ttfb":59,"end":60,"bytes":123223},
+            "/sitemap.xml": {"ttfb":100.3,"end":100.4,"bytes":2671}
+          },
+          "errors": [],
+          "home": {
+            "scores": {
+              "TTFB": 58,
+              "FCP": 208,
+              "LCP": 208,
+              "CLS": 0.04546911886046614
+            },
+            "long": [82,55],
+            "resets": 3,
+            "shifts": [
+              [
+                0.04528849565446583,
+                [
+                  "A.spot",
+                  "A.spot"
+                ]
+              ],
+              [
+                0.00018062320600031455,
+                [
+                  "BUTTON."
+                ]
+              ]
+            ],
+            "dom": 422,
+            "js": 281585,
+            "css": 21741,
+            "fonts": 140960,
+            "requests": 36,
+            "nav": 58
+          },
+          "idle": {
+            "fps": 120,
+            "p95": 8.6,
+            "over33": 0,
+            "script": 21.7,
+            "layout": 0,
+            "style": 52,
+            "task": 185.3,
+            "layouts": 0
+          },
+          "resize": {
+            "fps": 88.1,
+            "p95": 24.8,
+            "over33": 1,
+            "script": 244.5,
+            "layout": 34.5,
+            "style": 65.8,
+            "task": 438.8,
+            "layouts": 46
+          },
+          "resized": 19,
+          "search": 312.7,
+          "searches": 1,
+          "tag": 228,
+          "toList": 86,
+          "category": 79,
+          "toPost": 256,
+          "routeStats": {
+            "scores": {
+              "TTFB": 58,
+              "FCP": 208,
+              "LCP": 208,
+              "CLS": 0.04546911886046614,
+              "INP": 40
+            },
+            "long": [82,55,101],
+            "resets": 22,
+            "shifts": [
+              [
+                0.04528849565446583,
+                [
+                  "A.spot",
+                  "A.spot"
+                ]
+              ],
+              [
+                0.00018062320600031455,
+                [
+                  "BUTTON."
+                ]
+              ]
+            ],
+            "dom": 1293,
+            "js": 589959,
+            "css": 25872,
+            "fonts": 140960,
+            "requests": 75,
+            "nav": 58
+          },
+          "highlightedBeforeScroll": 16,
+          "documents": 1,
+          "scroll": {
+            "fps": 120,
+            "p95": 8.6,
+            "over33": 0,
+            "script": 70.9,
+            "layout": 24.2,
+            "style": 33.8,
+            "task": 571.3,
+            "layouts": 217
+          },
+          "highlighted": 16,
+          "article": {
+            "scores": {
+              "TTFB": 58,
+              "FCP": 208,
+              "LCP": 208,
+              "CLS": 0.04546911886046614,
+              "INP": 40
+            },
+            "long": [82,55,101],
+            "resets": 22,
+            "shifts": [
+              [
+                0.04528849565446583,
+                [
+                  "A.spot",
+                  "A.spot"
+                ]
+              ],
+              [
+                0.00018062320600031455,
+                [
+                  "BUTTON."
+                ]
+              ]
+            ],
+            "dom": 1294,
+            "js": 589959,
+            "css": 25872,
+            "fonts": 140960,
+            "requests": 82,
+            "nav": 58
+          },
+          "direct": {
+            "scores": {
+              "TTFB": 132.90000000596046,
+              "FCP": 228,
+              "LCP": 228,
+              "CLS": 0.005074564542287399
+            },
+            "long": [81],
+            "resets": 0,
+            "shifts": [
+              [
+                0.005074564542287399,
+                [
+                  "DIV.group relative my-6 min-w-0 ro",
+                  "P."
+                ]
+              ]
+            ],
+            "dom": 1284,
+            "js": 496677,
+            "css": 23119,
+            "fonts": 140960,
+            "requests": 36,
+            "nav": 132.90000000596046
+          },
+          "adminList": 419.4,
+          "admin": {
+            "scores": {
+              "TTFB": 16.69999998807907,
+              "FCP": 108,
+              "LCP": 108,
+              "CLS": 0.028803475935828878
+            },
+            "long": [],
+            "resets": 0,
+            "shifts": [
+              [
+                0.028803475935828878,
+                [
+                  "DIV.mt-6 flex items-center justify",
+                  "BUTTON.inline-flex items-center justi"
+                ]
+              ]
+            ],
+            "dom": 587,
+            "js": 206037,
+            "css": 24679,
+            "fonts": 140960,
+            "requests": 53,
+            "nav": 16.69999998807907
+          },
+          "toEditor": 213,
+          "editor": {
+            "scores": {
+              "TTFB": 16.69999998807907,
+              "FCP": 108,
+              "LCP": 108,
+              "CLS": 0.028803475935828878,
+              "INP": 8
+            },
+            "long": [59,57],
+            "resets": 0,
+            "shifts": [
+              [
+                0.028803475935828878,
+                [
+                  "DIV.mt-6 flex items-center justify",
+                  "BUTTON.inline-flex items-center justi"
+                ]
+              ]
+            ],
+            "dom": 653,
+            "js": 654315,
+            "css": 31378,
+            "fonts": 140960,
+            "requests": 66,
+            "nav": 16.69999998807907
+          }
+        },
+        {
+          "throttle": 1,
+          "http": {
+            "/": {"ttfb":79.2,"end":80.4,"bytes":71753},
+            "/zh/blog": {"ttfb":53.4,"end":54.9,"bytes":122855},
+            "/zh/blog/lab-0": {"ttfb":111.2,"end":112.5,"bytes":180925},
+            "/api/discover?q=onlyneedle": {"ttfb":49.8,"end":49.9,"bytes":418},
+            "/zh/blog/category/seo": {"ttfb":56.8,"end":57.8,"bytes":78288},
+            "/zh/blog?tag=PerfLab": {"ttfb":55.2,"end":56.1,"bytes":123223},
+            "/sitemap.xml": {"ttfb":99.9,"end":99.9,"bytes":2671}
+          },
+          "errors": [],
+          "home": {
+            "scores": {
+              "TTFB": 53.80000001192093,
+              "FCP": 236,
+              "LCP": 236,
+              "CLS": 0.04567509375394009
+            },
+            "long": [90,53],
+            "resets": 3,
+            "shifts": [
+              [
+                0.04549447054793978,
+                [
+                  "A.spot",
+                  "A.spot"
+                ]
+              ],
+              [
+                0.00018062320600031455,
+                [
+                  "BUTTON."
+                ]
+              ]
+            ],
+            "dom": 422,
+            "js": 281585,
+            "css": 21741,
+            "fonts": 140960,
+            "requests": 36,
+            "nav": 53.80000001192093
+          },
+          "idle": {
+            "fps": 120,
+            "p95": 8.6,
+            "over33": 0,
+            "script": 23.9,
+            "layout": 0,
+            "style": 55.9,
+            "task": 201.8,
+            "layouts": 0
+          },
+          "resize": {
+            "fps": 89.3,
+            "p95": 25,
+            "over33": 0,
+            "script": 237.7,
+            "layout": 32.6,
+            "style": 65.4,
+            "task": 442.2,
+            "layouts": 46
+          },
+          "resized": 19,
+          "search": 306.7,
+          "searches": 1,
+          "tag": 225,
+          "toList": 92,
+          "category": 87,
+          "toPost": 251,
+          "routeStats": {
+            "scores": {
+              "TTFB": 53.80000001192093,
+              "FCP": 236,
+              "LCP": 236,
+              "CLS": 0.04567509375394009,
+              "INP": 40
+            },
+            "long": [90,53,98],
+            "resets": 22,
+            "shifts": [
+              [
+                0.04549447054793978,
+                [
+                  "A.spot",
+                  "A.spot"
+                ]
+              ],
+              [
+                0.00018062320600031455,
+                [
+                  "BUTTON."
+                ]
+              ]
+            ],
+            "dom": 1293,
+            "js": 589959,
+            "css": 25872,
+            "fonts": 140960,
+            "requests": 75,
+            "nav": 53.80000001192093
+          },
+          "highlightedBeforeScroll": 16,
+          "documents": 1,
+          "scroll": {
+            "fps": 120,
+            "p95": 8.6,
+            "over33": 0,
+            "script": 71.2,
+            "layout": 24.5,
+            "style": 32.6,
+            "task": 562.4,
+            "layouts": 217
+          },
+          "highlighted": 16,
+          "article": {
+            "scores": {
+              "TTFB": 53.80000001192093,
+              "FCP": 236,
+              "LCP": 236,
+              "CLS": 0.04567509375394009,
+              "INP": 40
+            },
+            "long": [90,53,98],
+            "resets": 22,
+            "shifts": [
+              [
+                0.04549447054793978,
+                [
+                  "A.spot",
+                  "A.spot"
+                ]
+              ],
+              [
+                0.00018062320600031455,
+                [
+                  "BUTTON."
+                ]
+              ]
+            ],
+            "dom": 1294,
+            "js": 589959,
+            "css": 25872,
+            "fonts": 140960,
+            "requests": 82,
+            "nav": 53.80000001192093
+          },
+          "direct": {
+            "scores": {
+              "TTFB": 222.19999998807907,
+              "FCP": 376,
+              "LCP": 376,
+              "CLS": 0.005074564542287399
+            },
+            "long": [81],
+            "resets": 0,
+            "shifts": [
+              [
+                0.005074564542287399,
+                [
+                  "DIV.group relative my-6 min-w-0 ro",
+                  "P."
+                ]
+              ]
+            ],
+            "dom": 1284,
+            "js": 496677,
+            "css": 23119,
+            "fonts": 140960,
+            "requests": 36,
+            "nav": 222.19999998807907
+          },
+          "adminList": 440,
+          "admin": {
+            "scores": {
+              "TTFB": 20.599999994039536,
+              "FCP": 112,
+              "LCP": 112,
+              "CLS": 0.028803475935828878
+            },
+            "long": [],
+            "resets": 0,
+            "shifts": [
+              [
+                0.028803475935828878,
+                [
+                  "DIV.mt-6 flex items-center justify",
+                  "BUTTON.inline-flex items-center justi"
+                ]
+              ]
+            ],
+            "dom": 587,
+            "js": 206037,
+            "css": 24679,
+            "fonts": 140960,
+            "requests": 53,
+            "nav": 20.599999994039536
+          },
+          "toEditor": 299,
+          "editor": {
+            "scores": {
+              "TTFB": 20.599999994039536,
+              "FCP": 112,
+              "LCP": 112,
+              "CLS": 0.028803475935828878,
+              "INP": 24
+            },
+            "long": [91,50],
+            "resets": 0,
+            "shifts": [
+              [
+                0.028803475935828878,
+                [
+                  "DIV.mt-6 flex items-center justify",
+                  "BUTTON.inline-flex items-center justi"
+                ]
+              ]
+            ],
+            "dom": 653,
+            "js": 654315,
+            "css": 31378,
+            "fonts": 140960,
+            "requests": 66,
+            "nav": 20.599999994039536
+          }
+        },
+        {
+          "throttle": 4,
+          "http": {
+            "/": {"ttfb":102.3,"end":105.3,"bytes":71753},
+            "/zh/blog": {"ttfb":86,"end":89,"bytes":122855},
+            "/zh/blog/lab-0": {"ttfb":118.1,"end":119.4,"bytes":180925},
+            "/api/discover?q=onlyneedle": {"ttfb":54.6,"end":54.8,"bytes":418},
+            "/zh/blog/category/seo": {"ttfb":51.1,"end":52.3,"bytes":78288},
+            "/zh/blog?tag=PerfLab": {"ttfb":52.1,"end":53,"bytes":123223},
+            "/sitemap.xml": {"ttfb":88.2,"end":88.3,"bytes":2671}
+          },
+          "errors": [],
+          "home": {
+            "scores": {
+              "TTFB": 50.599999994039536,
+              "FCP": 624,
+              "LCP": 624,
+              "CLS": 0.03887157896661889
+            },
+            "long": [415,183,316,101],
+            "resets": 3,
+            "shifts": [
+              [
+                0.03887157896661889,
+                [
+                  "A.spot",
+                  "undefined.undefined"
+                ]
+              ]
+            ],
+            "dom": 422,
+            "js": 281585,
+            "css": 21741,
+            "fonts": 140960,
+            "requests": 34,
+            "nav": 50.599999994039536
+          },
+          "idle": {
+            "fps": 120,
+            "p95": 8.5,
+            "over33": 0,
+            "script": 75.1,
+            "layout": 0,
+            "style": 185.9,
+            "task": 633.6,
+            "layouts": 0
+          },
+          "search": 433.3,
+          "searches": 2,
+          "toList": 509,
+          "category": 193,
+          "toPost": 773,
+          "routeStats": {
+            "scores": {
+              "TTFB": 50.599999994039536,
+              "FCP": 624,
+              "LCP": 624,
+              "CLS": 0.03887157896661889,
+              "INP": 184
+            },
+            "long": [415,183,316,101,169,60,66,54,156,73,207,166,796],
+            "resets": 3,
+            "shifts": [
+              [
+                0.03887157896661889,
+                [
+                  "A.spot",
+                  "undefined.undefined"
+                ]
+              ],
+              [
+                0.036485020661157025,
+                [
+                  "DIALOG."
+                ]
+              ]
+            ],
+            "dom": 1293,
+            "js": 589959,
+            "css": 25872,
+            "fonts": 140960,
+            "requests": 64,
+            "nav": 50.599999994039536
+          },
+          "highlightedBeforeScroll": 16,
+          "documents": 1,
+          "scroll": {
+            "fps": 88.2,
+            "p95": 24.7,
+            "over33": 1,
+            "script": 292.2,
+            "layout": 97.3,
+            "style": 36.3,
+            "task": 1811.4,
+            "layouts": 159
+          },
+          "highlighted": 16,
+          "article": {
+            "scores": {
+              "TTFB": 50.599999994039536,
+              "FCP": 624,
+              "LCP": 624,
+              "CLS": 0.03887157896661889,
+              "INP": 184
+            },
+            "long": [415,183,316,101,169,60,66,54,156,73,207,166,796,56,59],
+            "resets": 3,
+            "shifts": [
+              [
+                0.03887157896661889,
+                [
+                  "A.spot",
+                  "undefined.undefined"
+                ]
+              ],
+              [
+                0.036485020661157025,
+                [
+                  "DIALOG."
+                ]
+              ]
+            ],
+            "dom": 1294,
+            "js": 589959,
+            "css": 25872,
+            "fonts": 140960,
+            "requests": 72,
+            "nav": 50.599999994039536
+          },
+          "direct": {
+            "scores": {
+              "FCP": 332,
+              "LCP": 332,
+              "TTFB": 114.90000000596046,
+              "CLS": 0
+            },
+            "long": [103,53,73,74,64,143,558],
+            "resets": 0,
+            "shifts": [],
+            "dom": 1284,
+            "js": 496677,
+            "css": 23119,
+            "fonts": 140960,
+            "requests": 32,
+            "nav": 114.90000000596046
+          }
+        }
+      ],
+      "cpu": "Intel(R) Core(TM) Ultra 5 336H",
+      "slug": "lab-0",
+      "first": {
+        "/": {"ttfb":234.6,"end":238.9,"bytes":71753},
+        "/zh/blog": {"ttfb":109.2,"end":110.4,"bytes":122855},
+        "/zh/blog/lab-0": {"ttfb":224.9,"end":226.6,"bytes":180925},
+        "/api/discover?q=onlyneedle": {"ttfb":77.7,"end":77.9,"bytes":418},
+        "/zh/blog/category/seo": {"ttfb":68.2,"end":70,"bytes":78288},
+        "/zh/blog?tag=PerfLab": {"ttfb":57.7,"end":58.9,"bytes":123223},
+        "/sitemap.xml": {"ttfb":104.9,"end":105.1,"bytes":2671}
+      },
+      "browser": "159.0.4402.55"
+    },
+    "after": {
+      "runs": [
+        {
+          "throttle": 1,
+          "http": {
+            "/": {"ttfb":20.9,"end":22.7,"bytes":70758},
+            "/zh/blog": {"ttfb":16.7,"end":18.3,"bytes":121456},
+            "/zh/blog/lab-0": {"ttfb":63.8,"end":65.8,"bytes":178756},
+            "/api/discover?q=onlyneedle": {"ttfb":6.4,"end":6.5,"bytes":418},
+            "/zh/blog/category/seo": {"ttfb":22.6,"end":23.9,"bytes":76889},
+            "/zh/blog?tag=PerfLab": {"ttfb":21.3,"end":23.1,"bytes":121824},
+            "/sitemap.xml": {"ttfb":4.6,"end":4.8,"bytes":2671}
+          },
+          "errors": [],
+          "home": {
+            "scores": {
+              "TTFB": 28.80000001192093,
+              "FCP": 412,
+              "LCP": 412,
+              "CLS": 0.00005641493567808426
+            },
+            "long": [102,51],
+            "resets": 1,
+            "shifts": [
+              [
+                0.00005641493567808426,
+                [
+                  "undefined.undefined",
+                  "undefined.undefined"
+                ]
+              ]
+            ],
+            "dom": 391,
+            "js": 282215,
+            "css": 21954,
+            "fonts": 69764,
+            "requests": 36,
+            "nav": 28.80000001192093
+          },
+          "idle": {
+            "fps": 120,
+            "p95": 8.6,
+            "over33": 0,
+            "script": 18.9,
+            "layout": 0,
+            "style": 48.5,
+            "task": 166.1,
+            "layouts": 0
+          },
+          "resize": {
+            "fps": 118.2,
+            "p95": 8.5,
+            "over33": 0,
+            "script": 12.6,
+            "layout": 31.2,
+            "style": 70,
+            "task": 228.4,
+            "layouts": 32
+          },
+          "resized": 1,
+          "search": 215,
+          "searches": 1,
+          "tag": 173,
+          "toList": 45,
+          "category": 36,
+          "toPost": 113,
+          "routeStats": {
+            "scores": {
+              "TTFB": 28.80000001192093,
+              "FCP": 412,
+              "LCP": 412,
+              "CLS": 0.00005641493567808426,
+              "INP": 72
+            },
+            "long": [102,51],
+            "resets": 2,
+            "shifts": [
+              [
+                0.00005641493567808426,
+                [
+                  "undefined.undefined",
+                  "undefined.undefined"
+                ]
+              ]
+            ],
+            "dom": 918,
+            "js": 290535,
+            "css": 26085,
+            "fonts": 140960,
+            "requests": 71,
+            "nav": 28.80000001192093
+          },
+          "highlightedBeforeScroll": 2,
+          "documents": 1,
+          "scroll": {
+            "fps": 120,
+            "p95": 8.5,
+            "over33": 0,
+            "script": 70.9,
+            "layout": 6.8,
+            "style": 42.7,
+            "task": 420.9,
+            "layouts": 14
+          },
+          "highlighted": 16,
+          "article": {
+            "scores": {
+              "TTFB": 28.80000001192093,
+              "FCP": 412,
+              "LCP": 412,
+              "CLS": 0.00005641493567808426,
+              "INP": 72
+            },
+            "long": [102,51],
+            "resets": 2,
+            "shifts": [
+              [
+                0.00005641493567808426,
+                [
+                  "undefined.undefined",
+                  "undefined.undefined"
+                ]
+              ]
+            ],
+            "dom": 1255,
+            "js": 290535,
+            "css": 26085,
+            "fonts": 140960,
+            "requests": 78,
+            "nav": 28.80000001192093
+          },
+          "highlightedAfterSettling": 16,
+          "direct": {
+            "scores": {
+              "TTFB": 77.30000001192093,
+              "FCP": 204,
+              "LCP": 204,
+              "CLS": 0.005074564542287399
+            },
+            "long": [],
+            "resets": 0,
+            "shifts": [
+              [
+                0.005074564542287399,
+                [
+                  "DIV.group relative my-6 min-w-0 ro",
+                  "P."
+                ]
+              ]
+            ],
+            "dom": 910,
+            "js": 196978,
+            "css": 23332,
+            "fonts": 140960,
+            "requests": 31,
+            "nav": 77.30000001192093
+          },
+          "adminList": 188.3,
+          "admin": {
+            "scores": {
+              "TTFB": 57.5,
+              "FCP": 132,
+              "LCP": 132,
+              "CLS": 0.028803475935828878
+            },
+            "long": [],
+            "resets": 0,
+            "shifts": [
+              [
+                0.028803475935828878,
+                [
+                  "DIV.mt-6 flex items-center justify",
+                  "BUTTON.inline-flex items-center justi"
+                ]
+              ]
+            ],
+            "dom": 585,
+            "js": 206518,
+            "css": 24892,
+            "fonts": 140960,
+            "requests": 53,
+            "nav": 57.5
+          },
+          "toEditor": 203,
+          "editor": {
+            "scores": {
+              "TTFB": 57.5,
+              "FCP": 132,
+              "LCP": 132,
+              "CLS": 0.028803475935828878,
+              "INP": 16
+            },
+            "long": [60,53],
+            "resets": 0,
+            "shifts": [
+              [
+                0.028803475935828878,
+                [
+                  "DIV.mt-6 flex items-center justify",
+                  "BUTTON.inline-flex items-center justi"
+                ]
+              ]
+            ],
+            "dom": 645,
+            "js": 516940,
+            "css": 27460,
+            "fonts": 140960,
+            "requests": 63,
+            "nav": 57.5
+          }
+        },
+        {
+          "throttle": 1,
+          "http": {
+            "/": {"ttfb":41.7,"end":47.3,"bytes":70758},
+            "/zh/blog": {"ttfb":21.9,"end":23.4,"bytes":121456},
+            "/zh/blog/lab-0": {"ttfb":38.1,"end":39.2,"bytes":178756},
+            "/api/discover?q=onlyneedle": {"ttfb":3.6,"end":3.8,"bytes":418},
+            "/zh/blog/category/seo": {"ttfb":15.8,"end":17.1,"bytes":76889},
+            "/zh/blog?tag=PerfLab": {"ttfb":13.8,"end":15.9,"bytes":121824},
+            "/sitemap.xml": {"ttfb":4.5,"end":4.7,"bytes":2671}
+          },
+          "errors": [],
+          "home": {
+            "scores": {
+              "TTFB": 14.199999988079071,
+              "FCP": 156,
+              "LCP": 156,
+              "CLS": 0.00006178302515899284
+            },
+            "long": [87],
+            "resets": 1,
+            "shifts": [
+              [
+                0.00006178302515899284,
+                [
+                  "undefined.undefined",
+                  "undefined.undefined"
+                ]
+              ]
+            ],
+            "dom": 391,
+            "js": 282215,
+            "css": 21954,
+            "fonts": 69764,
+            "requests": 36,
+            "nav": 14.199999988079071
+          },
+          "idle": {
+            "fps": 120,
+            "p95": 8.7,
+            "over33": 0,
+            "script": 25.9,
+            "layout": 0,
+            "style": 64.1,
+            "task": 218.8,
+            "layouts": 0
+          },
+          "resize": {
+            "fps": 119.1,
+            "p95": 8.5,
+            "over33": 0,
+            "script": 11.5,
+            "layout": 37.2,
+            "style": 70.2,
+            "task": 237.3,
+            "layouts": 32
+          },
+          "resized": 1,
+          "search": 203.6,
+          "searches": 1,
+          "tag": 111,
+          "toList": 45,
+          "category": 38,
+          "toPost": 119,
+          "routeStats": {
+            "scores": {
+              "TTFB": 14.199999988079071,
+              "FCP": 156,
+              "LCP": 156,
+              "CLS": 0.00006178302515899284,
+              "INP": 32
+            },
+            "long": [87],
+            "resets": 2,
+            "shifts": [
+              [
+                0.00006178302515899284,
+                [
+                  "undefined.undefined",
+                  "undefined.undefined"
+                ]
+              ]
+            ],
+            "dom": 918,
+            "js": 290535,
+            "css": 26085,
+            "fonts": 140960,
+            "requests": 72,
+            "nav": 14.199999988079071
+          },
+          "highlightedBeforeScroll": 2,
+          "documents": 1,
+          "scroll": {
+            "fps": 120,
+            "p95": 8.5,
+            "over33": 0,
+            "script": 82.8,
+            "layout": 8.7,
+            "style": 50.1,
+            "task": 475.8,
+            "layouts": 14
+          },
+          "highlighted": 16,
+          "article": {
+            "scores": {
+              "TTFB": 14.199999988079071,
+              "FCP": 156,
+              "LCP": 156,
+              "CLS": 0.00006178302515899284,
+              "INP": 32
+            },
+            "long": [87],
+            "resets": 2,
+            "shifts": [
+              [
+                0.00006178302515899284,
+                [
+                  "undefined.undefined",
+                  "undefined.undefined"
+                ]
+              ]
+            ],
+            "dom": 1255,
+            "js": 290535,
+            "css": 26085,
+            "fonts": 140960,
+            "requests": 79,
+            "nav": 14.199999988079071
+          },
+          "highlightedAfterSettling": 16,
+          "direct": {
+            "scores": {
+              "TTFB": 73.30000001192093,
+              "FCP": 180,
+              "LCP": 180,
+              "CLS": 0.005074564542287399
+            },
+            "long": [],
+            "resets": 0,
+            "shifts": [
+              [
+                0.005074564542287399,
+                [
+                  "DIV.group relative my-6 min-w-0 ro",
+                  "P."
+                ]
+              ]
+            ],
+            "dom": 910,
+            "js": 196978,
+            "css": 23332,
+            "fonts": 140960,
+            "requests": 31,
+            "nav": 73.30000001192093
+          },
+          "adminList": 208.1,
+          "admin": {
+            "scores": {
+              "TTFB": 25.700000017881393,
+              "FCP": 112,
+              "LCP": 112,
+              "CLS": 0.028803475935828878
+            },
+            "long": [],
+            "resets": 0,
+            "shifts": [
+              [
+                0.028803475935828878,
+                [
+                  "DIV.mt-6 flex items-center justify",
+                  "BUTTON.inline-flex items-center justi"
+                ]
+              ]
+            ],
+            "dom": 585,
+            "js": 206518,
+            "css": 24892,
+            "fonts": 140960,
+            "requests": 53,
+            "nav": 25.700000017881393
+          },
+          "toEditor": 224,
+          "editor": {
+            "scores": {
+              "TTFB": 25.700000017881393,
+              "FCP": 112,
+              "LCP": 112,
+              "CLS": 0.028803475935828878,
+              "INP": 16
+            },
+            "long": [73,51],
+            "resets": 0,
+            "shifts": [
+              [
+                0.028803475935828878,
+                [
+                  "DIV.mt-6 flex items-center justify",
+                  "BUTTON.inline-flex items-center justi"
+                ]
+              ]
+            ],
+            "dom": 645,
+            "js": 516940,
+            "css": 27460,
+            "fonts": 140960,
+            "requests": 63,
+            "nav": 25.700000017881393
+          }
+        },
+        {
+          "throttle": 1,
+          "http": {
+            "/": {"ttfb":29,"end":32.1,"bytes":70758},
+            "/zh/blog": {"ttfb":29.5,"end":48.5,"bytes":121456},
+            "/zh/blog/lab-0": {"ttfb":78.2,"end":81,"bytes":178756},
+            "/api/discover?q=onlyneedle": {"ttfb":5.5,"end":5.7,"bytes":418},
+            "/zh/blog/category/seo": {"ttfb":13.7,"end":14.4,"bytes":76889},
+            "/zh/blog?tag=PerfLab": {"ttfb":16.8,"end":18.7,"bytes":121824},
+            "/sitemap.xml": {"ttfb":5.9,"end":6,"bytes":2671}
+          },
+          "errors": [],
+          "home": {
+            "scores": {
+              "TTFB": 13.200000017881393,
+              "FCP": 156,
+              "LCP": 156,
+              "CLS": 0.00006268395024599914
+            },
+            "long": [87],
+            "resets": 1,
+            "shifts": [
+              [
+                0.00006268395024599914,
+                [
+                  "undefined.undefined",
+                  "undefined.undefined"
+                ]
+              ]
+            ],
+            "dom": 391,
+            "js": 282215,
+            "css": 21954,
+            "fonts": 69764,
+            "requests": 36,
+            "nav": 13.200000017881393
+          },
+          "idle": {
+            "fps": 120,
+            "p95": 8.6,
+            "over33": 0,
+            "script": 25.7,
+            "layout": 0,
+            "style": 60.7,
+            "task": 205.5,
+            "layouts": 0
+          },
+          "resize": {
+            "fps": 120.1,
+            "p95": 8.5,
+            "over33": 0,
+            "script": 9.8,
+            "layout": 32.7,
+            "style": 68.4,
+            "task": 219,
+            "layouts": 32
+          },
+          "resized": 1,
+          "search": 200.6,
+          "searches": 1,
+          "tag": 102,
+          "toList": 44,
+          "category": 37,
+          "toPost": 109,
+          "routeStats": {
+            "scores": {
+              "TTFB": 13.200000017881393,
+              "FCP": 156,
+              "LCP": 156,
+              "CLS": 0.00006268395024599914,
+              "INP": 32
+            },
+            "long": [87],
+            "resets": 2,
+            "shifts": [
+              [
+                0.00006268395024599914,
+                [
+                  "undefined.undefined",
+                  "undefined.undefined"
+                ]
+              ]
+            ],
+            "dom": 918,
+            "js": 290535,
+            "css": 26085,
+            "fonts": 140960,
+            "requests": 71,
+            "nav": 13.200000017881393
+          },
+          "highlightedBeforeScroll": 2,
+          "documents": 1,
+          "scroll": {
+            "fps": 120,
+            "p95": 8.5,
+            "over33": 0,
+            "script": 74.3,
+            "layout": 6.7,
+            "style": 46,
+            "task": 428.3,
+            "layouts": 14
+          },
+          "highlighted": 16,
+          "article": {
+            "scores": {
+              "TTFB": 13.200000017881393,
+              "FCP": 156,
+              "LCP": 156,
+              "CLS": 0.00006268395024599914,
+              "INP": 48
+            },
+            "long": [87],
+            "resets": 2,
+            "shifts": [
+              [
+                0.00006268395024599914,
+                [
+                  "undefined.undefined",
+                  "undefined.undefined"
+                ]
+              ]
+            ],
+            "dom": 1255,
+            "js": 290535,
+            "css": 26085,
+            "fonts": 140960,
+            "requests": 78,
+            "nav": 13.200000017881393
+          },
+          "highlightedAfterSettling": 16,
+          "direct": {
+            "scores": {
+              "TTFB": 100.59999999403954,
+              "FCP": 220,
+              "LCP": 220,
+              "CLS": 0.005074564542287399
+            },
+            "long": [],
+            "resets": 0,
+            "shifts": [
+              [
+                0.005074564542287399,
+                [
+                  "DIV.group relative my-6 min-w-0 ro",
+                  "P."
+                ]
+              ]
+            ],
+            "dom": 910,
+            "js": 196978,
+            "css": 23332,
+            "fonts": 140960,
+            "requests": 31,
+            "nav": 100.59999999403954
+          },
+          "adminList": 218.5,
+          "admin": {
+            "scores": {
+              "TTFB": 20.099999994039536,
+              "FCP": 132,
+              "LCP": 132,
+              "CLS": 0.028803475935828878
+            },
+            "long": [],
+            "resets": 0,
+            "shifts": [
+              [
+                0.028803475935828878,
+                [
+                  "DIV.mt-6 flex items-center justify",
+                  "BUTTON.inline-flex items-center justi"
+                ]
+              ]
+            ],
+            "dom": 585,
+            "js": 206518,
+            "css": 24892,
+            "fonts": 140960,
+            "requests": 53,
+            "nav": 20.099999994039536
+          },
+          "toEditor": 231,
+          "editor": {
+            "scores": {
+              "TTFB": 20.099999994039536,
+              "FCP": 132,
+              "LCP": 132,
+              "CLS": 0.028803475935828878,
+              "INP": 16
+            },
+            "long": [62,50],
+            "resets": 0,
+            "shifts": [
+              [
+                0.028803475935828878,
+                [
+                  "DIV.mt-6 flex items-center justify",
+                  "BUTTON.inline-flex items-center justi"
+                ]
+              ]
+            ],
+            "dom": 645,
+            "js": 516940,
+            "css": 27460,
+            "fonts": 140960,
+            "requests": 63,
+            "nav": 20.099999994039536
+          }
+        },
+        {
+          "throttle": 4,
+          "http": {
+            "/": {"ttfb":32.4,"end":37.8,"bytes":70758},
+            "/zh/blog": {"ttfb":26.8,"end":28.2,"bytes":121456},
+            "/zh/blog/lab-0": {"ttfb":62.5,"end":64.2,"bytes":178756},
+            "/api/discover?q=onlyneedle": {"ttfb":5,"end":5.3,"bytes":418},
+            "/zh/blog/category/seo": {"ttfb":18.4,"end":19.3,"bytes":76889},
+            "/zh/blog?tag=PerfLab": {"ttfb":11.6,"end":13.4,"bytes":121824},
+            "/sitemap.xml": {"ttfb":3.2,"end":3.3,"bytes":2671}
+          },
+          "errors": [],
+          "home": {
+            "scores": {
+              "TTFB": 10.900000005960464,
+              "FCP": 828,
+              "LCP": 828,
+              "CLS": 0
+            },
+            "long": [667,255,235],
+            "resets": 1,
+            "shifts": [],
+            "dom": 391,
+            "js": 282215,
+            "css": 21954,
+            "fonts": 69764,
+            "requests": 34,
+            "nav": 10.900000005960464
+          },
+          "idle": {
+            "fps": 120,
+            "p95": 8.5,
+            "over33": 0,
+            "script": 56.5,
+            "layout": 0,
+            "style": 176.3,
+            "task": 608.6,
+            "layouts": 0
+          },
+          "search": 340.4,
+          "searches": 2,
+          "toList": 614,
+          "category": 131,
+          "toPost": 480,
+          "routeStats": {
+            "scores": {
+              "TTFB": 10.900000005960464,
+              "FCP": 828,
+              "LCP": 828,
+              "CLS": 0.030761880165289256,
+              "INP": 168
+            },
+            "long": [667,255,235,114,57,52,250,192],
+            "resets": 1,
+            "shifts": [
+              [
+                0.030761880165289256,
+                [
+                  "DIALOG."
+                ]
+              ]
+            ],
+            "dom": 870,
+            "js": 289686,
+            "css": 26085,
+            "fonts": 140960,
+            "requests": 63,
+            "nav": 10.900000005960464
+          },
+          "highlightedBeforeScroll": 0,
+          "documents": 1,
+          "scroll": {
+            "fps": 109,
+            "p95": 16.7,
+            "over33": 0,
+            "script": 366.8,
+            "layout": 29.3,
+            "style": 87.5,
+            "task": 1482.8,
+            "layouts": 16
+          },
+          "highlighted": 16,
+          "article": {
+            "scores": {
+              "TTFB": 10.900000005960464,
+              "FCP": 828,
+              "LCP": 828,
+              "CLS": 0.030761880165289256,
+              "INP": 168
+            },
+            "long": [667,255,235,114,57,52,250,192,68,62],
+            "resets": 1,
+            "shifts": [
+              [
+                0.030761880165289256,
+                [
+                  "DIALOG."
+                ]
+              ]
+            ],
+            "dom": 1255,
+            "js": 290535,
+            "css": 26085,
+            "fonts": 140960,
+            "requests": 72,
+            "nav": 10.900000005960464
+          },
+          "highlightedAfterSettling": 16,
+          "direct": {
+            "scores": {
+              "TTFB": 42.5,
+              "FCP": 404,
+              "LCP": 404,
+              "CLS": 0
+            },
+            "long": [109,70],
+            "resets": 0,
+            "shifts": [],
+            "dom": 862,
+            "js": 196129,
+            "css": 23332,
+            "fonts": 140960,
+            "requests": 26,
+            "nav": 42.5
+          }
+        }
+      ],
+      "cpu": "Intel(R) Core(TM) Ultra 5 336H",
+      "slug": "lab-0",
+      "first": {
+        "/": {"ttfb":260.1,"end":263.8,"bytes":70758},
+        "/zh/blog": {"ttfb":45.7,"end":47,"bytes":121456},
+        "/zh/blog/lab-0": {"ttfb":78.9,"end":80.4,"bytes":178756},
+        "/api/discover?q=onlyneedle": {"ttfb":13.1,"end":13.4,"bytes":418},
+        "/zh/blog/category/seo": {"ttfb":20,"end":21,"bytes":76889},
+        "/zh/blog?tag=PerfLab": {"ttfb":18.6,"end":20,"bytes":121824},
+        "/sitemap.xml": {"ttfb":4.6,"end":4.8,"bytes":2671}
+      },
+      "browser": "159.0.4402.55"
+    },
+    "narrow-before": {
+      "runs": [
+        {
+          "throttle": 4,
+          "http": {
+            "/": {"ttfb":96,"end":98.2,"bytes":71752},
+            "/zh/blog": {"ttfb":108.9,"end":111.8,"bytes":122854},
+            "/zh/blog/lab-0": {"ttfb":149,"end":150.9,"bytes":180924},
+            "/api/discover?q=onlyneedle": {"ttfb":55.8,"end":56,"bytes":418},
+            "/zh/blog/category/seo": {"ttfb":53.5,"end":54.2,"bytes":78287},
+            "/zh/blog?tag=PerfLab": {"ttfb":64.7,"end":66.3,"bytes":123222},
+            "/sitemap.xml": {"ttfb":114.8,"end":115,"bytes":2671}
+          },
+          "errors": [],
+          "home": {
+            "scores": {
+              "TTFB": 81.69999998807907,
+              "FCP": 908,
+              "LCP": 908,
+              "CLS": 0.03668940470041322
+            },
+            "long": [527,153,274,113],
+            "resets": 3,
+            "shifts": [
+              [
+                0.03668940470041322,
+                [
+                  "A.spot",
+                  "undefined.undefined"
+                ]
+              ]
+            ],
+            "dom": 422,
+            "js": 281632,
+            "css": 21742,
+            "fonts": 140960,
+            "requests": 34,
+            "nav": 81.69999998807907
+          },
+          "idle": {
+            "fps": 118.2,
+            "p95": 8.5,
+            "over33": 0,
+            "script": 69.3,
+            "layout": 0,
+            "style": 217.4,
+            "task": 752.8,
+            "layouts": 0
+          },
+          "search": 432.8,
+          "searches": 1,
+          "toList": 602,
+          "category": 157,
+          "toPost": 890,
+          "routeStats": {
+            "scores": {
+              "TTFB": 81.69999998807907,
+              "FCP": 908,
+              "LCP": 908,
+              "CLS": 0.03668940470041322,
+              "INP": 320
+            },
+            "long": [527,153,274,113,222,70,101,62,295,54,280,72,204,1088,63],
+            "resets": 3,
+            "shifts": [
+              [
+                0.03668940470041322,
+                [
+                  "A.spot",
+                  "undefined.undefined"
+                ]
+              ],
+              [
+                0.036485020661157025,
+                [
+                  "DIALOG."
+                ]
+              ]
+            ],
+            "dom": 1293,
+            "js": 590033,
+            "css": 25873,
+            "fonts": 140960,
+            "requests": 66,
+            "nav": 81.69999998807907
+          },
+          "highlightedBeforeScroll": 16,
+          "documents": 1,
+          "scroll": {
+            "fps": 75.2,
+            "p95": 25,
+            "over33": 0,
+            "script": 268,
+            "layout": 55.3,
+            "style": 25.4,
+            "task": 1824.3,
+            "layouts": 131
+          },
+          "highlighted": 16,
+          "article": {
+            "scores": {
+              "TTFB": 81.69999998807907,
+              "FCP": 908,
+              "LCP": 908,
+              "CLS": 0.03668940470041322,
+              "INP": 320
+            },
+            "long": [527,153,274,113,222,70,101,62,295,54,280,72,204,1088,63,77,68],
+            "resets": 3,
+            "shifts": [
+              [
+                0.03668940470041322,
+                [
+                  "A.spot",
+                  "undefined.undefined"
+                ]
+              ],
+              [
+                0.036485020661157025,
+                [
+                  "DIALOG."
+                ]
+              ]
+            ],
+            "dom": 1294,
+            "js": 590033,
+            "css": 25873,
+            "fonts": 140960,
+            "requests": 73,
+            "nav": 81.69999998807907
+          },
+          "highlightedAfterSettling": 16,
+          "direct": {
+            "scores": {
+              "FCP": 284,
+              "LCP": 492,
+              "CLS": 0.0000884679950731087,
+              "TTFB": 125.30000001192093
+            },
+            "long": [110,113,68,69,199,907],
+            "resets": 0,
+            "shifts": [
+              [
+                0.0000884679950731087,
+                [
+                  "A.text-sm text-muted-foreground "
+                ]
+              ]
+            ],
+            "dom": 1284,
+            "js": 496746,
+            "css": 23120,
+            "fonts": 140960,
+            "requests": 29,
+            "nav": 125.30000001192093
+          }
+        },
+        {
+          "throttle": 4,
+          "http": {
+            "/": {"ttfb":59.3,"end":61.7,"bytes":71752},
+            "/zh/blog": {"ttfb":52.8,"end":53.8,"bytes":122854},
+            "/zh/blog/lab-0": {"ttfb":125.2,"end":127.1,"bytes":180924},
+            "/api/discover?q=onlyneedle": {"ttfb":66.9,"end":67,"bytes":418},
+            "/zh/blog/category/seo": {"ttfb":63.4,"end":64.4,"bytes":78287},
+            "/zh/blog?tag=PerfLab": {"ttfb":60,"end":61.2,"bytes":123222},
+            "/sitemap.xml": {"ttfb":98.3,"end":98.4,"bytes":2671}
+          },
+          "errors": [],
+          "home": {
+            "scores": {
+              "FCP": 980,
+              "LCP": 980,
+              "TTFB": 59.29999998211861,
+              "CLS": 0.03636106116894469
+            },
+            "long": [749,388,399,109],
+            "resets": 3,
+            "shifts": [
+              [
+                0.03636106116894469,
+                [
+                  "A.spot",
+                  "A.spot"
+                ]
+              ]
+            ],
+            "dom": 422,
+            "js": 281632,
+            "css": 21742,
+            "fonts": 140960,
+            "requests": 34,
+            "nav": 59.29999998211861
+          },
+          "idle": {
+            "fps": 118.2,
+            "p95": 8.5,
+            "over33": 0,
+            "script": 82.2,
+            "layout": 0,
+            "style": 240.4,
+            "task": 778.9,
+            "layouts": 0
+          },
+          "search": 404.9,
+          "searches": 2,
+          "toList": 790,
+          "category": 213,
+          "toPost": 1042,
+          "routeStats": {
+            "scores": {
+              "FCP": 980,
+              "LCP": 980,
+              "TTFB": 59.29999998211861,
+              "CLS": 0.036485020661157025,
+              "INP": 248
+            },
+            "long": [749,388,399,109,201,55,59,81,60,344,54,279,220,1086,58],
+            "resets": 3,
+            "shifts": [
+              [
+                0.03636106116894469,
+                [
+                  "A.spot",
+                  "A.spot"
+                ]
+              ],
+              [
+                0.036485020661157025,
+                [
+                  "DIALOG."
+                ]
+              ]
+            ],
+            "dom": 1293,
+            "js": 590033,
+            "css": 25873,
+            "fonts": 140960,
+            "requests": 67,
+            "nav": 59.29999998211861
+          },
+          "highlightedBeforeScroll": 16,
+          "documents": 1,
+          "scroll": {
+            "fps": 78.3,
+            "p95": 25,
+            "over33": 1,
+            "script": 276.2,
+            "layout": 82.3,
+            "style": 42.1,
+            "task": 1848.3,
+            "layouts": 141
+          },
+          "highlighted": 16,
+          "article": {
+            "scores": {
+              "FCP": 980,
+              "LCP": 980,
+              "TTFB": 59.29999998211861,
+              "CLS": 0.036485020661157025,
+              "INP": 248
+            },
+            "long": [749,388,399,109,201,55,59,81,60,344,54,279,220,1086,58,61,66],
+            "resets": 3,
+            "shifts": [
+              [
+                0.03636106116894469,
+                [
+                  "A.spot",
+                  "A.spot"
+                ]
+              ],
+              [
+                0.036485020661157025,
+                [
+                  "DIALOG."
+                ]
+              ]
+            ],
+            "dom": 1294,
+            "js": 590033,
+            "css": 25873,
+            "fonts": 140960,
+            "requests": 74,
+            "nav": 59.29999998211861
+          },
+          "highlightedAfterSettling": 16,
+          "direct": {
+            "scores": {
+              "FCP": 504,
+              "LCP": 504,
+              "TTFB": 120.7999999821186,
+              "CLS": 0
+            },
+            "long": [106,63,54,71,86,171,875],
+            "resets": 0,
+            "shifts": [],
+            "dom": 1284,
+            "js": 496746,
+            "css": 23120,
+            "fonts": 140960,
+            "requests": 29,
+            "nav": 120.7999999821186
+          }
+        },
+        {
+          "throttle": 4,
+          "http": {
+            "/": {"ttfb":59.8,"end":63.4,"bytes":71752},
+            "/zh/blog": {"ttfb":71,"end":73.1,"bytes":122854},
+            "/zh/blog/lab-0": {"ttfb":118.8,"end":120,"bytes":180924},
+            "/api/discover?q=onlyneedle": {"ttfb":60,"end":60.1,"bytes":418},
+            "/zh/blog/category/seo": {"ttfb":56,"end":56.7,"bytes":78287},
+            "/zh/blog?tag=PerfLab": {"ttfb":57.4,"end":58.3,"bytes":123222},
+            "/sitemap.xml": {"ttfb":105.5,"end":105.7,"bytes":2671}
+          },
+          "errors": [],
+          "home": {
+            "scores": {
+              "TTFB": 74.40000000596046,
+              "FCP": 972,
+              "LCP": 972,
+              "CLS": 0.03652672540527654
+            },
+            "long": [725,297,350,141],
+            "resets": 3,
+            "shifts": [
+              [
+                0.03652672540527654,
+                [
+                  "A.spot",
+                  "undefined.undefined"
+                ]
+              ]
+            ],
+            "dom": 422,
+            "js": 281632,
+            "css": 21742,
+            "fonts": 140960,
+            "requests": 34,
+            "nav": 74.40000000596046
+          },
+          "idle": {
+            "fps": 120,
+            "p95": 8.5,
+            "over33": 0,
+            "script": 80.6,
+            "layout": 0,
+            "style": 179.5,
+            "task": 653.9,
+            "layouts": 0
+          },
+          "search": 426.6,
+          "searches": 2,
+          "toList": 565,
+          "category": 242,
+          "toPost": 685,
+          "routeStats": {
+            "scores": {
+              "TTFB": 74.40000000596046,
+              "FCP": 972,
+              "LCP": 972,
+              "CLS": 0.03652672540527654,
+              "INP": 232
+            },
+            "long": [725,297,350,141,181,131,55,217,55,50,212,128,634],
+            "resets": 3,
+            "shifts": [
+              [
+                0.03652672540527654,
+                [
+                  "A.spot",
+                  "undefined.undefined"
+                ]
+              ],
+              [
+                0.036485020661157025,
+                [
+                  "DIALOG."
+                ]
+              ]
+            ],
+            "dom": 1293,
+            "js": 590033,
+            "css": 25873,
+            "fonts": 140960,
+            "requests": 66,
+            "nav": 74.40000000596046
+          },
+          "highlightedBeforeScroll": 16,
+          "documents": 1,
+          "scroll": {
+            "fps": 90.3,
+            "p95": 16.7,
+            "over33": 0,
+            "script": 237.7,
+            "layout": 76.7,
+            "style": 34,
+            "task": 1758.9,
+            "layouts": 162
+          },
+          "highlighted": 16,
+          "article": {
+            "scores": {
+              "TTFB": 74.40000000596046,
+              "FCP": 972,
+              "LCP": 972,
+              "CLS": 0.03652672540527654,
+              "INP": 232
+            },
+            "long": [725,297,350,141,181,131,55,217,55,50,212,128,634,58],
+            "resets": 3,
+            "shifts": [
+              [
+                0.03652672540527654,
+                [
+                  "A.spot",
+                  "undefined.undefined"
+                ]
+              ],
+              [
+                0.036485020661157025,
+                [
+                  "DIALOG."
+                ]
+              ]
+            ],
+            "dom": 1294,
+            "js": 590033,
+            "css": 25873,
+            "fonts": 140960,
+            "requests": 72,
+            "nav": 74.40000000596046
+          },
+          "highlightedAfterSettling": 16,
+          "direct": {
+            "scores": {
+              "FCP": 284,
+              "LCP": 284,
+              "CLS": 0,
+              "TTFB": 119
+            },
+            "long": [54,72,83,55,54,153,668],
+            "resets": 0,
+            "shifts": [],
+            "dom": 1284,
+            "js": 496746,
+            "css": 23120,
+            "fonts": 140960,
+            "requests": 32,
+            "nav": 119
+          }
+        }
+      ],
+      "cpu": "Intel(R) Core(TM) Ultra 5 336H",
+      "slug": "lab-0",
+      "first": {
+        "/": {"ttfb":235.7,"end":240.1,"bytes":71752},
+        "/zh/blog": {"ttfb":97.8,"end":99.5,"bytes":122854},
+        "/zh/blog/lab-0": {"ttfb":227.7,"end":229.6,"bytes":180924},
+        "/api/discover?q=onlyneedle": {"ttfb":82.4,"end":82.7,"bytes":418},
+        "/zh/blog/category/seo": {"ttfb":68,"end":69.8,"bytes":78287},
+        "/zh/blog?tag=PerfLab": {"ttfb":58.3,"end":60.3,"bytes":123222},
+        "/sitemap.xml": {"ttfb":100.9,"end":101,"bytes":2671}
+      },
+      "browser": "159.0.4402.55"
+    },
+    "narrow-after": {
+      "runs": [
+        {
+          "throttle": 4,
+          "http": {
+            "/": {"ttfb":17.8,"end":21.3,"bytes":70758},
+            "/zh/blog": {"ttfb":16.8,"end":18.7,"bytes":121456},
+            "/zh/blog/lab-0": {"ttfb":47.1,"end":49.2,"bytes":178756},
+            "/api/discover?q=onlyneedle": {"ttfb":5.1,"end":5.3,"bytes":418},
+            "/zh/blog/category/seo": {"ttfb":17.4,"end":18.2,"bytes":76889},
+            "/zh/blog?tag=PerfLab": {"ttfb":20.7,"end":22,"bytes":121824},
+            "/sitemap.xml": {"ttfb":4.7,"end":4.9,"bytes":2671}
+          },
+          "errors": [],
+          "home": {
+            "scores": {
+              "TTFB": 24.5,
+              "FCP": 996,
+              "LCP": 996,
+              "CLS": 0
+            },
+            "long": [680,135,193],
+            "resets": 1,
+            "shifts": [],
+            "dom": 391,
+            "js": 282215,
+            "css": 21954,
+            "fonts": 69764,
+            "requests": 34,
+            "nav": 24.5
+          },
+          "idle": {
+            "fps": 120,
+            "p95": 8.5,
+            "over33": 0,
+            "script": 46.7,
+            "layout": 0,
+            "style": 156.8,
+            "task": 518,
+            "layouts": 0
+          },
+          "search": 287.8,
+          "searches": 2,
+          "toList": 540,
+          "category": 175,
+          "toPost": 543,
+          "routeStats": {
+            "scores": {
+              "TTFB": 24.5,
+              "FCP": 996,
+              "LCP": 996,
+              "CLS": 0,
+              "INP": 248
+            },
+            "long": [680,135,193,181,55,63,50,213,182],
+            "resets": 1,
+            "shifts": [],
+            "dom": 870,
+            "js": 289686,
+            "css": 26085,
+            "fonts": 140960,
+            "requests": 60,
+            "nav": 24.5
+          },
+          "highlightedBeforeScroll": 0,
+          "documents": 1,
+          "scroll": {
+            "fps": 100.7,
+            "p95": 16.8,
+            "over33": 1,
+            "script": 380.3,
+            "layout": 29.7,
+            "style": 92.6,
+            "task": 1567.6,
+            "layouts": 15
+          },
+          "highlighted": 16,
+          "article": {
+            "scores": {
+              "TTFB": 24.5,
+              "FCP": 996,
+              "LCP": 996,
+              "CLS": 0,
+              "INP": 248
+            },
+            "long": [680,135,193,181,55,63,50,213,182,123,65],
+            "resets": 1,
+            "shifts": [],
+            "dom": 1255,
+            "js": 290535,
+            "css": 26085,
+            "fonts": 140960,
+            "requests": 69,
+            "nav": 24.5
+          },
+          "highlightedAfterSettling": 16,
+          "direct": {
+            "scores": {
+              "TTFB": 45.5,
+              "FCP": 380,
+              "LCP": 380,
+              "CLS": 0
+            },
+            "long": [110,53,63],
+            "resets": 0,
+            "shifts": [],
+            "dom": 862,
+            "js": 196129,
+            "css": 23332,
+            "fonts": 140960,
+            "requests": 26,
+            "nav": 45.5
+          }
+        },
+        {
+          "throttle": 4,
+          "http": {
+            "/": {"ttfb":69.6,"end":72.3,"bytes":70758},
+            "/zh/blog": {"ttfb":16,"end":17.1,"bytes":121456},
+            "/zh/blog/lab-0": {"ttfb":34.8,"end":36.6,"bytes":178756},
+            "/api/discover?q=onlyneedle": {"ttfb":4.1,"end":4.2,"bytes":418},
+            "/zh/blog/category/seo": {"ttfb":13.5,"end":16.4,"bytes":76889},
+            "/zh/blog?tag=PerfLab": {"ttfb":24.2,"end":25.1,"bytes":121824},
+            "/sitemap.xml": {"ttfb":3.1,"end":3.2,"bytes":2671}
+          },
+          "errors": [],
+          "home": {
+            "scores": {
+              "TTFB": 11.900000005960464,
+              "FCP": 940,
+              "LCP": 940,
+              "CLS": 0
+            },
+            "long": [730,71,327,49,242],
+            "resets": 1,
+            "shifts": [],
+            "dom": 391,
+            "js": 282215,
+            "css": 21954,
+            "fonts": 69764,
+            "requests": 34,
+            "nav": 11.900000005960464
+          },
+          "idle": {
+            "fps": 120,
+            "p95": 8.5,
+            "over33": 0,
+            "script": 75,
+            "layout": 0,
+            "style": 270.7,
+            "task": 783.3,
+            "layouts": 0
+          },
+          "search": 425.5,
+          "searches": 2,
+          "toList": 688,
+          "category": 141,
+          "toPost": 690,
+          "routeStats": {
+            "scores": {
+              "TTFB": 11.900000005960464,
+              "FCP": 940,
+              "LCP": 940,
+              "CLS": 0.030761880165289256,
+              "INP": 184
+            },
+            "long": [730,71,327,49,242,141,58,63,58,306,302],
+            "resets": 1,
+            "shifts": [
+              [
+                0.030761880165289256,
+                [
+                  "DIALOG."
+                ]
+              ]
+            ],
+            "dom": 870,
+            "js": 289686,
+            "css": 26085,
+            "fonts": 140960,
+            "requests": 62,
+            "nav": 11.900000005960464
+          },
+          "highlightedBeforeScroll": 0,
+          "documents": 1,
+          "scroll": {
+            "fps": 92.3,
+            "p95": 25,
+            "over33": 0,
+            "script": 435.9,
+            "layout": 40.2,
+            "style": 110.7,
+            "task": 1720,
+            "layouts": 16
+          },
+          "highlighted": 16,
+          "article": {
+            "scores": {
+              "TTFB": 11.900000005960464,
+              "FCP": 940,
+              "LCP": 940,
+              "CLS": 0.030761880165289256,
+              "INP": 184
+            },
+            "long": [730,71,327,49,242,141,58,63,58,306,302,115,66,50],
+            "resets": 1,
+            "shifts": [
+              [
+                0.030761880165289256,
+                [
+                  "DIALOG."
+                ]
+              ]
+            ],
+            "dom": 1255,
+            "js": 290535,
+            "css": 26085,
+            "fonts": 140960,
+            "requests": 71,
+            "nav": 11.900000005960464
+          },
+          "highlightedAfterSettling": 16,
+          "direct": {
+            "scores": {
+              "FCP": 316,
+              "LCP": 316,
+              "TTFB": 40.39999997615814,
+              "CLS": 0
+            },
+            "long": [90,52,58],
+            "resets": 0,
+            "shifts": [],
+            "dom": 862,
+            "js": 196129,
+            "css": 23332,
+            "fonts": 140960,
+            "requests": 26,
+            "nav": 40.39999997615814
+          }
+        },
+        {
+          "throttle": 4,
+          "http": {
+            "/": {"ttfb":16,"end":19.3,"bytes":70758},
+            "/zh/blog": {"ttfb":14.4,"end":15.6,"bytes":121456},
+            "/zh/blog/lab-0": {"ttfb":38.6,"end":40.1,"bytes":178756},
+            "/api/discover?q=onlyneedle": {"ttfb":3.2,"end":4.4,"bytes":418},
+            "/zh/blog/category/seo": {"ttfb":13.2,"end":14.1,"bytes":76889},
+            "/zh/blog?tag=PerfLab": {"ttfb":12.8,"end":13.7,"bytes":121824},
+            "/sitemap.xml": {"ttfb":2.9,"end":3,"bytes":2671}
+          },
+          "errors": [],
+          "home": {
+            "scores": {
+              "FCP": 796,
+              "LCP": 796,
+              "TTFB": 13.100000023841858,
+              "CLS": 0
+            },
+            "long": [619,278,196],
+            "resets": 1,
+            "shifts": [],
+            "dom": 391,
+            "js": 282215,
+            "css": 21954,
+            "fonts": 69764,
+            "requests": 34,
+            "nav": 13.100000023841858
+          },
+          "idle": {
+            "fps": 118.2,
+            "p95": 8.5,
+            "over33": 0,
+            "script": 63,
+            "layout": 0,
+            "style": 184.8,
+            "task": 650.4,
+            "layouts": 0
+          },
+          "search": 374,
+          "searches": 2,
+          "toList": 443,
+          "category": 106,
+          "toPost": 673,
+          "routeStats": {
+            "scores": {
+              "FCP": 796,
+              "LCP": 796,
+              "TTFB": 13.100000023841858,
+              "CLS": 0.030761880165289256,
+              "INP": 176
+            },
+            "long": [619,278,196,111,56,66,89,179,289],
+            "resets": 1,
+            "shifts": [
+              [
+                0.030761880165289256,
+                [
+                  "DIALOG."
+                ]
+              ]
+            ],
+            "dom": 870,
+            "js": 289686,
+            "css": 26085,
+            "fonts": 140960,
+            "requests": 60,
+            "nav": 13.100000023841858
+          },
+          "highlightedBeforeScroll": 0,
+          "documents": 1,
+          "scroll": {
+            "fps": 107,
+            "p95": 16.7,
+            "over33": 0,
+            "script": 374.6,
+            "layout": 34,
+            "style": 112.6,
+            "task": 1541.2,
+            "layouts": 16
+          },
+          "highlighted": 16,
+          "article": {
+            "scores": {
+              "FCP": 796,
+              "LCP": 796,
+              "TTFB": 13.100000023841858,
+              "CLS": 0.030761880165289256,
+              "INP": 176
+            },
+            "long": [619,278,196,111,56,66,89,179,289,111,67],
+            "resets": 1,
+            "shifts": [
+              [
+                0.030761880165289256,
+                [
+                  "DIALOG."
+                ]
+              ]
+            ],
+            "dom": 1255,
+            "js": 290535,
+            "css": 26085,
+            "fonts": 140960,
+            "requests": 69,
+            "nav": 13.100000023841858
+          },
+          "highlightedAfterSettling": 16,
+          "direct": {
+            "scores": {
+              "TTFB": 45.29999998211861,
+              "FCP": 328,
+              "LCP": 328,
+              "CLS": 0
+            },
+            "long": [57,109,92],
+            "resets": 0,
+            "shifts": [],
+            "dom": 862,
+            "js": 196129,
+            "css": 23332,
+            "fonts": 140960,
+            "requests": 26,
+            "nav": 45.29999998211861
+          }
+        }
+      ],
+      "cpu": "Intel(R) Core(TM) Ultra 5 336H",
+      "slug": "lab-0",
+      "first": {
+        "/": {"ttfb":241.9,"end":245.2,"bytes":70758},
+        "/zh/blog": {"ttfb":44.3,"end":45.5,"bytes":121456},
+        "/zh/blog/lab-0": {"ttfb":71.4,"end":73.4,"bytes":178756},
+        "/api/discover?q=onlyneedle": {"ttfb":13.8,"end":14,"bytes":418},
+        "/zh/blog/category/seo": {"ttfb":18.1,"end":19.5,"bytes":76889},
+        "/zh/blog?tag=PerfLab": {"ttfb":16,"end":17.6,"bytes":121824},
+        "/sitemap.xml": {"ttfb":3.4,"end":3.5,"bytes":2671}
+      },
+      "browser": "159.0.4402.55"
+    }
+  },
+  "withoutInstrumentation": {
+    "before": {
+      "memory": [
+        {"mb":6.9,"nodes":2681,"listeners":458},
+        {"mb":7.3,"nodes":2674,"listeners":458},
+        {"mb":7.3,"nodes":2674,"listeners":458},
+        {"mb":7.4,"nodes":2674,"listeners":458},
+        {"mb":7.4,"nodes":2674,"listeners":458},
+        {"mb":7.4,"nodes":2674,"listeners":458},
+        {"mb":7.5,"nodes":2674,"listeners":458},
+        {"mb":7.5,"nodes":2674,"listeners":458},
+        {"mb":7.5,"nodes":2674,"listeners":458},
+        {"mb":7.5,"nodes":2674,"listeners":458},
+        {"mb":7.5,"nodes":2674,"listeners":458},
+        {"mb":7.5,"nodes":2674,"listeners":458}
+      ],
+      "workers": 0,
+      "errors": []
+    },
+    "after": {
+      "memory": [
+        {"mb":5.2,"nodes":2325,"listeners":392},
+        {"mb":5.5,"nodes":2329,"listeners":392},
+        {"mb":5.5,"nodes":2329,"listeners":392},
+        {"mb":5.5,"nodes":2329,"listeners":392},
+        {"mb":5.6,"nodes":2329,"listeners":392},
+        {"mb":5.6,"nodes":2329,"listeners":392},
+        {"mb":5.6,"nodes":2329,"listeners":392},
+        {"mb":5.6,"nodes":2329,"listeners":392},
+        {"mb":5.6,"nodes":2329,"listeners":392},
+        {"mb":5.6,"nodes":2329,"listeners":392},
+        {"mb":5.6,"nodes":2329,"listeners":392},
+        {"mb":5.6,"nodes":2329,"listeners":392}
+      ],
+      "readings": [
+        0,
+        0.5,
+        1
+      ],
+      "fallback": 0.3,
+      "sizes": [177737,4473],
+      "workers": 1,
+      "extra": 306204,
+      "workerScripts": [
+        [
+          {
+            "name": "turbopack-27912qklxxfkp.js",
+            "bytes": 4290
+          },
+          {
+            "name": "3dpkpyg-p4iuc.js",
+            "bytes": 14439
+          },
+          {
+            "name": "0m5ytvxu9dcx3.js",
+            "bytes": 32126
+          },
+          {
+            "name": "3w3p7_oesinyl.js",
+            "bytes": 3008
+          },
+          {
+            "name": "2lq0dy6hfkuxu.js",
+            "bytes": 230492
+          },
+          {
+            "name": "31t3p8hp_j64d.js",
+            "bytes": 2604
+          },
+          {
+            "name": "1evm6aq80mqyc.js",
+            "bytes": 2646
+          },
+          {
+            "name": "0mywvz5vzmn_7.js",
+            "bytes": 16599
+          }
+        ]
+      ],
+      "errors": []
+    }
+  }
+}

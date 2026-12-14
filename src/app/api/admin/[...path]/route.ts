@@ -30,7 +30,11 @@ import {
 } from "@/lib/cms-store";
 import { database, transaction } from "@/lib/cms-db";
 import { deleteMedia, getMedia, listMedia, uploadImage } from "@/lib/media";
-import type { PostData, ProjectData } from "@/lib/cms-types";
+import {
+  summarizeContent,
+  type PostData,
+  type ProjectData,
+} from "@/lib/cms-types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -409,8 +413,12 @@ async function handle(request: Request, context: Context) {
             .toLocaleLowerCase()
             .includes(query);
         });
+        const items = filtered.slice((page - 1) * 20, page * 20);
         return json({
-          items: filtered.slice((page - 1) * 20, page * 20),
+          items:
+            params.get("view") === "cards"
+              ? items.map(summarizeContent)
+              : items,
           total: filtered.length,
           categories,
         });

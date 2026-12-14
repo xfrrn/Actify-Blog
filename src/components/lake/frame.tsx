@@ -242,7 +242,7 @@ export function LakeFrame({
   }, [path]);
   const [prefs, setPrefs] = useState(initial),
     [now, setNow] = useState<Date | null>(null);
-  const [panel, setPanel] = useState<Panel>("map"),
+  const [panel, setPanel] = useState<Panel | null>(null),
     dlg = useRef<HTMLDialogElement>(null);
   const audio = useRef<ReturnType<typeof createLakeSound> | null>(null);
   const [sound, setSound] = useState(false),
@@ -503,12 +503,12 @@ export function LakeFrame({
             }}
             onClose={(event) => {
               // A queued close event can arrive after Ctrl+K has reopened the dialog.
-              if (!event.currentTarget.open) setPanel("map");
+              if (!event.currentTarget.open) setPanel(null);
             }}
           >
             <div className="lake-row">
               <p id="lake-panel-title">
-                {panel === "map" ? copy.map : titles[panel]}
+                {!panel || panel === "map" ? copy.map : titles[panel]}
               </p>
               <button
                 className="tool"
@@ -588,18 +588,20 @@ export function LakeHero({
   const [caught, setCaught] = useState(false);
   const [failedImage, failImage] = useState("");
   const image = visual.heroImage === failedImage ? "" : visual.heroImage;
+  const mountSettings = useRef({ time, season, weather, paused });
+  useEffect(() => {
+    mountSettings.current = { time, season, weather, paused };
+    scene.current?.update(mountSettings.current);
+  }, [time, season, weather, paused]);
   useEffect(() => {
     if (image || !canvas.current) return;
-    const instance = World.mount(canvas.current, { ...initial });
+    const instance = World.mount(canvas.current, mountSettings.current);
     scene.current = instance;
     return () => {
       instance.destroy();
       scene.current = null;
     };
   }, [image]);
-  useEffect(() => {
-    scene.current?.update({ time, season, weather, paused });
-  }, [time, season, weather, paused, image]);
   useEffect(() => {
     if (!caught) return;
     const id = setTimeout(() => setCaught(false), 3700);

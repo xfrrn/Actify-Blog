@@ -1,5 +1,5 @@
 import { getLanguage } from "@/lib/server-language";
-import { getPosts } from "@/lib/posts";
+import { getPostIndex } from "@/lib/posts";
 import { getProjects } from "@/lib/projects";
 export const dynamic = "force-dynamic";
 // Project only fields that are already visible on public pages. Never send CMS records.
@@ -10,27 +10,27 @@ export async function GET(request: Request) {
     .toLowerCase();
   const { locale } = await getLanguage();
   const [posts, projects] = await Promise.all([
-    getPosts(locale),
+    getPostIndex(locale),
     getProjects(locale),
   ]);
   return Response.json(
     [
-      ...posts.map((p) => ({
-        type: "blog",
-        language: p.language,
-        date: p.date,
-        category: p.category,
-        snippet:
-          q && p.content.toLowerCase().includes(q)
-            ? p.content.slice(
-                Math.max(0, p.content.toLowerCase().indexOf(q) - 35),
-                p.content.toLowerCase().indexOf(q) + 90,
-              )
-            : "",
-        slug: p.slug,
-        title: p.title,
-        keywords: [p.description, p.category, ...p.tags].join(" "),
-      })),
+      ...posts.map((p) => {
+        const start = q ? p.content.toLowerCase().indexOf(q) : -1;
+        return {
+          type: "blog",
+          language: p.language,
+          date: p.date,
+          category: p.category,
+          snippet:
+            start < 0
+              ? ""
+              : p.content.slice(Math.max(0, start - 35), start + 90),
+          slug: p.slug,
+          title: p.title,
+          keywords: [p.description, p.category, ...p.tags].join(" "),
+        };
+      }),
       ...projects.map((p) => ({
         type: "projects",
         slug: p.slug,

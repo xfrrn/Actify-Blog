@@ -265,7 +265,10 @@ export function MediaLibrary({
                 src={item.url}
                 alt={item.alt || item.name}
                 loading="lazy"
-                className="w-full max-h-80 object-contain"
+                decoding="async"
+                width={item.width}
+                height={item.height}
+                className="w-full h-auto max-h-80 object-contain"
               />
             </a>
             <div className="space-y-2 p-3">

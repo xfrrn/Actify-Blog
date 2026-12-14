@@ -5,8 +5,28 @@ import { LanguageProvider } from "@/components/layout/language-provider";
 import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
 import { GeistSans as geist } from "geist/font/sans";
-import { GeistMono as geistMono } from "geist/font/mono";
+import localFont from "next/font/local";
 import "./globals.css";
+// Keep the existing Geist face, but fetch the monospace file only on pages
+// that actually use it. The lake navigation uses system fonts.
+const geistMono = localFont({
+  src: "../../node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2",
+  variable: "--font-geist-mono",
+  weight: "100 900",
+  preload: false,
+  adjustFontFallback: false,
+  fallback: [
+    "ui-monospace",
+    "SFMono-Regular",
+    "Roboto Mono",
+    "Menlo",
+    "Monaco",
+    "Liberation Mono",
+    "DejaVu Sans Mono",
+    "Courier New",
+    "monospace",
+  ],
+});
 export async function generateMetadata(): Promise<Metadata> {
   const { data: DATA, locale } = await getLanguage();
   return {

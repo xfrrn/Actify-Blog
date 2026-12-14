@@ -7,15 +7,12 @@ import {
   isValidElement,
   useState,
   useEffect,
+  useRef,
   type ComponentProps,
 } from "react";
 import { Copy, Check } from "lucide-react";
 import { Button } from "../ui/button";
-import {
-  codeToHtml,
-  bundledLanguages,
-  type BundledLanguage,
-} from "shiki/bundle/web";
+import { requestHighlight } from "./highlight-client";
 import { cn } from "@/lib/utils";
 
 type CodeBlockProps = ComponentProps<"pre">;
@@ -45,33 +42,38 @@ export function CodeBlock({ children, ...props }: CodeBlockProps) {
   const [highlighted, setHighlighted] = useState({ source: "", html: "" });
   const html = highlighted.source === source ? highlighted.html : "";
 
+  const block = useRef<HTMLDivElement>(null);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  useEffect(() => () => clearTimeout(copyTimer.current), []);
   useEffect(() => {
-    let active = true;
     const lang = extractLanguage(className);
-    if (lang === "mermaid") return;
-    void codeToHtml(codeText, {
-      lang: lang in bundledLanguages ? (lang as BundledLanguage) : "text",
-      themes: {
-        light: "github-light",
-        dark: "github-dark",
-      },
-      defaultColor: false,
-    })
-      .then((html) => {
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(html, "text/html");
-        if (active)
-          setHighlighted({
-            source,
-            html: doc.querySelector("code")?.innerHTML ?? "",
-          });
-      })
-      .catch((error) => {
-        console.error("Failed to highlight code:", error);
-        if (active) setHighlighted({ source, html: "" });
+    const node = block.current;
+    if (!node || lang === "mermaid") return;
+    let cancel: (() => void) | undefined;
+    const start = () => {
+      cancel ??= requestHighlight(codeText, lang, (html) => {
+        if (html) setHighlighted({ source, html });
       });
+    };
+    if (typeof IntersectionObserver === "undefined") {
+      start();
+      return cancel;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect();
+          start();
+        }
+      },
+      { rootMargin: "1100px 0px" },
+    );
+    observer.observe(node);
     return () => {
-      active = false;
+      observer.disconnect();
+      cancel?.();
     };
   }, [codeText, className, source]);
 
@@ -82,14 +84,18 @@ export function CodeBlock({ children, ...props }: CodeBlockProps) {
       await navigator.clipboard.writeText(codeText);
       setCopyError(false);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      clearTimeout(copyTimer.current);
+      copyTimer.current = setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopyError(true);
     }
   };
 
   return (
-    <div className="group relative my-6 min-w-0 rounded-xl overflow-hidden border border-border">
+    <div
+      ref={block}
+      className="group relative my-6 min-w-0 rounded-xl overflow-hidden border border-border"
+    >
       {title && (
         <div className="p-3 text-xs font-medium border-b border-border rounded-t-xl bg-muted/50 text-foreground">
           {title}

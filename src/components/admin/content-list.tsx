@@ -13,12 +13,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type {
-  Kind,
-  ContentRecord,
-  PostData,
-  ProjectData,
-} from "@/lib/cms-types";
+import type { Kind, ContentRecord, ContentSummary } from "@/lib/cms-types";
 import { adminApi, jsonBody, message } from "./api";
 
 export function Pagination({
@@ -65,7 +60,7 @@ export function ContentList({ kind }: { kind: Kind }) {
   const router = useRouter();
   const [cards, layout] = useState(kind === "projects");
   const [result, setResult] = useState<{
-    items: ContentRecord[];
+    items: ContentSummary[];
     total: number;
     categories: string[];
   }>({ items: [], total: 0, categories: [] });
@@ -81,7 +76,9 @@ export function ContentList({ kind }: { kind: Kind }) {
   const cancelLoad = useCallback(() => {
     ++request.current;
   }, []);
+  const previousSearch = useRef(q);
   const query = new URLSearchParams({
+    view: "cards",
     q,
     status,
     category,
@@ -104,12 +101,14 @@ export function ContentList({ kind }: { kind: Kind }) {
     }
   }, [kind, query]);
   useEffect(() => {
-    const timer = setTimeout(() => void load(), 200);
+    const typing = !!q && previousSearch.current !== q;
+    previousSearch.current = q;
+    const timer = setTimeout(() => void load(), typing ? 180 : 0);
     return () => {
       cancelLoad();
       clearTimeout(timer);
     };
-  }, [load, cancelLoad]);
+  }, [load, cancelLoad, q]);
   async function create() {
     setBusy(true);
     try {
@@ -120,7 +119,7 @@ export function ContentList({ kind }: { kind: Kind }) {
       setBusy(false);
     }
   }
-  async function change(entry: ContentRecord, action: "trash" | "restore") {
+  async function change(entry: ContentSummary, action: "trash" | "restore") {
     if (
       action === "trash" &&
       !confirm("移入回收站后将从网站撤下，之后可以恢复为草稿。确定继续吗？")
@@ -267,16 +266,7 @@ export function ContentList({ kind }: { kind: Kind }) {
         className={cards ? "library-cards" : "library-list"}
       >
         {result.items.map((entry, index) => {
-          const post = entry.data as PostData,
-            project = entry.data as ProjectData;
-          const name =
-            kind === "posts"
-              ? post.zh?.title || post.en?.title || "未命名文章"
-              : project.name || "未命名作品";
-          const art =
-            kind === "projects"
-              ? project.image
-              : post.zh?.cover || post.en?.cover;
+          const { name, image: art } = entry;
           return (
             <div
               key={entry.id}
@@ -288,7 +278,7 @@ export function ContentList({ kind }: { kind: Kind }) {
                 className="shelf-art"
               >
                 {art ? (
-                  <img src={art} alt="" />
+                  <img src={art} alt="" loading="lazy" decoding="async" />
                 ) : (
                   <Pixel kind={[1, 6, 0, 7][index % 4]} />
                 )}
@@ -301,21 +291,16 @@ export function ContentList({ kind }: { kind: Kind }) {
                   {name}
                 </Link>
                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                  {kind === "posts" ? (
+                  {entry.kind === "posts" ? (
                     (["zh", "en"] as const).map((lang) => (
                       <span key={lang}>
-                        {lang === "zh" ? "中文" : "EN"} ·{" "}
-                        {(entry.published as PostData)?.[lang]
-                          ? "已发布"
-                          : post[lang]
-                            ? "草稿"
-                            : "未创建"}
+                        {lang === "zh" ? "中文" : "EN"} · {entry[lang]}
                       </span>
                     ))
                   ) : (
                     <>
                       <span>{entry.published ? "已公开" : "草稿"}</span>
-                      {project.featured && <span>首页精选</span>}
+                      {entry.featured && <span>首页精选</span>}
                     </>
                   )}
                   <time dateTime={entry.updatedAt}>

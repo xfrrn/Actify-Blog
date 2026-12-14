@@ -32,6 +32,7 @@ export function Stories({ posts, locale }: { posts: Story[]; locale: Locale }) {
         <img
           src={post.cover}
           loading="lazy"
+          decoding="async"
           alt={post.coverAlt || post.title}
         />
       ) : (
@@ -62,7 +63,7 @@ export function Now({
     const content = (
       <>
         {item.cover ? (
-          <img src={item.cover} alt="" loading="lazy" />
+          <img src={item.cover} alt="" loading="lazy" decoding="async" />
         ) : (
           <Pixel kind={[1, 6, 0][i % 3]} />
         )}

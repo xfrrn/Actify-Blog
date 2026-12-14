@@ -30,6 +30,12 @@ export function ReaderTools({ cn, slug }: { cn: boolean; slug: string }) {
     };
     const click = (e: MouseEvent) => {
       const t = e.target;
+      if (t instanceof HTMLAnchorElement && t.hasAttribute("data-paragraph")) {
+        void navigator.clipboard
+          ?.writeText(t.href)
+          .then(() => say(true))
+          .catch(() => {});
+      }
       if (t instanceof HTMLImageElement && !t.closest("a")) {
         show(t.src);
         box.current?.showModal();
@@ -42,12 +48,7 @@ export function ReaderTools({ cn, slug }: { cn: boolean; slug: string }) {
       a.textContent = " ¶";
       a.className = "opacity-50";
       a.title = cn ? "复制段落链接" : "Copy paragraph link";
-      a.onclick = () => {
-        void navigator.clipboard
-          ?.writeText(a.href)
-          .then(() => say(true))
-          .catch(() => {});
-      };
+      a.dataset.paragraph = "";
       p.append(a);
       return a;
     });
