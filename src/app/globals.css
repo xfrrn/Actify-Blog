@@ -5,11 +5,21 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer components {
-  .admin-page { @apply mx-auto max-w-[960px] px-5 py-10 sm:px-8 sm:py-14; }
-  .admin-title { @apply text-[28px] font-semibold tracking-tight; }
-  .admin-field { @apply block min-w-0 text-sm font-medium; }
-  .admin-input { @apply block w-full rounded-lg border border-input bg-background px-3 py-2.5 text-base font-normal outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 sm:text-sm; }
-  .admin-muted { @apply text-sm leading-relaxed text-muted-foreground; }
+  .admin-page {
+    @apply mx-auto max-w-[960px] px-5 py-10 sm:px-8 sm:py-14;
+  }
+  .admin-title {
+    @apply text-[28px] font-semibold tracking-tight;
+  }
+  .admin-field {
+    @apply block min-w-0 text-sm font-medium;
+  }
+  .admin-input {
+    @apply block w-full rounded-lg border border-input bg-background px-3 py-2.5 text-base font-normal outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 sm:text-sm;
+  }
+  .admin-muted {
+    @apply text-sm leading-relaxed text-muted-foreground;
+  }
 }
 
 @theme inline {
@@ -128,7 +138,9 @@
     @apply bg-background text-foreground;
   }
 
-  a:focus-visible, summary:focus-visible, [tabindex="0"]:focus-visible {
+  a:focus-visible,
+  summary:focus-visible,
+  [tabindex="0"]:focus-visible {
     @apply outline-2 outline-ring outline-offset-4;
   }
 
@@ -149,7 +161,7 @@
     background-color: transparent;
   }
 
-.prose pre {
+  .prose pre {
     @apply leading-relaxed bg-transparent! font-mono!;
   }
 
@@ -171,7 +183,8 @@
     word-break: normal;
   }
 
-  .prose code::before, .prose code::after {
+  .prose code::before,
+  .prose code::after {
     @apply content-none!;
   }
 
@@ -242,7 +255,7 @@
     @apply px-6 py-4 align-middle m-0 whitespace-nowrap;
   }
 
-  .prose tr{
+  .prose tr {
     @apply hover:bg-accent/50! transition-colors! cursor-pointer! h-10!;
   }
 
@@ -262,5 +275,12 @@
   .prose :where(tbody tr:last-child td):not(:where([class~="not-prose"] *)) {
     @apply border-b-0;
   }
-
+}
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+body {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
 }

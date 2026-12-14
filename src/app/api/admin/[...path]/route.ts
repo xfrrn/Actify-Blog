@@ -1,7 +1,32 @@
+import { assistantInfo, suggest } from "@/lib/studio-assistant";
+import { searchMetrics } from "@/lib/search-metrics";
+import { siteConfig, saveConfig } from "@/lib/site-config";
 import { z } from "zod";
-import { json, apiError, checkOrigin, readBytes, readJson } from "@/lib/admin-http";
-import { requireSession, login, logout, requestToken, sessionCookie, sessionSeconds, clientIp, consumeLimit } from "@/lib/admin-auth";
-import { allContent, createContent, getContent, updateContent, CmsError } from "@/lib/cms-store";
+import {
+  json,
+  apiError,
+  checkOrigin,
+  readBytes,
+  readJson,
+} from "@/lib/admin-http";
+import {
+  requireSession,
+  login,
+  logout,
+  requestToken,
+  sessionCookie,
+  sessionSeconds,
+  clientIp,
+  consumeLimit,
+} from "@/lib/admin-auth";
+import {
+  importDraft,
+  allContent,
+  createContent,
+  getContent,
+  updateContent,
+  CmsError,
+} from "@/lib/cms-store";
 import { database } from "@/lib/cms-db";
 import { listMedia, uploadImage } from "@/lib/media";
 import type { PostData, ProjectData } from "@/lib/cms-types";
@@ -9,8 +34,31 @@ import type { PostData, ProjectData } from "@/lib/cms-types";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ path: string[] }> };
-const edit = z.object({ version: z.number().int().positive(), action: z.enum(["save", "publish", "unpublish", "trash", "restore"]), slug: z.string().optional(), data: z.unknown().optional(), locale: z.enum(["en", "zh"]).optional() });
-const pageNumber = (params: URLSearchParams) => Math.max(1, Math.min(100000, Number.parseInt(params.get("page") || "1", 10) || 1));
+const edit = z.object({
+  version: z.number().int().positive(),
+  action: z.enum([
+    "save",
+    "publish",
+    "unpublish",
+    "trash",
+    "restore",
+    "schedule",
+    "cancel",
+    "checkpoint",
+    "review",
+    "revert",
+  ]),
+  due: z.iso.datetime().optional(),
+  revision: z.int().positive().optional(),
+  slug: z.string().optional(),
+  data: z.unknown().optional(),
+  locale: z.enum(["en", "zh"]).optional(),
+});
+const pageNumber = (params: URLSearchParams) =>
+  Math.max(
+    1,
+    Math.min(100000, Number.parseInt(params.get("page") || "1", 10) || 1),
+  );
 function cookie(token: string, age: number) {
   return `${sessionCookie}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${age}${process.env.NODE_ENV === "production" ? "; Secure" : ""}`;
 }
@@ -24,36 +72,253 @@ async function handle(request: Request, context: Context) {
     if (section === "login" && method === "POST" && !id) {
       await consumeLimit(`login:${clientIp(request)}`, 10, 600);
       await consumeLimit("login:global", 100, 600);
-      const { username, password } = z.object({ username: z.string().min(1).max(128), password: z.string().min(1).max(256) }).parse(await readJson(request, 4096));
+      const { username, password } = z
+        .object({
+          username: z.string().min(1).max(128),
+          password: z.string().min(1).max(256),
+        })
+        .parse(await readJson(request, 4096));
       const token = await login(username, password);
-      const response = json({ ok: true }); response.headers.set("Set-Cookie", cookie(token, sessionSeconds)); return response;
+      const response = json({ ok: true });
+      response.headers.set("Set-Cookie", cookie(token, sessionSeconds));
+      return response;
     }
     await requireSession(request);
     if (section === "logout" && method === "POST" && !id) {
-      await logout(requestToken(request)); const response = json({ ok: true }); response.headers.set("Set-Cookie", cookie("", 0)); return response;
+      await logout(requestToken(request));
+      const response = json({ ok: true });
+      response.headers.set("Set-Cookie", cookie("", 0));
+      return response;
     }
     if (method !== "GET") await consumeLimit("admin:write", 120, 60);
+    if (section === "settings" && !id) {
+      if (method === "GET") return json(await siteConfig());
+      if (method === "PATCH")
+        return json(await saveConfig(await readJson(request, 256 * 1024)));
+    }
     const params = new URL(request.url).searchParams;
+    if (section === "experiments" && method === "PATCH") {
+      const field = z.string().max(3000);
+      const { details, version, key } = z
+        .object({
+          details: z.object({
+            title: field.trim().min(1),
+            hypothesis: field,
+            target: field,
+            start: field,
+            end: field,
+            baseline: field,
+            change: field,
+            control: field,
+            result: field,
+            review: field,
+          }),
+          version: z.int(),
+          key: z.int(),
+        })
+        .parse(await readJson(request));
+      const db = await database();
+      const query = key
+        ? await db.query(
+            "UPDATE experiments SET details=$1,version=version+1 WHERE id=$2 AND version=$3 RETURNING *",
+            [details, key, version],
+          )
+        : await db.query(
+            "INSERT INTO experiments(details) VALUES($1) RETURNING *",
+            [details],
+          );
+      if (!query.rowCount) throw new CmsError(409, "实验已更新，请刷新。");
+      return json(query.rows[0]);
+    }
+    if (section === "comments" && method === "PATCH") {
+      const { key, status } = z
+        .object({
+          key: z.int().positive(),
+          status: z.enum(["published", "hidden"]),
+        })
+        .parse(await readJson(request));
+      await (
+        await database()
+      ).query("UPDATE comments SET status=$1 WHERE id=$2", [status, key]);
+      return json({ ok: true });
+    }
+    if (section === "assistant" && !id) {
+      if (method === "GET") return json(assistantInfo());
+      if (method === "POST") {
+        await consumeLimit("admin:assistant", 10, 60);
+        return json(await suggest(await readJson(request, 150000)));
+      }
+    }
+    if (section === "search-metrics" && method === "GET" && !id) {
+      try {
+        return json(await searchMetrics());
+      } catch {
+        throw new CmsError(
+          502,
+          "无法读取 SEO-Worker，请检查只读权限及项目范围。",
+        );
+      }
+    }
+    if (section === "import" && method === "GET" && !id)
+      return json({
+        posts: (
+          await (
+            await database()
+          ).query("SELECT slug FROM content WHERE kind='posts'")
+        ).rows,
+      });
+    if (section === "import" && method === "POST" && !id) {
+      const { slug, locale, draft } = z
+        .object({
+          slug: z.string(),
+          locale: z.enum(["en", "zh"]),
+          draft: z.unknown(),
+        })
+        .parse(await readJson(request));
+      return json(await importDraft(slug, locale, draft));
+    }
+    if (section === "export" && method === "GET" && !id) {
+      const db = await database();
+      return json({
+        posts: await allContent("posts"),
+        projects: await allContent("projects"),
+        media: (await db.query("SELECT * FROM media")).rows,
+        settings: await siteConfig(),
+      });
+    }
+    if (section === "history" && id && method === "GET") {
+      const db = await database(),
+        locale = z.enum(["en", "zh"]).parse(params.get("locale"));
+      const key = [id, locale];
+      if (params.has("revision"))
+        return json(
+          (
+            await db.query(
+              "SELECT snapshot FROM revisions WHERE content_id=$1 AND locale=$2 AND id=$3",
+              [
+                ...key,
+                z.coerce
+                  .number()
+                  .int()
+                  .positive()
+                  .parse(params.get("revision")),
+              ],
+            )
+          ).rows[0] ?? null,
+        );
+      return json({
+        items: (
+          await db.query(
+            "SELECT id,version,reason,created_at,snapshot->>'title' title FROM revisions WHERE content_id=$1 AND locale=$2 ORDER BY id DESC",
+            key,
+          )
+        ).rows,
+        job:
+          (
+            await db.query(
+              "SELECT due,error FROM schedule WHERE content_id=$1 AND locale=$2",
+              key,
+            )
+          ).rows[0] || null,
+      });
+    }
     const page = pageNumber(params);
-    if (section === "session" && method === "GET" && !id) return json({ pending: (await (await database()).query("SELECT count(*)::int AS n FROM feedback WHERE status='pending'")).rows[0].n });
+    if (section === "session" && method === "GET" && !id)
+      return json({
+        pending: (
+          await (
+            await database()
+          ).query(
+            "SELECT ((SELECT count(*) FROM feedback WHERE status='pending')+(SELECT count(*) FROM comments WHERE status IN ('pending','reported')))::int AS n",
+          )
+        ).rows[0].n,
+      });
+    if (section === "media" && id && method === "PATCH") {
+      const { alt, previous } = z
+        .object({
+          alt: z
+            .string()
+            .max(500)
+            .refine((v) => !v.includes("\0")),
+          previous: z.string().max(500),
+        })
+        .parse(await readJson(request, 8192));
+      const result = await (
+        await database()
+      ).query("UPDATE media SET alt=$1 WHERE id=$2 AND alt=$3 RETURNING alt", [
+        alt,
+        id,
+        previous,
+      ]);
+      if (!result.rowCount) throw new CmsError(409, "素材已变更，请刷新页面。");
+      return json(result.rows[0]);
+    }
     if (section === "media" && !id) {
-      if (method === "GET") return json(await listMedia(page));
+      if (method === "GET")
+        return json(
+          await listMedia(
+            page,
+            (params.get("q") || "").slice(0, 255),
+            params.get("unused") === "true",
+          ),
+        );
       if (method === "POST") {
         await consumeLimit("admin:upload", 20, 60);
         let name = "image";
-        try { name = decodeURIComponent(request.headers.get("x-filename") || name); } catch { throw new CmsError(400, "文件名无效。"); }
-        return json(await uploadImage(await readBytes(request, 10 * 1024 * 1024), name, request.headers.get("content-type") || ""), 201);
+        try {
+          name = decodeURIComponent(request.headers.get("x-filename") || name);
+        } catch {
+          throw new CmsError(400, "文件名无效。");
+        }
+        return json(
+          await uploadImage(
+            await readBytes(request, 10 * 1024 * 1024),
+            name,
+            request.headers.get("content-type") || "",
+          ),
+          201,
+        );
       }
     }
     if (section === "feedback" && !id) {
       if (method === "GET") {
-        const status = z.enum(["pending", "published", "hidden"]).parse(params.get("status") || "pending");
+        const status = z
+          .enum(["pending", "published", "hidden"])
+          .parse(params.get("status") || "pending");
         const db = await database();
-        return json({ items: (await db.query("SELECT * FROM feedback WHERE status=$1 ORDER BY id DESC LIMIT 20 OFFSET $2", [status, (page - 1) * 20])).rows, total: (await db.query("SELECT count(*)::int AS n FROM feedback WHERE status=$1", [status])).rows[0].n });
+        return json({
+          items: (
+            await db.query(
+              "SELECT * FROM feedback WHERE status=$1 ORDER BY id DESC LIMIT 20 OFFSET $2",
+              [status, (page - 1) * 20],
+            )
+          ).rows,
+          total: (
+            await db.query(
+              "SELECT count(*)::int AS n FROM feedback WHERE status=$1",
+              [status],
+            )
+          ).rows[0].n,
+        });
       }
       if (method === "PATCH") {
-        const body = z.object({ id: z.number().int().positive(), status: z.enum(["published", "hidden"]) }).parse(await readJson(request));
-        if (!(await (await database()).query("UPDATE feedback SET status=$1 WHERE id=$2", [body.status, body.id])).rowCount) throw new CmsError(404, "反馈不存在。");
+        const body = z
+          .object({
+            id: z.number().int().positive(),
+            status: z.enum(["published", "hidden"]),
+          })
+          .parse(await readJson(request));
+        if (
+          !(
+            await (
+              await database()
+            ).query("UPDATE feedback SET status=$1 WHERE id=$2", [
+              body.status,
+              body.id,
+            ])
+          ).rowCount
+        )
+          throw new CmsError(404, "反馈不存在。");
         return json({ ok: true });
       }
     }
@@ -61,29 +326,68 @@ async function handle(request: Request, context: Context) {
       const kind = section;
       if (method === "GET" && id) return json(await getContent(kind, id));
       if (method === "POST" && !id) return json(await createContent(kind), 201);
-      if (method === "PATCH" && id) return json(await updateContent(kind, id, edit.parse(await readJson(request))));
+      if (method === "PATCH" && id)
+        return json(
+          await updateContent(kind, id, edit.parse(await readJson(request))),
+        );
       if (method === "GET") {
         const entries = await allContent(kind);
         const query = (params.get("q") || "").toLocaleLowerCase();
         const status = params.get("status") || "all";
         const locale = params.get("locale");
         const category = params.get("category");
-        const categories = [...new Set(kind === "posts" ? entries.flatMap((entry) => !entry.deletedAt ? Object.values(entry.data as PostData).map((translation) => translation.category).filter(Boolean) : []) : [])].sort();
+        const categories = [
+          ...new Set(
+            kind === "posts"
+              ? entries.flatMap((entry) =>
+                  !entry.deletedAt
+                    ? Object.values(entry.data as PostData)
+                        .map((translation) => translation.category)
+                        .filter(Boolean)
+                    : [],
+                )
+              : [],
+          ),
+        ].sort();
         const filtered = entries.filter((entry) => {
-          if (status === "trash" ? !entry.deletedAt : entry.deletedAt) return false;
-          if (kind === "posts") return Object.entries(entry.data as PostData).some(([lang, post]) => {
-            const published = (entry.published as PostData | null)?.[lang as "zh" | "en"];
-            return (!locale || lang === locale) && (!category || post.category === category) && post.title.toLocaleLowerCase().includes(query)
-              && (status !== "published" || !!published) && (status !== "draft" || JSON.stringify(post) !== JSON.stringify(published));
-          });
+          if (status === "trash" ? !entry.deletedAt : entry.deletedAt)
+            return false;
+          if (kind === "posts")
+            return Object.entries(entry.data as PostData).some(
+              ([lang, post]) => {
+                const published = (entry.published as PostData | null)?.[
+                  lang as "zh" | "en"
+                ];
+                return (
+                  (!locale || lang === locale) &&
+                  (!category || post.category === category) &&
+                  post.title.toLocaleLowerCase().includes(query) &&
+                  (status !== "published" || !!published) &&
+                  (status !== "draft" ||
+                    JSON.stringify(post) !== JSON.stringify(published))
+                );
+              },
+            );
           if (status === "published" && !entry.published) return false;
-          if (status === "draft" && JSON.stringify(entry.data) === JSON.stringify(entry.published)) return false;
-          return (entry.data as ProjectData).name.toLocaleLowerCase().includes(query);
+          if (
+            status === "draft" &&
+            JSON.stringify(entry.data) === JSON.stringify(entry.published)
+          )
+            return false;
+          return (entry.data as ProjectData).name
+            .toLocaleLowerCase()
+            .includes(query);
         });
-        return json({ items: filtered.slice((page - 1) * 20, page * 20), total: filtered.length, categories });
+        return json({
+          items: filtered.slice((page - 1) * 20, page * 20),
+          total: filtered.length,
+          categories,
+        });
       }
     }
     throw new CmsError(404, "接口不存在。");
-  } catch (error) { return apiError(error); }
+  } catch (error) {
+    return apiError(error);
+  }
 }
 export { handle as GET, handle as POST, handle as PATCH };

@@ -35,10 +35,11 @@ for (const path of ["/", "/projects", "/blog", "/notes", "/lab", ...allProjects.
     assert.ok(body.includes(`Sitemap: ${canonicalOrigin}/sitemap.xml`));
   } else if (path === "/sitemap.xml") {
     const urls = [...body.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
-    assert.deepEqual(urls.sort(), ["", "/blog", "/projects", "/notes", "/lab", ...allProjects.map((p) => `/projects/${p.slug}`), ...posts].map((path) => canonicalOrigin + path).sort());
+    assert.deepEqual(urls.sort(), ["", "/blog", "/projects", "/notes", "/lab","/zh/blog", ...allProjects.map((p) => `/projects/${p.slug}`), ...allPosts.filter(p=>!p.draft).map(p=>(p.language==="zh"?"/zh":"")+"/blog/"+p.slug)].map((path) => canonicalOrigin + path).sort());
   } else if (path !== "/rss.xml") {
     const pathname = new URL(path, origin).pathname;
-    const canonical = `${canonicalOrigin}${pathname === "/" ? "" : pathname}`;
+    const zhOnly=posts.includes(path)&&!allPosts.some(p=>!p.draft&&p.language==="en"&&path==="/blog/"+p.slug);
+    const canonical = `${canonicalOrigin}${zhOnly?"/zh":""}${pathname === "/" ? "" : pathname}`;
     const links = [...body.matchAll(/<link\s[^>]*rel="canonical"[^>]*>/g)].map(([tag]) => /href="([^"]*)"/.exec(tag)?.[1]);
     assert.deepEqual(links, [canonical], `${path}: one exact canonical`);
     assert.match(body, /<title>[^<]+<\/title>/, path);
@@ -65,8 +66,8 @@ for (const path of ["/", "/projects", "/blog", "/notes", "/lab", ...allProjects.
       const post = allPosts.find((post) => `/blog/${post.slug}` === path && !post.draft && post.language === "en")
         || allPosts.find((post) => `/blog/${post.slug}` === path && !post.draft);
       assert.deepEqual(meta(body, "description"), [escapeHtml(post.description)]);
-      assert.deepEqual(meta(body, "og:title"), [escapeHtml(post.title)]);
-      assert.deepEqual(meta(body, "twitter:title"), [escapeHtml(post.title)]);
+      assert.deepEqual(meta(body, "og:title"), [escapeHtml(post.seoTitle||post.title)]);
+      assert.deepEqual(meta(body, "twitter:title"), [escapeHtml(post.seoTitle||post.title)]);
       const article = /<article\b[^>]*>([\s\S]*?)<\/article>/.exec(html)?.[1];
       assert.ok(article?.replace(/<[^>]*>/g, "").trim(), `${path}: article body exists without client JS`);
       for (const heading of post.toc) assert.ok(article.includes(`id="${heading.id}"`), `${path}: SSR heading ${heading.id}`);

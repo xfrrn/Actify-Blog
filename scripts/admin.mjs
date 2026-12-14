@@ -33,7 +33,7 @@ export async function createBackup(destination) {
     const { rows: [snapshot] } = await client.query("SELECT pg_export_snapshot() AS id");
     rows = (await client.query("SELECT * FROM media ORDER BY id")).rows;
     await pgTool("pg_dump", ["--format=custom", "--no-owner", "--no-acl", `--snapshot=${snapshot.id}`,
-      "--exclude-table-data=public.sessions", "--exclude-table-data=public.rate_limits", "--file", join(output, "actify.dump")]);
+      "--exclude-table-data=public.reader_keys","--exclude-table-data=public.sessions", "--exclude-table-data=public.rate_limits", "--file", join(output, "actify.dump")]);
     await client.query("COMMIT");
   } catch (error) { await client.query("ROLLBACK"); throw error; }
   finally { client.release(); }

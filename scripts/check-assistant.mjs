@@ -1,0 +1,12 @@
+import {assistantInfo,suggest} from "../src/lib/studio-assistant.ts";
+import assert from "node:assert/strict";
+const env={STUDIO_AI_ENDPOINT:"https://model.example.test/v1/chat/completions",STUDIO_AI_MODEL:"test",STUDIO_AI_TOKEN:"example",STUDIO_AI_ENABLED:"1"};
+const payload={...assistantInfo(env),prompt:"测试",confirm:true};
+let calls=0;
+const mock=async(_url,init)=>{calls++;assert.equal(JSON.parse(init.body).messages[0].content,payload.prompt);return Response.json({choices:[{message:{content:"示例"}}]})};
+await assert.rejects(suggest(payload,{},mock));
+await assert.rejects(suggest({...payload,confirm:false},env,mock));
+await assert.rejects(suggest({...payload,host:"changed.example.test"},env,mock));
+assert.equal(calls,0);
+assert.equal((await suggest(payload,env,mock)).text,"示例");assert.equal(calls,1);
+console.log("AI opt-in and output checks passed with simulated transport.");

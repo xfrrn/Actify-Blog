@@ -31,9 +31,14 @@ export async function generateMetadata(): Promise<Metadata> {
 const BLUR_FADE_DELAY = 0.04;
 
 export default async function Page() {
-  const { data: DATA, t, locale } = await getLanguage();
+  const { data: DATA, t, locale, settings } = await getLanguage();
   const cn = locale === "zh";
-  const posts = await getPosts(locale);
+  const rank = (slug: string) =>
+    settings.pinned.indexOf(slug) < 0 ? 4 : settings.pinned.indexOf(slug);
+  const posts = (await getPosts(locale))
+    .filter((p) => !p.hideFromBlog)
+    .sort((a, b) => rank(a.slug) - rank(b.slug));
+  const nowVisible = settings.showNow && DATA.now.items.length > 0;
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -50,7 +55,10 @@ export default async function Page() {
         "@id": `${DATA.url}/#person`,
         url: `${DATA.url}/`,
         name: DATA.name,
-        sameAs: [DATA.contact.social.GitHub.url, DATA.contact.social.X.url],
+        sameAs: [
+          DATA.contact.social.GitHub.url,
+          DATA.contact.social.X.url,
+        ].filter(Boolean),
       },
     ],
   };
@@ -63,31 +71,41 @@ export default async function Page() {
         }}
       />
 
-      <LakeHero />
+      <LakeHero name={DATA.name} tagline={settings[locale].tagline} />
       <section className="wrap journal">
-        <div id={posts.length ? "writing" : "now"}>
-          <div className="lake-title">
-            <h2>
-              {posts.length
-                ? cn
-                  ? "湖畔来信"
-                  : "Letters from the lake"
-                : t.now}
-            </h2>
-            <Link className="lake-more" href="/blog">
-              {t.allPosts}
-              <ArrowRight className="ico" />
-            </Link>
+        {(posts.length > 0 || nowVisible) && (
+          <div id={posts.length ? "writing" : "now"}>
+            <div className="lake-title">
+              <h2>
+                {posts.length
+                  ? cn
+                    ? "湖畔来信"
+                    : "Letters from the lake"
+                  : t.now}
+              </h2>
+              <Link className="lake-more" href="/blog">
+                {t.allPosts}
+                <ArrowRight className="ico" />
+              </Link>
+            </div>
+            {posts.length ? (
+              <Stories posts={posts.slice(0, 3)} locale={locale} />
+            ) : (
+              <Now />
+            )}
           </div>
-          {posts.length ? (
-            <Stories posts={posts.slice(0, 3)} locale={locale} />
-          ) : (
-            <Now />
-          )}
-        </div>
+        )}
         <aside className="profile">
           <div className="cardhead">
-            <Pixel kind={4} />
+            {settings.avatar ? (
+              <img
+                src={settings.avatar}
+                className="size-14 object-cover rounded-full"
+                alt={DATA.name}
+              />
+            ) : (
+              <Pixel kind={4} />
+            )}
             <div>
               <h3>{DATA.name}</h3>
               <small>{cn ? "湖畔开发者" : "Lakeside developer"}</small>
@@ -101,23 +119,34 @@ export default async function Page() {
         </aside>
       </section>
       <div className="lake-lower">
-        <ProjectsSection />
-        {posts.length > 0 && (
-          <section id="now">
-            <div className="lake-title">
-              <h2>{t.now}</h2>
-            </div>
-            <Now />
-          </section>
-        )}
-        <section id="about">
-          <div className="lake-title">
-            <h2>{t.about}</h2>
+        {settings.order.map((key) => (
+          <div key={key} style={{ display: "contents" }}>
+            {key === "projects" && settings.showProjects && <ProjectsSection />}
+            {key === "now" && nowVisible && posts.length > 0 && (
+              <section id="now">
+                <div className="lake-title">
+                  <h2>{t.now}</h2>
+                </div>
+                <Now />
+              </section>
+            )}
+            {key === "about" && (
+              <section id="about">
+                <div className="lake-title">
+                  <h2>{t.about}</h2>
+                </div>
+                <div className="prose mt-5 max-w-none text-muted-foreground">
+                  <Markdown>{DATA.summary}</Markdown>
+                </div>
+              </section>
+            )}
+            {key === "contact" && settings.showContact && (
+              <section id="contact">
+                <ContactSection />
+              </section>
+            )}
           </div>
-          <div className="prose mt-5 max-w-none text-muted-foreground">
-            <Markdown>{DATA.summary}</Markdown>
-          </div>
-        </section>
+        ))}
         {DATA.work.length > 0 && (
           <section id="work">
             <div className="flex min-h-0 flex-col gap-y-6">
@@ -191,9 +220,6 @@ export default async function Page() {
           </div>
         )}
 
-        <section id="contact">
-          <ContactSection />
-        </section>
         <FeedbackSection />
       </div>
     </main>

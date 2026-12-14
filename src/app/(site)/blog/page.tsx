@@ -27,13 +27,14 @@ export async function generateMetadata({
     title: t.blog,
     description: DATA.blog.description,
     alternates: {
-      canonical: "/blog",
+      canonical: locale === "zh" ? "/zh/blog" : "/blog",
+      languages: { en: "/blog", "zh-CN": "/zh/blog" },
       types: { "application/rss+xml": `${DATA.url}/rss.xml` },
     },
     openGraph: {
       title: `${t.blog} | ${DATA.name}`,
       description: DATA.blog.description,
-      url: "/blog",
+      url: locale === "zh" ? "/zh/blog" : "/blog",
       locale: locale === "zh" ? "zh_CN" : "en_US",
       images: ["/blog/opengraph-image"],
     },
@@ -57,7 +58,7 @@ export default async function BlogPage({
   const { data: DATA, t, locale } = await getLanguage();
   const params = await searchParams;
   const category = first(params.category);
-  const posts = await getPosts(locale);
+  const posts = (await getPosts(locale)).filter((p) => !p.hideFromBlog);
   const filtered = filterArchivePosts(posts, category);
   // ponytail: render the whole archive; split by year if its size slows the initial load.
   const groups = groupArchivePosts(filtered, locale);
@@ -70,7 +71,7 @@ export default async function BlogPage({
           <div className="mb-3 flex items-baseline justify-between gap-3">
             <h1 className="text-3xl font-semibold tracking-tight">{t.blog}</h1>
             <a
-              href="/rss.xml"
+              href={"/rss.xml?lang=" + locale}
               className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
             >
               RSS

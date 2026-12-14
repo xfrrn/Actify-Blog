@@ -1013,3 +1013,34 @@
     aspect-ratio: 1.35;
   }
 }
+.lake #blog article img {
+  cursor: zoom-in;
+}
+.lake #blog article .katex-display {
+  overflow: auto hidden;
+}
+@media (min-width: 1300px) {
+  .lake #blog .article-toc {
+    position: fixed;
+    top: 140px;
+    left: calc(50% + 414px);
+    width: min(214px, calc(50vw - 434px));
+    max-height: 62vh;
+    overflow-y: auto;
+    z-index: 2;
+    background: var(--background);
+  }
+}
+.lake #blog .article-toc a:hover {
+  color: var(--peach);
+}
+.lake #blog p[id] {
+  scroll-margin-top: 95px;
+}
+.lake #blog p[id]:target {
+  background: color-mix(in srgb, var(--peach) 15%, transparent);
+}
+.lake .lake-footer {
+  flex-wrap: wrap;
+  gap: 12px;
+}

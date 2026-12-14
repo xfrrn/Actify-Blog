@@ -10,7 +10,11 @@ import { ArrowRight } from "lucide-react";
 
 export function Stories({ posts, locale }: { posts: Post[]; locale: Locale }) {
   return posts.map((post, i) => (
-    <Link className="story" key={post.slug} href={"/blog/" + post.slug}>
+    <Link
+      className="story"
+      key={post.slug}
+      href={(post.language === "zh" ? "/zh" : "") + "/blog/" + post.slug}
+    >
       {post.cover ? (
         <img
           src={post.cover}
@@ -55,8 +59,10 @@ export async function Collection({ notes }: { notes: boolean }) {
   const matches = notes
     ? /^(短记|随笔|notes?|moments)$/i
     : /^(seo|seo 实验|出海 seo|seo lab)$/i;
-  const posts = (await getPosts(locale)).filter((p) =>
-    [p.category, ...p.tags].some((k) => matches.test(k.trim())),
+  const posts = (await getPosts(locale)).filter(
+    (p) =>
+      (notes && p.note) ||
+      [p.category, ...p.tags].some((k) => matches.test(k.trim())),
   );
   return (
     <main>

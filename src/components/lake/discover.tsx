@@ -1,4 +1,5 @@
 "use client";
+import { account, readerAction } from "./reader-account";
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { Bookmark } from "lucide-react";
@@ -9,6 +10,10 @@ type Item = {
   slug: string;
   title: string;
   keywords: string;
+  language?: string;
+  snippet?: string;
+  category?: string;
+  date?: string;
 };
 const key = "actify:bookmarks:v1";
 function read() {
@@ -26,10 +31,19 @@ export function ReaderActions({ slug }: { slug: string }) {
     cn = locale === "zh";
   const [saved, setSaved] = useState(false),
     [error, setError] = useState(false);
+  const [busy, lock] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    let active = true;
     function sync() {
-      setSaved(read().has(slug));
+      void account()
+        .then(({ profile }) => {
+          if (active)
+            setSaved(profile ? profile.saved.includes(slug) : read().has(slug));
+        })
+        .catch(() => {
+          if (active) setSaved(read().has(slug));
+        });
     }
     function scroll() {
       if (ref.current)
@@ -48,22 +62,33 @@ export function ReaderActions({ slug }: { slug: string }) {
     addEventListener("resize", scroll);
     addEventListener("storage", sync);
     return () => {
+      active = false;
       cancelAnimationFrame(id);
       removeEventListener("scroll", scroll);
       removeEventListener("resize", scroll);
       removeEventListener("storage", sync);
     };
   }, [slug]);
-  function toggle() {
-    const list = read();
-    if (list.has(slug)) list.delete(slug);
-    else list.add(slug);
+  async function toggle() {
+    lock(true);
     try {
+      const { profile } = await account();
+      if (profile) {
+        await readerAction({ action: "bookmark", slug, enabled: !saved });
+        setSaved(!saved);
+        setError(false);
+        return;
+      }
+      const list = read();
+      if (list.has(slug)) list.delete(slug);
+      else list.add(slug);
       localStorage.setItem(key, JSON.stringify([...list]));
       setSaved(list.has(slug));
       setError(false);
     } catch {
       setError(true);
+    } finally {
+      lock(false);
     }
   }
   return (
@@ -72,6 +97,7 @@ export function ReaderActions({ slug }: { slug: string }) {
       <button
         className="lake-button ml-auto mb-6"
         aria-pressed={saved}
+        disabled={busy}
         onClick={toggle}
       >
         <Bookmark className="ico" fill={saved ? "currentColor" : "none"} />
@@ -99,6 +125,9 @@ export function Discover({
 }) {
   const { locale, t } = useLanguage(),
     cn = locale === "zh";
+  const [kind, filter] = useState(""),
+    [date, after] = useState(""),
+    [topic, tag] = useState("");
   const [q, setQ] = useState(""),
     [items, setItems] = useState<Item[] | null>(null),
     [failed, setFailed] = useState(false);
@@ -107,32 +136,62 @@ export function Discover({
   useEffect(() => {
     input.current?.focus();
     const controller = new AbortController();
-    fetch("/api/discover", { signal: controller.signal, cache: "no-store" })
-      .then(async (res) => {
-        if (!res.ok) throw new Error();
-        const all: Item[] = await res.json(),
-          bookmarks = read();
-        setItems(
-          saved
-            ? all.filter((i) => i.type === "blog" && bookmarks.has(i.slug))
-            : all,
-        );
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
-      });
-    return () => controller.abort();
-  }, [saved]);
+    const timer = setTimeout(
+      () =>
+        fetch("/api/discover?q=" + encodeURIComponent(q), {
+          signal: controller.signal,
+          cache: "no-store",
+        })
+          .then(async (res) => {
+            if (!res.ok) throw new Error();
+            const all: Item[] = await res.json(),
+              bookmarks = saved
+                ? await account()
+                    .then(({ profile }) =>
+                      profile ? new Set<string>(profile.saved) : read(),
+                    )
+                    .catch(() => read())
+                : read();
+            if (controller.signal.aborted) return;
+            setFailed(false);
+            setItems(
+              saved
+                ? all.filter((i) => i.type === "blog" && bookmarks.has(i.slug))
+                : all,
+            );
+          })
+          .catch(() => {
+            if (!controller.signal.aborted) setFailed(true);
+          }),
+      150,
+    );
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [saved, q]);
   const needle = q.trim().toLowerCase();
-  const matches = items?.filter((i) =>
-    (i.title + " " + i.keywords).toLowerCase().includes(needle),
+  const matches = items?.filter(
+    (i) =>
+      (!kind || i.type === kind) &&
+      (!date || (i.date || "") >= date) &&
+      (!topic || i.category === topic) &&
+      (i.title + " " + i.keywords + " " + (i.snippet || ""))
+        .toLowerCase()
+        .includes(needle),
   );
   return (
     <>
+      {saved && (
+        <Link href="/reader" className="lake-more" onClick={close}>
+          {cn ? "读者账户与订阅" : "Account and subscriptions"} ↗
+        </Link>
+      )}
       {!saved && (
         <input
           ref={input}
           type="search"
+          maxLength={100}
           aria-label={cn ? "搜索" : "Search"}
           placeholder={cn ? "搜索文章和作品…" : "Search posts and projects…"}
           value={q}
@@ -144,6 +203,37 @@ export function Discover({
             }
           }}
         />
+      )}
+      {!saved && (
+        <div className="flex flex-wrap gap-2 my-2">
+          <select
+            aria-label="Type"
+            value={kind}
+            onChange={(e) => filter(e.target.value)}
+          >
+            <option value="">{cn ? "全部" : "All"}</option>
+            <option value="blog">{t.blog}</option>
+            <option value="projects">{t.projects}</option>
+          </select>
+          <select
+            aria-label="Topic"
+            value={topic}
+            onChange={(e) => tag(e.target.value)}
+          >
+            <option value="">{cn ? "主题" : "Topic"}</option>
+            {Array.from(new Set(items?.map((v) => v.category)))
+              .filter(Boolean)
+              .map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+          </select>
+          <input
+            type="date"
+            aria-label="Since"
+            value={date}
+            onChange={(e) => after(e.target.value)}
+          />
+        </div>
       )}
       <div ref={list} className="max-h-[54dvh] overflow-auto">
         {failed ? (
@@ -158,12 +248,30 @@ export function Discover({
           matches.map((i) => (
             <Link
               key={i.type + i.slug}
-              href={`/${i.type}/${i.slug}`}
+              href={`${i.language === "zh" ? "/zh" : ""}/${i.type}/${i.slug}`}
               className="hit"
               onClick={close}
             >
               <small>{t[i.type]}</small>
-              {i.title}
+              <span>
+                {i.title}
+                {i.snippet && (
+                  <small className="block break-all">
+                    {i.snippet
+                      .split(
+                        new RegExp(
+                          "(" +
+                            needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") +
+                            ")",
+                          "ig",
+                        ),
+                      )
+                      .map((part, j) =>
+                        j % 2 ? <mark key={j}>{part}</mark> : part,
+                      )}
+                  </small>
+                )}
+              </span>
             </Link>
           ))
         ) : (

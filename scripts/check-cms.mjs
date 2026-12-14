@@ -1,3 +1,4 @@
+import {copyArchive} from "./offsite.mjs";import {randomBytes as backupRandomBytes} from "node:crypto";
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, writeFile, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -107,7 +108,11 @@ try {
   await assert.rejects(restoreBackup(backupPath, process.env.DATA_DIR), /empty DATA_DIR/);
   await assert.rejects(restoreBackup(backupPath, join(root, "existing-db")), /empty PostgreSQL/);
   await testDb.next();
-  await restoreBackup(backupPath, join(root, "restored"));
+  const secret=backupRandomBytes(32).toString("hex"),encrypted=join(root,"encrypted"),decrypted=join(root,"decrypted");
+  await copyArchive("seal",backupPath,encrypted,secret);
+  await assert.rejects(copyArchive("open",encrypted,decrypted,backupRandomBytes(32).toString("hex")));
+  await copyArchive("open",encrypted,decrypted,secret);
+  await restoreBackup(decrypted, join(root, "restored"));
   await closeDatabase(); process.env.DATA_DIR = join(root, "restored");
   assert.equal(JSON.stringify(await allContent("posts")), snapshot);
   assert.equal((await (await database()).query("SELECT count(*)::int AS n FROM media")).rows[0].n, 4);

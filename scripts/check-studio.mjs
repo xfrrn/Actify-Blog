@@ -1,0 +1,38 @@
+import {testDatabase} from "./postgres-test.mjs";
+import {importDraft,updateContent,getContent,publishDue} from "../src/lib/cms-store.ts";
+import {emptyTranslation} from "../src/lib/cms-types.ts";
+import {database} from "../src/lib/cms-db.ts";
+import assert from "node:assert/strict";
+const db=await testDatabase();
+try{
+const draft={...emptyTranslation(),title:"自动发布",description:"独立摘要",content:"正文"};
+const {id}=await importDraft("schedule-test","zh",draft);
+assert.ok(id);assert.equal((await importDraft("schedule-test","zh",draft)).created,false);
+const sql=await database();
+let post=await getContent("posts",id);
+const action=async(action,params={})=>post=await updateContent("posts",id,{locale:"zh",action,version:post.version,...params});
+const due=new Date(Date.now()+3600000).toISOString();
+const save=data=>action("save",{slug:post.slug,data});
+await action("schedule",{due});
+await save({...post.data,en:{...draft,title:"English"}});
+assert.equal(await publishDue(),0);assert.equal(post.published,null);
+await sql.query("UPDATE schedule SET due=now()");
+assert.equal((await Promise.all([publishDue(),publishDue()])).reduce((a,b)=>a+b),1);
+post=await getContent("posts",id);
+assert.equal(post.published.zh.title,draft.title);
+assert.equal(post.published.en,undefined);
+await action("publish",{locale:"en"});
+await action("checkpoint");
+const revision=(await sql.query("SELECT id FROM revisions WHERE reason='checkpoint'")).rows[0].id;
+await action("schedule",{due});
+await save({...post.data,zh:{...draft,title:"修改后"}});
+await sql.query("UPDATE schedule SET due=now()");
+assert.equal(await publishDue(),0);
+assert.ok((await sql.query("SELECT error FROM schedule")).rows[0].error);
+await action("cancel");await action("publish");
+await action("revert",{revision});
+assert.equal(post.data.zh.title,draft.title);assert.equal(post.published.zh.title,"修改后");assert.equal(post.published.en.title,"English");
+await action("schedule",{due});await action("trash");
+assert.equal((await sql.query("SELECT * FROM schedule")).rowCount,0);
+console.log("Studio checks passed: import idempotency, concurrent scheduler, cancellation, changed drafts, bilingual restore and trash.");
+}finally{await db.cleanup()}

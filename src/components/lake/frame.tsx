@@ -1,4 +1,5 @@
 "use client";
+import type { SiteSettings } from "@/lib/site-config";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -68,9 +69,10 @@ function useLabels() {
     },
   };
 }
-function readPrefs() {
+function readPrefs(scene: SiteSettings["scene"]) {
   const result = {
     ...initial,
+    ...scene,
     paused: matchMedia("(prefers-reduced-motion: reduce)").matches,
   };
   try {
@@ -197,9 +199,20 @@ function Controls({
     </>
   );
 }
-export function LakeFrame({ children }: { children: ReactNode }) {
+export function LakeFrame({
+  children,
+  name,
+  scene,
+  resources,
+}: { children: ReactNode } & Pick<
+  SiteSettings,
+  "name" | "scene" | "resources"
+>) {
   const path = usePathname(),
     { cn, t, titles } = useLabels();
+  useEffect(() => {
+    if (path.startsWith("/projects/")) award("builder");
+  }, [path]);
   const [prefs, setPrefs] = useState(initial),
     [now, setNow] = useState<Date | null>(null);
   const [panel, setPanel] = useState<Panel>("map"),
@@ -221,7 +234,7 @@ export function LakeFrame({ children }: { children: ReactNode }) {
     }
     document.addEventListener("keydown", shortcuts);
     const init = requestAnimationFrame(() => {
-      setPrefs(readPrefs());
+      setPrefs(readPrefs(scene));
       setNow(new Date());
     });
     const id = setInterval(() => setNow(new Date()), 30000);
@@ -232,8 +245,9 @@ export function LakeFrame({ children }: { children: ReactNode }) {
       void audio.current?.close();
       audio.current = null;
     };
-  }, [open]);
+  }, [open, scene]);
   function change(values: Partial<Settings>) {
+    if (values.season === 3) award("snow");
     const next = { ...prefs, ...values };
     setPrefs(next);
     try {
@@ -276,7 +290,7 @@ export function LakeFrame({ children }: { children: ReactNode }) {
   const clock = now?.toTimeString().slice(0, 5) || "";
   const links: [[string, string, number], ...[string, string, number][]] = [
     ["/", t.home, 0],
-    ["/blog", cn ? "文章" : t.blog, 7],
+    [cn ? "/zh/blog" : "/blog", cn ? "文章" : t.blog, 7],
     ["/projects", t.projects, 1],
     ["/notes", cn ? "短记" : "Notes", 2],
     ["/lab", cn ? "SEO 实验" : "SEO lab", 6],
@@ -313,7 +327,7 @@ export function LakeFrame({ children }: { children: ReactNode }) {
                 d="M1 16l16 3m-16 0 16-3"
               />
             </svg>
-            Actify
+            {name}
           </Link>
           <nav className="lake-nav" aria-label={t.navigation}>
             {links.slice(0, 4).map(([url, name]) => (
@@ -370,13 +384,16 @@ export function LakeFrame({ children }: { children: ReactNode }) {
             home
               ? ""
               : "lake-inner" +
-                (path === "/projects" || path === "/blog" ? " lake-wide" : "")
+                (path === "/projects" || path === "/blog" || path === "/zh/blog"
+                  ? " lake-wide"
+                  : "")
           }
         >
           {children}
         </div>
         <footer className="wrap lake-footer">
-          <Link href="/">✦　Actify</Link>
+          <Link href="/">✦　{name}</Link>
+          <Link href="/reader">{cn ? "订阅" : "Subscribe"}</Link>
           <a href="/rss.xml">RSS</a>
           <button onClick={() => open("map")}>{titles.map} ↑</button>
         </footer>
@@ -410,6 +427,7 @@ export function LakeFrame({ children }: { children: ReactNode }) {
               <X className="ico" />
             </button>
           </div>
+          {panel === "map" && <Passport cn={cn} />}
           {panel === "map" && (
             <div className="lake-map">
               {links.map(([url, name, kind]) =>
@@ -445,14 +463,7 @@ export function LakeFrame({ children }: { children: ReactNode }) {
             />
           )}
           {panel === "resources" &&
-            [
-              ["Obsidian", "https://obsidian.md/"],
-              ["GitHub", "https://github.com/"],
-              [
-                "Google Search Console",
-                "https://search.google.com/search-console/",
-              ],
-            ].map(([n, url]) => (
+            resources.map(({ name: n, url, tags, description }) => (
               <a
                 key={url}
                 className="hit"
@@ -460,7 +471,12 @@ export function LakeFrame({ children }: { children: ReactNode }) {
                 target="_blank"
                 rel="noreferrer"
               >
-                {n} ↗
+                <span>
+                  {n} ↗ <small>{tags}</small>
+                  {description && (
+                    <small className="block">{description}</small>
+                  )}
+                </span>
               </a>
             ))}
           {(panel === "search" || panel === "saved") && (
@@ -471,7 +487,7 @@ export function LakeFrame({ children }: { children: ReactNode }) {
     </LakeContext.Provider>
   );
 }
-export function LakeHero() {
+export function LakeHero({ name, tagline }: { name: string; tagline: string }) {
   const { settings, clock, open } = useContext(LakeContext),
     { time, season, weather, paused } = settings;
   const { cn, t, titles, times, weathers } = useLabels();
@@ -499,15 +515,15 @@ export function LakeHero() {
       <canvas id="lake" ref={canvas} aria-hidden="true" />
       <div className="hero-copy">
         <div className="lake-tag">✦　FIELD NOTES　✦</div>
-        <h1>Actify</h1>
-        <p>
-          {cn
-            ? "写代码，读论文，在互联网上造点小东西。"
-            : "Code, papers, and small tools for the web."}
-        </p>
+        <h1>{name}</h1>
+        <p>{tagline}</p>
       </div>
       {[
-        ["home", cn ? "图书馆 · 读文章" : "Library · Blog", "/blog"],
+        [
+          "home",
+          cn ? "图书馆 · 读文章" : "Library · Blog",
+          cn ? "/zh/blog" : "/blog",
+        ],
         ["work", cn ? "电脑 · 看作品" : "Studio · Projects", "/projects"],
         ["post", cn ? "邮箱 · 写留言" : "Mailbox · Feedback", "/#feedback"],
       ].map(([id, name, url]) => (
@@ -525,6 +541,7 @@ export function LakeHero() {
         id="spot-fish"
         className="spot"
         onClick={() => {
+          award("fish");
           scene.current?.catch();
           setCaught(true);
         }}
@@ -555,5 +572,43 @@ export function LakeHero() {
         </Link>
       </noscript>
     </section>
+  );
+}
+function award(key: string) {
+  try {
+    localStorage.setItem("lake-badge:" + key, "1");
+  } catch {}
+}
+function Passport({ cn }: { cn: boolean }) {
+  const [awards, set] = useState<string[]>([]);
+  const badges = [
+    ["fish", "湖畔渔夫", "Angler"],
+    ["snow", "冬日旅人", "Snowfall"],
+    ["reader", "图书馆常客", "Reader"],
+    ["builder", "工坊访客", "Maker"],
+  ];
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      try {
+        set(
+          ["fish", "snow", "reader", "builder"].filter((k) =>
+            localStorage.getItem("lake-badge:" + k),
+          ),
+        );
+      } catch {}
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
+  return (
+    <details className="my-3 text-sm">
+      <summary>
+        {cn ? "湖畔护照 · 本机" : "Local passport"} {awards.length}/4
+      </summary>
+      {badges.map(([k, zh, en]) => (
+        <p key={k} className="my-2">
+          {awards.includes(k) ? "✦" : "◇"} {cn ? zh : en}
+        </p>
+      ))}
+    </details>
   );
 }

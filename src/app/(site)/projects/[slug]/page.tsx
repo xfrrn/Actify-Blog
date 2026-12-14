@@ -1,3 +1,7 @@
+/* eslint-disable @next/next/no-img-element */
+import { MarkdownBody } from "@/components/blog/markdown-body";
+import { getPosts } from "@/lib/posts";
+import { Stories } from "@/components/lake/stories";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getProjects } from "@/lib/projects";
@@ -34,6 +38,7 @@ export async function generateMetadata({ params }: Props) {
   };
 }
 export default async function Page({ params }: Props) {
+  const { locale } = await getLanguage();
   const { project: p, t } = await load((await params).slug);
   return (
     <main>
@@ -52,9 +57,32 @@ export default async function Page({ params }: Props) {
         image={p.image}
         video={p.video}
         links={[
-          ...(p.demo ? [{ type: t.demo, href: p.demo, icon: "↗" }] : []),
+          ...(p.demo && p.status !== "Archived"
+            ? [{ type: t.demo, href: p.demo, icon: "↗" }]
+            : []),
           ...(p.github ? [{ type: "GitHub", href: p.github, icon: "↗" }] : []),
         ]}
+      />
+      {p.status === "Archived" && <p>{p.archivedReason}</p>}
+      <div className="grid sm:grid-cols-2 gap-3 my-6">
+        {p.gallery?.filter(Boolean).map((url, i) => (
+          <img
+            key={i}
+            src={url}
+            alt={p.name + " " + (i + 1)}
+            loading="lazy"
+            className="rounded-xl"
+          />
+        ))}
+      </div>
+      {p.log && (
+        <article className="prose dark:prose-invert">
+          <MarkdownBody content={p.log} />
+        </article>
+      )}
+      <Stories
+        posts={(await getPosts(locale)).filter((a) => a.project === p.slug)}
+        locale={locale}
       />
     </main>
   );
