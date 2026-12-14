@@ -758,6 +758,7 @@ export const World = (() => {
           "%";
       }
       draw();
+      if (prefs.paused) previewFrame(c);
     }
     function tick(t) {
       if (!c.isConnected || !visible || prefs.paused) return;
@@ -859,6 +860,16 @@ export const World = (() => {
       character(0, 0, 0, 1);
       g.restore();
     }
+    if (kind === 8) {
+      g.save();
+      g.translate(83, 68);
+      g.scale(2, 2);
+      character(0, 0, 0, 1);
+      g.restore();
+      box(45, 68, 54, 3, wood);
+      laptop(63, 56);
+      lamp(103, 58);
+    }
     if (kind === 6) {
       for (let i = 0; i < 3; i++) {
         let x = 52 + i * 21,
@@ -880,6 +891,12 @@ export const World = (() => {
       box(37, 69, 74, 2, "#dc7941");
       lamp(33, 60);
     }
+    previewFrame(c);
+  }
+  // The editor's script-free iframe displays canvas fallback content.
+  function previewFrame(c) {
+    if (c.ownerDocument !== document)
+      c.style.background = "url(" + c.toDataURL() + ") center/100% 100% no-repeat";
   }
   return { mount, cover };
 })();

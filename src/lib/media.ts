@@ -60,7 +60,7 @@ export async function uploadImage(bytes: Buffer, name: string, mime: string) {
     id,
     filename,
     storage,
-    name: name.slice(0, 255),
+    name: name.split(/[\\/]/).pop()?.slice(0, 255) || "image",
     mime: types[format],
     size: output.length,
     width,
@@ -91,15 +91,20 @@ export async function uploadImage(bytes: Buffer, name: string, mime: string) {
   }
   return media;
 }
-export async function listMedia(page = 1, q = "", unused = false) {
+export async function listMedia(page = 1, q = "", unused = false, folder = "") {
   const db = await database();
-  const query = `WITH usage AS (SELECT m.*,((SELECT count(*) FROM content c WHERE strpos(c.data::text,m.filename)>0 OR strpos(c.published::text,m.filename)>0)+(SELECT count(*) FROM site_config WHERE strpos(settings::text,m.filename)>0)+(SELECT count(*) FROM revisions WHERE strpos(snapshot::text,m.filename)>0))::int AS uses FROM media m WHERE strpos(lower(m.name||' '||m.alt),lower($1))>0)
+  const query = `WITH usage AS (SELECT m.*,((SELECT count(*) FROM content c WHERE strpos(c.data::text,m.filename)>0 OR strpos(c.published::text,m.filename)>0)+(SELECT count(*) FROM site_config WHERE strpos(settings::text,m.filename)>0)+(SELECT count(*) FROM revisions WHERE strpos(snapshot::text,m.filename)>0))::int AS uses FROM media m WHERE strpos(lower(m.name||' '||m.alt),lower($1))>0 AND ($3='' OR (strpos(m.name,'/')>0 AND split_part(m.name,'/',1)=$3)))
  SELECT * FROM usage WHERE NOT $2::boolean OR uses=0`;
   const { rows } = await db.query<Media>(
-    query + " ORDER BY created_at DESC,id DESC LIMIT 24 OFFSET $3",
-    [q, unused, (page - 1) * 24],
+    query + " ORDER BY created_at DESC,id DESC LIMIT 24 OFFSET $4",
+    [q, unused, folder, (page - 1) * 24],
   );
   return {
+    folders: (
+      await db.query(
+        "SELECT DISTINCT split_part(name,'/',1) folder FROM media WHERE strpos(name,'/')>1 ORDER BY folder",
+      )
+    ).rows.map((r) => r.folder),
     items: rows.map((row) => ({
       ...row,
       url: row.url || "/media/" + row.filename,
@@ -108,6 +113,7 @@ export async function listMedia(page = 1, q = "", unused = false) {
       await db.query("SELECT count(*)::int n FROM (" + query + ") matched", [
         q,
         unused,
+        folder,
       ])
     ).rows[0].n,
   };

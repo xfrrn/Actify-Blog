@@ -23,7 +23,7 @@ export function ProjectEditor({
   const update = (patch: Partial<ProjectData>) =>
     editor.change({ ...editor.draft, data: { ...project, ...patch } });
   return (
-    <div className="mx-auto max-w-[1280px] px-5 pb-16 sm:px-8">
+    <div className="editing-cabin project-cabin mx-auto max-w-[1280px] px-5 pb-16 sm:px-8">
       <div className="sticky top-0 z-20 -mx-5 flex flex-wrap items-center justify-between gap-3 border-b bg-background px-5 py-4 sm:-mx-8 sm:px-8">
         <Link
           href="/admin/projects"

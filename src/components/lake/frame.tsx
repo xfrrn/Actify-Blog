@@ -224,7 +224,9 @@ export function LakeFrame({
   scene,
   resources,
   navigation,
+  preview = false,
 }: {
+  preview?: boolean;
   children: ReactNode;
   navigation: Pick<HomeConfig, "menu" | "footer" | "logo"> & {
     hidden: HomeKey[];
@@ -232,7 +234,8 @@ export function LakeFrame({
     custom: boolean;
   };
 } & Pick<SiteSettings, "name" | "scene" | "resources">) {
-  const path = usePathname(),
+  const route = usePathname(),
+    path = preview ? "/" : route,
     { cn, t, titles } = useLabels();
   useEffect(() => {
     if (path.startsWith("/projects/")) award("builder");
@@ -256,9 +259,11 @@ export function LakeFrame({
         open("search");
       }
     }
-    document.addEventListener("keydown", shortcuts);
+    if (!preview) document.addEventListener("keydown", shortcuts);
     const init = requestAnimationFrame(() => {
-      setPrefs(readPrefs(scene));
+      setPrefs(
+        preview ? { ...initial, ...scene, paused: true } : readPrefs(scene),
+      );
       setNow(new Date());
     });
     const id = setInterval(() => setNow(new Date()), 30000);
@@ -269,7 +274,7 @@ export function LakeFrame({
       void audio.current?.close();
       audio.current = null;
     };
-  }, [open, scene]);
+  }, [open, scene, preview]);
   function change(values: Partial<Settings>) {
     if (values.season === 3) award("snow");
     const next = { ...prefs, ...values };
@@ -471,82 +476,84 @@ export function LakeFrame({
             {copy.footerNote && <p>{copy.footerNote}</p>}
           </footer>
         )}
-        <dialog
-          aria-labelledby="lake-panel-title"
-          ref={dlg}
-          onClick={(e) => {
-            if (e.target === dlg.current) {
-              const r = e.currentTarget.getBoundingClientRect();
-              if (
-                e.clientX < r.left ||
-                e.clientX > r.right ||
-                e.clientY < r.top ||
-                e.clientY > r.bottom
-              )
-                close();
-            }
-          }}
-          onClose={(event) => {
-            // A queued close event can arrive after Ctrl+K has reopened the dialog.
-            if (!event.currentTarget.open) setPanel("map");
-          }}
-        >
-          <div className="lake-row">
-            <p id="lake-panel-title">
-              {panel === "map" ? copy.map : titles[panel]}
-            </p>
-            <button
-              className="tool"
-              aria-label={cn ? "关闭" : "Close"}
-              onClick={close}
-            >
-              <X className="ico" />
-            </button>
-          </div>
-          {panel === "map" && !hidden.includes("passport") && (
-            <Passport cn={cn} />
-          )}
-          {panel === "map" && (
-            <div className="lake-map">
-              {links.map((item, i) => renderLink(item, i, "map"))}
-            </div>
-          )}
-          {panel === "settings" && (
-            <Controls
-              settings={prefs}
-              showSound={!hidden.includes("sound")}
-              interactive={!hidden.includes("hero") && !navigation.custom}
-              change={change}
-              sound={sound}
-              toggle={toggle}
-              volume={volume}
-              setVolume={(v) => {
-                setVolume(v);
-                audio.current?.set(v);
-              }}
-            />
-          )}
-          {panel === "resources" &&
-            resources.map(({ name: n, url, tags, description }) => (
-              <a
-                key={url}
-                className="hit"
-                href={url}
-                target="_blank"
-                rel="noreferrer"
+        {!preview && (
+          <dialog
+            aria-labelledby="lake-panel-title"
+            ref={dlg}
+            onClick={(e) => {
+              if (e.target === dlg.current) {
+                const r = e.currentTarget.getBoundingClientRect();
+                if (
+                  e.clientX < r.left ||
+                  e.clientX > r.right ||
+                  e.clientY < r.top ||
+                  e.clientY > r.bottom
+                )
+                  close();
+              }
+            }}
+            onClose={(event) => {
+              // A queued close event can arrive after Ctrl+K has reopened the dialog.
+              if (!event.currentTarget.open) setPanel("map");
+            }}
+          >
+            <div className="lake-row">
+              <p id="lake-panel-title">
+                {panel === "map" ? copy.map : titles[panel]}
+              </p>
+              <button
+                className="tool"
+                aria-label={cn ? "关闭" : "Close"}
+                onClick={close}
               >
-                <span>
-                  {n} ↗ <small>{tags}</small>
-                  {description && (
-                    <small className="block">{description}</small>
-                  )}
-                </span>
-              </a>
-            ))}
-          {(panel === "search" || panel === "saved") && (
-            <Discover key={panel} saved={panel === "saved"} close={close} />
-          )}
-        </dialog>
+                <X className="ico" />
+              </button>
+            </div>
+            {panel === "map" && !hidden.includes("passport") && (
+              <Passport cn={cn} />
+            )}
+            {panel === "map" && (
+              <div className="lake-map">
+                {links.map((item, i) => renderLink(item, i, "map"))}
+              </div>
+            )}
+            {panel === "settings" && (
+              <Controls
+                settings={prefs}
+                showSound={!hidden.includes("sound")}
+                interactive={!hidden.includes("hero") && !navigation.custom}
+                change={change}
+                sound={sound}
+                toggle={toggle}
+                volume={volume}
+                setVolume={(v) => {
+                  setVolume(v);
+                  audio.current?.set(v);
+                }}
+              />
+            )}
+            {panel === "resources" &&
+              resources.map(({ name: n, url, tags, description }) => (
+                <a
+                  key={url}
+                  className="hit"
+                  href={url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <span>
+                    {n} ↗ <small>{tags}</small>
+                    {description && (
+                      <small className="block">{description}</small>
+                    )}
+                  </span>
+                </a>
+              ))}
+            {(panel === "search" || panel === "saved") && (
+              <Discover key={panel} saved={panel === "saved"} close={close} />
+            )}
+          </dialog>
+        )}
       </div>
     </LakeContext.Provider>
   );

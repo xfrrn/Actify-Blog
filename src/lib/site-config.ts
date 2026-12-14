@@ -211,13 +211,6 @@ const schema = z.object({
     .max(80),
 });
 export type SiteSettings = z.infer<typeof schema>;
-export function hiddenSections(s: SiteSettings) {
-  const hidden = new Set<HomeKey>(s.home.hidden);
-  if (!s.showProjects) hidden.add("projects");
-  if (!s.showContact) hidden.add("contact");
-  if (!s.showNow) hidden.add("now");
-  return [...hidden];
-}
 export type Config = { version: number; settings: SiteSettings };
 // Only attach links to the original starter cards. An explicit empty choice stays empty.
 function withStarterLink(item: UpdateItem, locale: "zh" | "en"): UpdateItem {

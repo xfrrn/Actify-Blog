@@ -1,16 +1,15 @@
 /* eslint-disable @next/next/no-img-element */
-import { cache } from "react";
+
 import Link from "next/link";
 import { Pixel } from "@/components/lake/frame";
-import { getLanguage } from "@/lib/server-language";
+import type { HomeLanguage } from "@/lib/home-language";
 import type { ResolvedUpdate } from "@/lib/now-links";
-import type { Post } from "@/lib/posts";
+import type { Story } from "../lake/cards";
 import ContactSection from "./contact-section";
 
-// All server components within the request see the same day, even across midnight.
-const requestTime = cache(() => Date.now());
-
-export async function HomeRail({
+export function HomeRail({
+  language,
+  today,
   items,
   contactOrder,
   extrasOrder,
@@ -20,10 +19,12 @@ export async function HomeRail({
   items: ResolvedUpdate[];
   contactOrder: number;
   extrasOrder: number;
-  posts: Post[];
+  posts: Story[];
+  language: HomeLanguage;
+  today: number;
   projectCount: number;
 }) {
-  const { data, settings, locale, copy, hidden } = await getLanguage();
+  const { data, settings, locale, copy, hidden } = language;
   const home = settings.home;
   const cn = locale === "zh";
   const archive = cn ? "/zh/blog" : "/blog";
@@ -51,8 +52,7 @@ export async function HomeRail({
     0,
     1 +
       Math.floor(
-        (requestTime() - Date.parse(home.startDate + "T00:00:00+08:00")) /
-          86400000,
+        (today - Date.parse(home.startDate + "T00:00:00+08:00")) / 86400000,
       ),
   );
   const words = posts.reduce((n, p) => n + p.wordCount, 0);
@@ -173,7 +173,7 @@ export async function HomeRail({
         </div>
       </section>
     ),
-    contact: <ContactSection order={contactOrder} />,
+    contact: <ContactSection language={language} order={contactOrder} />,
   };
   const active = home.rail.filter((k) => !hidden.includes(k) && cards[k]);
   if (!active.length) return null;

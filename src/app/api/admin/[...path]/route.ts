@@ -234,6 +234,31 @@ async function handle(request: Request, context: Context) {
         ).rows[0].n,
       });
     if (section === "media" && id && method === "PATCH") {
+      // A logical folder is the first segment of the display name. Storage keys never change.
+      if (params.get("move") === "1") {
+        const { folder, previous } = z
+          .object({
+            folder: z
+              .string()
+              .trim()
+              .max(40)
+              .refine(
+                (v) => !/[\\/\p{Cc}]/u.test(v) && v !== "." && v !== "..",
+              ),
+            previous: z.string().max(296),
+          })
+          .parse(await readJson(request, 2048));
+        const name = (folder ? folder + "/" : "") + previous.split("/").at(-1);
+        const moved = await (
+          await database()
+        ).query(
+          "UPDATE media SET name=$1 WHERE id=$2 AND name=$3 RETURNING name",
+          [name, id, previous],
+        );
+        if (!moved.rowCount)
+          throw new CmsError(409, "素材已变更，请刷新页面。");
+        return json(moved.rows[0]);
+      }
       const { alt, previous } = z
         .object({
           alt: z
@@ -260,6 +285,7 @@ async function handle(request: Request, context: Context) {
             page,
             (params.get("q") || "").slice(0, 255),
             params.get("unused") === "true",
+            params.get("folder") || "",
           ),
         );
       if (method === "POST") {

@@ -1,8 +1,14 @@
 import { ChevronDown, Rss } from "lucide-react";
-import { getLanguage } from "@/lib/server-language";
+import type { HomeLanguage } from "@/lib/home-language";
 
-export default async function ContactSection({ order }: { order: number }) {
-  const { data, copy: t, locale } = await getLanguage();
+export default function ContactSection({
+  order,
+  language,
+}: {
+  order: number;
+  language: HomeLanguage;
+}) {
+  const { data, copy: t, locale } = language;
   return (
     <details id="contact" className="rail-panel cabin-mail" style={{ order }}>
       <summary>

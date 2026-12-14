@@ -82,7 +82,7 @@ export function Writer({
     /!\[(?:图片说明)?\]\(/.test(post.content) && "检查图片说明",
   ].filter(Boolean);
   return (
-    <div className="mb-3">
+    <div className="writing-tools mb-3">
       <div className="flex flex-wrap gap-2 items-center">
         <select
           className="admin-input max-w-40"

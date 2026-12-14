@@ -57,6 +57,7 @@ try {
   assert.deepEqual(tables.rows.map(({ tablename }) => tablename), ["article_stats","bookmarks","comments","content","digests","experiments","feedback","media","rate_limits","reader_keys","readers","revisions","schedule","sessions","site_config"], "Startup creates all tables before any request");
   assert.equal((await request("/api/admin/posts", "GET", undefined, false)).status, 401);
   assert.match((await request("/admin/posts", "GET", undefined, false)).headers.get("location"), /\/admin\/login/);
+  assert.match((await request("/admin/home","GET",undefined,false)).headers.get("location"),/\/admin\/login/);
   const loginPage = await (await request("/admin/login", "GET", undefined, false)).text();
   assert.match(loginPage, /name="username"/); assert.doesNotMatch(loginPage, new RegExp(`${username}|${password}`));
   assert.equal((await request("/api/admin/login", "POST", { username, password }, false, { Origin: "https://attacker.invalid" })).status, 403);
@@ -75,7 +76,7 @@ try {
   const setCookie = login.headers.get("set-cookie"); assert.match(setCookie, /HttpOnly/); assert.match(setCookie, /Secure/); assert.match(setCookie, /SameSite=Strict/);
   cookie = setCookie.split(";")[0];
   assert.equal((await request("/admin/posts")).status, 200);
-  for (const path of ["/admin","/admin/insights","/admin/settings","/admin/transfer","/admin/feedback"])assert.equal((await request(path)).status,200,path);
+  for (const path of ["/admin","/admin/home","/admin/insights","/admin/settings","/admin/transfer","/admin/feedback"])assert.equal((await request(path)).status,200,path);
   assert.equal((await request("/api/admin/export","GET",undefined,false)).status,401);
   const config=await json(await request("/api/admin/settings"));
   const starterRepo="https://github.com/xfrrn/obsidian-pdf-selection-translator";
@@ -211,6 +212,15 @@ try {
   assert.equal((await request(`/api/admin/posts/${entry.id}`, "PATCH", { version: entry.version, action: "trash" }, true, { Origin: "https://other.invalid" })).status, 403);
   const image = await sharp({ create: { width: 4, height: 3, channels: 3, background: "white" } }).png().toBuffer();
   const media = await json(await fetch(`${origin}/api/admin/media`, { method: "POST", headers: { Origin: origin, Cookie: cookie, "Content-Type": "image/png", "X-Filename": "test.png" }, body: image }), 201);
+  const movePath="/api/admin/media/"+media.id+"?move=1";
+  const move=(folder,previous=media.name)=>request(movePath,"PATCH",{folder,previous});
+  assert.equal((await move("../")).status,400);
+  assert.equal((await json(await move("封面"))).name,"封面/test.png");
+  assert.equal((await move("其他")).status,409);
+  const folder=await json(await request("/api/admin/media?folder="+encodeURIComponent("封面")));
+  assert.equal(folder.total,1);assert.equal(folder.items[0].url,media.url);
+  assert.equal((await json(await request("/api/admin/media?folder=other"))).total,0);
+  assert.equal((await json(await move("","封面/test.png"))).name,media.name);
   const imageResponse = await request(media.url); assert.equal(imageResponse.status, 200); assert.match(imageResponse.headers.get("cache-control"), /immutable/);
   assert.equal((await request("/api/admin/media", "POST", {}, false)).status, 401);
   await probe.query("UPDATE rate_limits SET count=20 WHERE key='admin:upload'");

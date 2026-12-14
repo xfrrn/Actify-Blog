@@ -1,12 +1,13 @@
 import FeedbackForm from "@/components/home/feedback-form";
-import { getLanguage } from "@/lib/server-language";
-import { getPublishedFeedback } from "@/lib/feedback";
-
-export default async function FeedbackSection() {
-  const { copy: t, locale, hidden } = await getLanguage();
-  const feedback = hidden.includes("publicLetters")
-    ? []
-    : await getPublishedFeedback();
+import type { HomeLanguage } from "@/lib/home-language";
+import type { getPublishedFeedback } from "@/lib/feedback";
+export default function FeedbackSection({
+  language: { copy: t, locale, hidden },
+  feedback,
+}: {
+  language: HomeLanguage;
+  feedback: Awaited<ReturnType<typeof getPublishedFeedback>>;
+}) {
   return (
     <section id="feedback" aria-labelledby="feedback-title">
       <div className="lake-title">

@@ -6,6 +6,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -18,11 +19,29 @@ import {
   Images,
   MessagesSquare,
   Settings2,
-  Waves,
+  PanelsTopLeft,
+  Sun,
+  Moon,
+  Clock,
+  Command,
   Archive,
   FlaskConical,
 } from "lucide-react";
-import { ModeToggle } from "@/components/layout/mode-toggle";
+import { Scenery, IconTile, Published } from "./scenery";
+import { Pixel } from "@/components/lake/frame";
+import { NewPost } from "./new-post";
+const pages = [
+  ["", "工作台", LayoutDashboard, 2],
+  ["posts", "文章", BookOpen, 1],
+  ["projects", "作品", Boxes, 4],
+  ["media", "素材库", Images, -1],
+  ["feedback", "反馈", MessagesSquare, 3],
+  ["home", "首页定制", PanelsTopLeft, -1],
+  ["settings", "网站设置", Settings2, -1],
+  ["transfer", "导入导出", Archive, -1],
+  ["insights", "实验室", FlaskConical, -1],
+] as const;
+const themes = ["夜间", "日间", "自动"] as const;
 import { Button } from "@/components/ui/button";
 import { adminApi, message } from "./api";
 
@@ -37,7 +56,36 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const [dirty, setDirty] = useState(false);
   const [pending, setPending] = useState(0);
   const [error, setError] = useState("");
+  const [theme, mode] = useState(0),
+    [day, sun] = useState(false),
+    [q, query] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
   const isLogin = pathname === "/admin/login";
+  useEffect(() => {
+    function sync() {
+      const h = new Date().getHours();
+      sun(h >= 7 && h < 18);
+      try {
+        const t = Number(localStorage.getItem("actify-studio-theme"));
+        if ([0, 1, 2].includes(t)) mode(t);
+      } catch {}
+    }
+    function palette(e: KeyboardEvent) {
+      if (!isLogin && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        query("");
+        dialog.current?.showModal();
+      }
+    }
+    const id = requestAnimationFrame(sync),
+      interval = setInterval(sync, 60000);
+    window.addEventListener("keydown", palette);
+    return () => {
+      cancelAnimationFrame(id);
+      clearInterval(interval);
+      window.removeEventListener("keydown", palette);
+    };
+  }, [isLogin]);
   useEffect(() => {
     if (isLogin) return;
     const refresh = () => {
@@ -46,8 +94,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
         .catch(() => {});
     };
     refresh();
+    const timer = window.setInterval(() => {
+      if (!document.hidden) refresh();
+    }, 60000);
     window.addEventListener("actify-feedback", refresh);
-    return () => window.removeEventListener("actify-feedback", refresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("actify-feedback", refresh);
+    };
   }, [pathname, isLogin]);
   useEffect(() => {
     if (!dirty) return;
@@ -89,51 +143,89 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }
   return (
     <DirtyContext.Provider value={{ dirty, setDirty }}>
-      <div className={isLogin ? "studio-login" : "studio-layout"}>
+      <div
+        data-theme={theme === 1 || (theme === 2 && day) ? "light" : "dark"}
+        className={
+          "cabin-studio " + (isLogin ? "studio-login" : "studio-layout")
+        }
+      >
+        {isLogin ? <Scenery /> : <Published />}
         <header className="studio-nav">
           <Link href="/admin" className="studio-brand">
-            <Waves size={30} />
+            <IconTile i={0} />
             Actify <em>Studio</em>
           </Link>
           {!isLogin && (
             <nav aria-label="后台导航">
-              {(
-                [
-                  ["", "工作台", LayoutDashboard],
-                  ["posts", "文章", BookOpen],
-                  ["projects", "作品", Boxes],
-                  ["media", "素材", Images],
-                  ["feedback", "反馈", MessagesSquare],
-                  ["transfer", "导入导出", Archive],
-                  ["insights", "实验室", FlaskConical],
-                  ["settings", "网站设置", Settings2],
-                ] as const
-              ).map(([k, n, Icon]) => (
-                <Link
-                  key={k}
-                  href={k ? "/admin/" + k : "/admin"}
-                  aria-current={
-                    (
-                      k
-                        ? pathname.startsWith("/admin/" + k)
-                        : pathname === "/admin"
-                    )
-                      ? "page"
-                      : undefined
-                  }
-                >
-                  <Icon size={17} />
-                  {n}
-                  {k === "feedback" && pending > 0 && <b>{pending}</b>}
-                </Link>
+              {pages.map(([k, n, Icon, i]) => (
+                <div key={k}>
+                  {(!k || k === "home") && (
+                    <small>{!k ? "工作空间" : "站点管理"}</small>
+                  )}
+                  <Link
+                    href={"/admin" + (k ? "/" + k : "")}
+                    aria-current={
+                      (
+                        k
+                          ? pathname.startsWith("/admin/" + k)
+                          : pathname === "/admin"
+                      )
+                        ? "page"
+                        : undefined
+                    }
+                  >
+                    {i >= 0 ? <IconTile i={i} /> : <Icon size={18} />} {n}
+                    {k === "feedback" && pending > 0 && <b>{pending}</b>}
+                  </Link>
+                </div>
               ))}
             </nav>
+          )}
+          {!isLogin && (
+            <div className="studio-person">
+              <button
+                className="studio-k"
+                onClick={() => {
+                  query("");
+                  dialog.current?.showModal();
+                }}
+              >
+                <Command size={15} />
+                快捷命令 <kbd>Ctrl K</kbd>
+              </button>
+              <div>
+                <Pixel kind={pathname.startsWith("/admin/posts/") ? 8 : 4} />
+                <span>
+                  Actify <small>湖畔工作室</small>
+                </span>
+              </div>
+            </div>
           )}
           <div className="studio-tools">
             <a href="/" target="_blank" rel="noreferrer">
               查看网站 <ArrowUpRight size={14} />
             </a>
-            <ModeToggle />
+            <button
+              className="theme-toggle"
+              title={"主题 · " + themes[theme]}
+              aria-label={"切换主题 · " + themes[theme]}
+              onClick={() => {
+                const value = (theme + 1) % 3;
+                mode(value);
+                try {
+                  localStorage.setItem("actify-studio-theme", String(value));
+                } catch {}
+              }}
+            >
+              {theme === 0 ? (
+                <Moon size={15} />
+              ) : theme === 1 ? (
+                <Sun size={15} />
+              ) : (
+                <Clock size={15} />
+              )}{" "}
+              {themes[theme]}
+            </button>
             {!isLogin && (
               <Button
                 variant="ghost"
@@ -146,6 +238,59 @@ export function AdminShell({ children }: { children: ReactNode }) {
             )}
           </div>
         </header>
+        {!isLogin && (
+          <dialog
+            ref={dialog}
+            aria-label="快捷命令"
+            className="studio-command"
+            onClick={(e) => {
+              if (e.target === dialog.current) dialog.current.close();
+            }}
+          >
+            <div>
+              <div className="flex gap-3">
+                <input
+                  aria-label="搜索命令"
+                  className="admin-input"
+                  placeholder="去哪里？"
+                  autoFocus
+                  value={q}
+                  onChange={(e) => query(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      dialog.current?.querySelector("a")?.click();
+                    }
+                  }}
+                />
+                <button onClick={() => dialog.current?.close()}>Esc</button>
+              </div>
+              {pages
+                .filter(([k, n]) =>
+                  (n + k).toLowerCase().includes(q.toLowerCase()),
+                )
+                .map(([k, n, Icon]) => (
+                  <Link
+                    key={k}
+                    href={"/admin" + (k ? "/" + k : "")}
+                    onClick={() => dialog.current?.close()}
+                  >
+                    <Icon size={16} />
+                    {n}
+                  </Link>
+                ))}
+              {!dirty && (
+                <div
+                  className="studio-actions"
+                  onClick={() => dialog.current?.close()}
+                >
+                  <NewPost />
+                  <NewPost note />
+                </div>
+              )}
+            </div>
+          </dialog>
+        )}
         <div className="min-w-0">
           {error && (
             <p

@@ -11,13 +11,39 @@ export default async function Page() {
   const results =
     await db.query(`WITH calendar AS (SELECT (now() AT TIME ZONE 'Asia/Shanghai')::date AS today)
  SELECT slug,event,sum(n) FILTER(WHERE day>today-28) recent,sum(n) FILTER(WHERE day<=today-28) previous FROM article_stats JOIN content ON content.id=content_id CROSS JOIN calendar WHERE day>today-56 GROUP BY slug,event ORDER BY slug,event`);
+  const { rows: trend } = await db.query(
+    `SELECT (today-i)::text AS date,sum(n)::int AS reads FROM (SELECT (now() AT TIME ZONE 'Asia/Shanghai')::date today) t CROSS JOIN generate_series(0,27) i LEFT JOIN article_stats ON day=today-i AND event='read' GROUP BY today,i ORDER BY i DESC`,
+  );
+  const max = Math.max(1, ...trend.map((r) => r.reads || 0));
   const posts = [
     ...(await getPosts("zh")).filter((p) => p.language === "zh"),
     ...(await getPosts("en")).filter((p) => p.language === "en"),
   ];
   return (
     <div className="desk space-y-5">
-      <h1 className="admin-title">实验室</h1>
+      <h1 className="admin-title">SEO 实验室</h1>
+      <section className="sheet">
+        <h2>阅读趋势 · 近 28 天</h2>
+        <div className="trend-chart">
+          {trend.map((r) => (
+            <div
+              key={r.date}
+              title={r.date + " · " + (r.reads ?? "无记录")}
+              style={{
+                height:
+                  (r.reads ? Math.max(3, (100 * r.reads) / max) : 1) + "%",
+              }}
+            />
+          ))}
+        </div>
+        <div className="studio-head">
+          <span>{trend[0]?.date}</span>
+          <span className="ml-auto">{trend[27]?.date}</span>
+        </div>
+        {!trend.some((r) => r.reads) && (
+          <p className="admin-muted">暂无阅读记录</p>
+        )}
+      </section>
       <section className="sheet">
         <h2>站内事件 · 最近 28 天 / 前 28 天</h2>
         <p>

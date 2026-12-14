@@ -172,7 +172,7 @@ export function PostEditor({ initial }: { initial: ContentRecord<"posts"> }) {
   return (
     <div
       className={
-        "mx-auto max-w-[1280px] px-5 pb-16 sm:px-8 " +
+        "editing-cabin mx-auto max-w-[1280px] px-5 pb-16 sm:px-8 " +
         (focus ? "fixed inset-0 z-40 overflow-y-auto bg-background" : "")
       }
     >
@@ -292,99 +292,101 @@ export function PostEditor({ initial }: { initial: ContentRecord<"posts"> }) {
                 className="mt-4 w-full resize-y rounded-md bg-transparent text-sm leading-relaxed text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
             </div>
-            <details className="mb-7 rounded-xl border p-4">
-              <summary className="cursor-pointer text-sm font-medium">
-                文章设置{" "}
-                <span className="ml-3 text-xs font-normal text-muted-foreground">
-                  地址、分类、标签、日期与封面
-                </span>
-              </summary>
-              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <label className="admin-field">
-                  文章地址
-                  <input
-                    className="admin-input mt-2 font-mono"
-                    value={editor.draft.slug}
-                    disabled={editor.server.locked}
-                    onChange={(e) =>
-                      editor.change({ ...editor.draft, slug: e.target.value })
-                    }
-                  />
-                  <span className="mt-1 block break-all text-xs font-normal text-muted-foreground">
-                    {locale === "zh" ? "/zh" : ""}/blog/{editor.draft.slug}
-                    {editor.server.locked && " · 发布后锁定"}
+            <div className="writer-settings">
+              <details className="mb-7 rounded-xl border p-4">
+                <summary className="cursor-pointer text-sm font-medium">
+                  文章设置{" "}
+                  <span className="ml-3 text-xs font-normal text-muted-foreground">
+                    地址、分类、标签、日期与封面
                   </span>
-                </label>
-                <label className="admin-field">
-                  分类
-                  <input
-                    className="admin-input mt-2"
-                    value={post.category}
-                    onChange={(e) => update({ category: e.target.value })}
-                  />
-                </label>
-                <label className="admin-field">
-                  标签（逗号分隔）
-                  <TagsInput
-                    key={locale}
-                    values={post.tags}
-                    onChange={(tags) => update({ tags })}
-                  />
-                </label>
-                <label className="admin-field">
-                  发布日期
-                  <input
-                    type="date"
-                    className="admin-input mt-2"
-                    value={post.date}
-                    onChange={(e) => update({ date: e.target.value })}
-                  />
-                </label>
-                <label className="admin-field">
-                  更新日期
-                  <input
-                    type="date"
-                    className="admin-input mt-2"
-                    value={post.updatedAt}
-                    onChange={(e) => update({ updatedAt: e.target.value })}
-                  />
-                </label>
-                <label className="admin-field">
-                  作者
-                  <input
-                    className="admin-input mt-2"
-                    value={post.author}
-                    placeholder="Actify"
-                    onChange={(e) => update({ author: e.target.value })}
-                  />
-                </label>
-                <label className="admin-field sm:col-span-2">
-                  封面地址
-                  <div className="mt-2 flex gap-2">
+                </summary>
+                <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <label className="admin-field">
+                    文章地址
                     <input
-                      className="admin-input"
-                      value={post.cover}
-                      onChange={(e) => update({ cover: e.target.value })}
+                      className="admin-input mt-2 font-mono"
+                      value={editor.draft.slug}
+                      disabled={editor.server.locked}
+                      onChange={(e) =>
+                        editor.change({ ...editor.draft, slug: e.target.value })
+                      }
                     />
-                    <Button
-                      variant="outline"
-                      onClick={() => setPicker("cover")}
-                    >
-                      选择图片
-                    </Button>
-                  </div>
-                </label>
-                <label className="admin-field">
-                  封面说明
-                  <input
-                    className="admin-input mt-2"
-                    value={post.coverAlt}
-                    onChange={(e) => update({ coverAlt: e.target.value })}
-                  />
-                </label>
-              </div>
-            </details>
-            <Revisions editor={editor} key={locale} locale={locale} />
+                    <span className="mt-1 block break-all text-xs font-normal text-muted-foreground">
+                      {locale === "zh" ? "/zh" : ""}/blog/{editor.draft.slug}
+                      {editor.server.locked && " · 发布后锁定"}
+                    </span>
+                  </label>
+                  <label className="admin-field">
+                    分类
+                    <input
+                      className="admin-input mt-2"
+                      value={post.category}
+                      onChange={(e) => update({ category: e.target.value })}
+                    />
+                  </label>
+                  <label className="admin-field">
+                    标签（逗号分隔）
+                    <TagsInput
+                      key={locale}
+                      values={post.tags}
+                      onChange={(tags) => update({ tags })}
+                    />
+                  </label>
+                  <label className="admin-field">
+                    发布日期
+                    <input
+                      type="date"
+                      className="admin-input mt-2"
+                      value={post.date}
+                      onChange={(e) => update({ date: e.target.value })}
+                    />
+                  </label>
+                  <label className="admin-field">
+                    更新日期
+                    <input
+                      type="date"
+                      className="admin-input mt-2"
+                      value={post.updatedAt}
+                      onChange={(e) => update({ updatedAt: e.target.value })}
+                    />
+                  </label>
+                  <label className="admin-field">
+                    作者
+                    <input
+                      className="admin-input mt-2"
+                      value={post.author}
+                      placeholder="Actify"
+                      onChange={(e) => update({ author: e.target.value })}
+                    />
+                  </label>
+                  <label className="admin-field sm:col-span-2">
+                    封面地址
+                    <div className="mt-2 flex gap-2">
+                      <input
+                        className="admin-input"
+                        value={post.cover}
+                        onChange={(e) => update({ cover: e.target.value })}
+                      />
+                      <Button
+                        variant="outline"
+                        onClick={() => setPicker("cover")}
+                      >
+                        选择图片
+                      </Button>
+                    </div>
+                  </label>
+                  <label className="admin-field">
+                    封面说明
+                    <input
+                      className="admin-input mt-2"
+                      value={post.coverAlt}
+                      onChange={(e) => update({ coverAlt: e.target.value })}
+                    />
+                  </label>
+                </div>
+              </details>
+              <Revisions editor={editor} key={locale} locale={locale} />
+            </div>
             <Writer
               key={"writer" + locale}
               post={post}
@@ -431,7 +433,7 @@ export function PostEditor({ initial }: { initial: ContentRecord<"posts"> }) {
                 预览
               </Button>
             </div>
-            <div className="grid min-w-0 overflow-hidden rounded-xl border lg:grid-cols-2">
+            <div className="writing-paper grid min-w-0 overflow-hidden rounded-xl border lg:grid-cols-2">
               <div
                 className={`${view === "preview" ? "hidden lg:block" : ""} min-w-0 lg:border-r`}
               >

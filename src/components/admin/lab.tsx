@@ -91,6 +91,7 @@ export function Moderate({ id }: { id: number }) {
           onClick={async () => {
             try {
               await adminApi("comments", jsonBody({ key: id, status }));
+              window.dispatchEvent(new Event("actify-feedback"));
               router.refresh();
             } catch (e) {
               say(message(e));

@@ -1,0 +1,108 @@
+/* eslint-disable @next/next/no-img-element */
+import Link from "next/link";
+import { Pixel } from "./frame";
+import { formatDate } from "@/lib/utils";
+import type { Locale } from "@/lib/i18n";
+import type { Post } from "@/lib/posts";
+import { type ResolvedUpdate } from "@/lib/now-links";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+
+export type Story = Pick<
+  Post,
+  | "language"
+  | "slug"
+  | "cover"
+  | "coverAlt"
+  | "category"
+  | "date"
+  | "title"
+  | "description"
+  | "tags"
+  | "wordCount"
+  | "hideFromBlog"
+>;
+export function Stories({ posts, locale }: { posts: Story[]; locale: Locale }) {
+  return posts.map((post, i) => (
+    <Link
+      className="story"
+      key={post.slug}
+      href={(post.language === "zh" ? "/zh" : "") + "/blog/" + post.slug}
+    >
+      {post.cover ? (
+        <img
+          src={post.cover}
+          loading="lazy"
+          alt={post.coverAlt || post.title}
+        />
+      ) : (
+        <Pixel kind={[0, 1, 2, 7][i % 4]} />
+      )}
+      <div lang={post.language}>
+        <div className="byline flex-wrap">
+          {post.category && <b>{post.category}</b>}
+          <time dateTime={post.date}>{formatDate(post.date, locale)}</time>
+        </div>
+        <h3>{post.title}</h3>
+        <p className="line-clamp-2">{post.description}</p>
+      </div>
+    </Link>
+  ));
+}
+export function Now({
+  items,
+  locale,
+  updatedAt,
+}: {
+  items: ResolvedUpdate[];
+  locale: Locale;
+  updatedAt: string;
+}) {
+  return items.map((item, i) => {
+    const date = item.date || updatedAt;
+    const content = (
+      <>
+        {item.cover ? (
+          <img src={item.cover} alt="" loading="lazy" />
+        ) : (
+          <Pixel kind={[1, 6, 0][i % 3]} />
+        )}
+        <div>
+          <div className="byline flex-wrap">
+            <b>{item.label}</b>
+            <time dateTime={date}>{formatDate(date, locale)}</time>
+            {item.href &&
+              (item.href.startsWith("https://") || item.newTab ? (
+                <ArrowUpRight className="update-arrow" aria-hidden />
+              ) : (
+                <ArrowRight className="update-arrow" aria-hidden />
+              ))}
+          </div>
+          <h3>{item.title}</h3>
+          <p>{item.description}</p>
+        </div>
+      </>
+    );
+    const id = "update-" + i;
+    return item.href ? (
+      <Link
+        key={id}
+        id={id}
+        className="story"
+        href={item.href}
+        target={item.newTab ? "_blank" : undefined}
+        rel={item.newTab ? "noopener noreferrer" : undefined}
+      >
+        {content}
+        {item.newTab && (
+          <span className="sr-only">
+            {locale === "zh" ? "在新标签页打开" : "Opens in a new tab"}
+          </span>
+        )}
+      </Link>
+    ) : (
+      <div key={id} id={id} className="story">
+        {content}
+      </div>
+    );
+  });
+}

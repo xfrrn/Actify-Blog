@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useState } from "react";
 import {
+  GripVertical,
   ArrowUp,
   ArrowDown,
   ChevronDown,
@@ -28,7 +29,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { MediaPicker } from "./media-library";
 
-const groups = [
+export const groups = [
   ["layout", "模块与排序", PanelsTopLeft],
   ["menu", "导航与地图", Map],
   ["visual", "场景与图片", ImageIcon],
@@ -255,18 +256,31 @@ function Links({
 }
 
 type ImageKey = "logo" | "heroImage" | "shoreImage";
+export type HomePanel = (typeof groups)[number][0] | "profile" | "site";
 export function HomeEditor({
+  panel,
+  choose,
+  visual,
+  highlight,
+  selected,
   s,
   change,
   lang,
   language,
 }: {
+  panel: HomePanel | null;
+  choose: (p: HomePanel) => void;
+  visual: boolean;
+  highlight: (k: string) => void;
+  selected: string;
   s: SiteSettings;
   change: (p: Partial<SiteSettings>) => void;
   lang: "zh" | "en";
   language: (v: "zh" | "en") => void;
 }) {
-  const [panel, setPanel] = useState<(typeof groups)[number][0] | null>(null);
+  const [drag, setDrag] = useState<{ area: string; index: number } | null>(
+    null,
+  );
   const [picker, pick] = useState<ImageKey | null>(null);
   const h = s.home,
     defaults = homeText(lang, s.name);
@@ -303,6 +317,23 @@ export function HomeEditor({
   }
   function orderList(area: "order" | "rail") {
     const list = area === "order" ? s.order : h.rail;
+    function touchTarget(el: HTMLElement, x: number, y: number) {
+      const rows = Array.from(
+        el
+          .closest(".order-item")!
+          .parentElement!.querySelectorAll(".order-item"),
+      );
+      const target = document.elementFromPoint(x, y)?.closest(".order-item");
+      const index = target ? rows.indexOf(target) : -1;
+      rows.forEach((r, j) => r.classList.toggle("drop-here", j === index));
+      return index;
+    }
+    function moveTo(from: number, to: number) {
+      if (from !== to) {
+        if (area === "order") change({ order: move(s.order, from, to - from) });
+        else patch({ rail: move(h.rail, from, to - from) });
+      }
+    }
     return (
       <div className="min-w-0">
         <h3 className="font-semibold mb-2">
@@ -311,9 +342,73 @@ export function HomeEditor({
         {list.map((key, i) => (
           <div
             key={key}
-            className="flex justify-between items-center border-b py-1"
+            className="order-item"
+            data-module={key}
+            data-selected={selected === key}
+            onDragOver={(e) => {
+              if (drag?.area === area) {
+                e.preventDefault();
+                e.currentTarget.classList.add("drop-here");
+              }
+            }}
+            onDragLeave={(e) => e.currentTarget.classList.remove("drop-here")}
+            onDrop={(e) => {
+              e.preventDefault();
+              if (drag?.area === area) moveTo(drag.index, i);
+              e.currentTarget.classList.remove("drop-here");
+              setDrag(null);
+            }}
+            onDragEnd={() => {
+              setDrag(null);
+              document
+                .querySelectorAll(".drop-here")
+                .forEach((el) => el.classList.remove("drop-here"));
+            }}
           >
+            <span
+              draggable
+              onPointerDown={(e) => {
+                if (e.pointerType === "touch")
+                  e.currentTarget.setPointerCapture(e.pointerId);
+              }}
+              onPointerMove={(e) => {
+                if (
+                  e.pointerType === "touch" &&
+                  e.currentTarget.hasPointerCapture(e.pointerId)
+                )
+                  touchTarget(e.currentTarget, e.clientX, e.clientY);
+              }}
+              onPointerUp={(e) => {
+                if (e.pointerType !== "touch") return;
+                const target = touchTarget(
+                  e.currentTarget,
+                  e.clientX,
+                  e.clientY,
+                );
+                touchTarget(e.currentTarget, -1, -1);
+                if (target >= 0) moveTo(i, target);
+              }}
+              onPointerCancel={(e) => touchTarget(e.currentTarget, -1, -1)}
+              title={"拖动" + homeKeys[key]}
+              onDragStart={(e) => {
+                e.dataTransfer.setData("text/plain", key);
+                e.dataTransfer.effectAllowed = "move";
+                setDrag({ area, index: i });
+              }}
+              className="grip"
+            >
+              <GripVertical size={16} />
+            </span>
             {toggle(key)}
+            {visual && (
+              <button
+                className="edit-module"
+                aria-label={"编辑" + homeKeys[key]}
+                onClick={() => highlight(key)}
+              >
+                编辑
+              </button>
+            )}
             {arrows(i, list.length, homeKeys[key], (d) =>
               area === "order"
                 ? change({ order: move(s.order, i, d) })
@@ -352,7 +447,7 @@ export function HomeEditor({
               ) => patch({ [lang]: { ...h[lang], [k]: e.target.value } }),
             };
             return (
-              <label key={k} className="admin-field">
+              <label key={k} data-copy={k} className="admin-field">
                 {homeLabels[k]}
                 {props.maxLength > 100 ? (
                   <textarea rows={3} {...props} />
@@ -397,7 +492,7 @@ export function HomeEditor({
   }
   return (
     <section className="sheet space-y-4 home-config">
-      <div className="flex items-center justify-between">
+      <div className="config-caption flex items-center justify-between">
         <h2 className="!mb-0">首页定制</h2>
         <a
           className="text-[var(--ink)] text-sm"
@@ -408,18 +503,36 @@ export function HomeEditor({
           查看已保存首页 ↗
         </a>
       </div>
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+      <div className="config-tabs">
         {groups.map(([id, label, Icon]) => (
           <button
             key={id}
             className="home-tab"
             aria-expanded={panel === id}
-            onClick={() => setPanel(panel === id ? null : id)}
+            onClick={() => choose(id)}
           >
             <Icon size={17} />
             {label}
           </button>
         ))}
+        {visual && (
+          <>
+            <button
+              className="home-tab"
+              aria-expanded={panel === "profile"}
+              onClick={() => choose("profile")}
+            >
+              资料与近况
+            </button>
+            <button
+              className="home-tab"
+              aria-expanded={panel === "site"}
+              onClick={() => choose("site")}
+            >
+              站点信息
+            </button>
+          </>
+        )}
       </div>
       <datalist id="home-targets">
         {[

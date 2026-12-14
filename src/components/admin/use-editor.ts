@@ -128,6 +128,8 @@ export function useEditor<K extends Kind>(initial: ContentRecord<K>) {
       }
       latest.current = result;
       setServer(result);
+      if (action === "publish")
+        window.dispatchEvent(new Event("studio-publish"));
       return true;
     } catch (error) {
       setError(message(error));

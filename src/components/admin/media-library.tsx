@@ -34,6 +34,8 @@ export function MediaLibrary({
 }: {
   onSelect?: (media: Media) => void;
 }) {
+  const [folder, selectFolder] = useState(""),
+    [folders, collect] = useState<string[]>([]);
   const [query, find] = useState(""),
     [unused, filter] = useState(false);
   const [items, setItems] = useState<Media[]>([]),
@@ -50,17 +52,22 @@ export function MediaLibrary({
   const load = useCallback(async () => {
     const sequence = ++request.current;
     try {
-      const result = await adminApi<{ items: Media[]; total: number }>(
-        `media?page=${page}&q=${encodeURIComponent(query)}&unused=${unused}`,
+      const result = await adminApi<{
+        items: Media[];
+        total: number;
+        folders: string[];
+      }>(
+        `media?page=${page}&q=${encodeURIComponent(query)}&unused=${unused}&folder=${encodeURIComponent(folder)}`,
       );
       if (sequence === request.current) {
         setItems(result.items);
+        collect(result.folders);
         setTotal(result.total);
       }
     } catch (error) {
       if (sequence === request.current) setError(message(error));
     }
-  }, [page, query, unused]);
+  }, [page, query, unused, folder]);
   useEffect(() => {
     void load();
     return cancelLoad;
@@ -70,7 +77,14 @@ export function MediaLibrary({
     setBusy(true);
     setError("");
     try {
-      for (const file of files) await uploadFile(file);
+      for (const file of files) {
+        const m = await uploadFile(file);
+        if (folder)
+          await adminApi(
+            "media/" + m.id + "?move=1",
+            jsonBody({ folder, previous: m.name }),
+          );
+      }
       if (page === 1) await load();
       else setPage(1);
     } catch (error) {
@@ -150,7 +164,21 @@ export function MediaLibrary({
           </a>
         </p>
       )}
-      <div className="my-3 flex items-center gap-4">
+      <div className="my-3 flex flex-wrap items-center gap-4">
+        <select
+          aria-label="素材文件夹"
+          className="admin-input max-w-48"
+          value={folder}
+          onChange={(e) => {
+            selectFolder(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option value="">全部文件夹</option>
+          {[...new Set([...folders, ...(folder ? [folder] : [])])].map((f) => (
+            <option key={f}>{f}</option>
+          ))}
+        </select>
         <input
           type="search"
           className="admin-input max-w-60"
@@ -173,7 +201,7 @@ export function MediaLibrary({
           未引用
         </label>
       </div>
-      <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="mt-6 media-masonry">
         {items.map((item) => (
           <div
             key={item.id}
@@ -184,13 +212,13 @@ export function MediaLibrary({
               target="_blank"
               rel="noreferrer"
               aria-label={`查看 ${item.name}`}
-              className="block aspect-[4/3] bg-muted/40"
+              className="block bg-muted/40"
             >
               <img
                 src={item.url}
                 alt={item.alt || item.name}
                 loading="lazy"
-                className="size-full object-contain"
+                className="w-full max-h-80 object-contain"
               />
             </a>
             <div className="space-y-2 p-3">
@@ -236,6 +264,29 @@ export function MediaLibrary({
                   }}
                 >
                   说明
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={async () => {
+                    const name = prompt(
+                      "移动到文件夹 · 输入新名称可创建，留空移回根目录",
+                      item.name.includes("/") ? item.name.split("/")[0] : "",
+                    );
+                    if (name === null) return;
+                    try {
+                      await adminApi(
+                        "media/" + item.id + "?move=1",
+                        jsonBody({ folder: name, previous: item.name }),
+                      );
+                      setError("");
+                      await load();
+                    } catch (e) {
+                      setError(message(e));
+                    }
+                  }}
+                >
+                  移动
                 </Button>
                 {onSelect && (
                   <Button

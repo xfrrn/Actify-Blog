@@ -31,14 +31,14 @@ export function LoginForm() {
     }
   }
   return (
-    <div className="mx-auto max-w-md px-6 py-20 sm:py-28">
+    <div className="cabin-login-card">
       <h1 className="text-[28px] font-semibold tracking-tight">
-        回到你的写作空间。
+        欢迎回到湖畔小屋
       </h1>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
         写下新的记录，整理作品，看看读者的反馈。
       </p>
-      <form onSubmit={submit} className="mt-10 space-y-5">
+      <form onSubmit={submit} className="mt-7 space-y-5">
         <label className="admin-field">
           管理账号
           <input
