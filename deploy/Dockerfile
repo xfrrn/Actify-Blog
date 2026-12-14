@@ -16,6 +16,10 @@ COPY --from=build /app/package.json /app/next.config.mjs ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/public ./public
 COPY --from=build --chown=node:node /app/.next ./.next
+# The deployment checkout has umask 077. Only make bundled public files
+# and the two runtime manifests readable, leaving host permissions intact.
+RUN chmod -R a+rX public package.json next.config.mjs
 USER node
+RUN node -e "require('pg');require('sharp');require('fs').accessSync('public/fonts/ClashDisplay-Semibold.ttf',4);import('./next.config.mjs')"
 EXPOSE 3000
 CMD ["node", "node_modules/next/dist/bin/next", "start", "--hostname", "0.0.0.0", "--port", "3000"]
