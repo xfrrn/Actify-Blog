@@ -1,41 +1,62 @@
-import Link from "next/link";
-import { FlickeringGrid } from "@/components/magicui/flickering-grid";
+import { ChevronDown, Rss } from "lucide-react";
 import { getLanguage } from "@/lib/server-language";
 
-export default async function ContactSection() {
-  const { data: DATA, t } = await getLanguage();
+export default async function ContactSection({ order }: { order: number }) {
+  const { data, t, locale } = await getLanguage();
   return (
-    <div className="border rounded-xl p-6 sm:p-10 relative">
-      <div className="absolute -top-4 border bg-primary z-10 rounded-xl px-4 py-1 left-1/2 -translate-x-1/2">
-        <span className="text-background text-sm font-medium">{t.contact}</span>
-      </div>
-      <div className="absolute inset-0 top-0 left-0 right-0 h-1/2 rounded-xl overflow-hidden">
-        <FlickeringGrid
-          className="h-full w-full"
-          squareSize={2}
-          gridGap={2}
-          style={{
-            maskImage: "linear-gradient(to bottom, black, transparent)",
-            WebkitMaskImage: "linear-gradient(to bottom, black, transparent)",
-          }}
-        />
-      </div>
-      <div className="relative flex flex-col items-center gap-4 text-center">
-        <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl">
-          {t.chat}
-        </h2>
-        <p className="mx-auto max-w-lg text-muted-foreground text-balance">
-          {DATA.contact.description}
-        </p>
-        <div className="flex flex-wrap justify-center gap-4 text-sm">
-          {Object.values(DATA.contact.social).filter((social) => social.url).map((social) => (
-            <Link key={social.name} href={social.url} target={social.url.startsWith("http") ? "_blank" : undefined} rel={social.url.startsWith("http") ? "noopener noreferrer" : undefined} className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground underline underline-offset-4">
-              <social.icon className="size-4" />{social.name}
-            </Link>
-          ))}
-          <Link href="/blog" className="text-muted-foreground hover:text-foreground underline underline-offset-4">{t.readNotes}</Link>
-        </div>
-      </div>
-    </div>
+    <details id="contact" className="rail-panel cabin-mail" style={{ order }}>
+      <summary>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 32 32"
+          shapeRendering="crispEdges"
+          width="52"
+          height="52"
+        >
+          <path fill="#855056" d="M14 18h5v12h-5zM9 29h15v2H9z" />
+          <path fill="#d3956b" d="M14 19h2v10h-2zM10 22h12v2H10z" />
+          <path fill="#54283e" d="M4 11h2V9h2V7h15v2h3v3h2v10H4z" />
+          <path fill="#e86c5d" d="M6 11h2V9h14v1h3v2h1v8H6z" />
+          <path fill="#ffb67a" d="M8 9h14v2H8zM14 12h11v2H14z" />
+          <path fill="#322038" d="M5 13h2v-2h4v2h2v7H5z" />
+          <g className="mail-letter">
+            <path fill="#ffebc1" d="M2 14h10v6H2z" />
+            <path
+              fill="#c57764"
+              d="M2 14h2v1h2v1h2v-1h2v-1h2v2h-2v1H8v1H6v-1H4v-1H2z"
+            />
+          </g>
+          <path fill="#783446" d="M4 18h10v3H4zM18 6h2v10h-2z" />
+          <path fill="#ffcc70" d="M18 4h8v5h-8zM18 14h2v2h-2z" />
+          <path
+            fill="#79b68b"
+            d="M4 30v-4h2v2h2v-4h2v6zM23 29v-3h2v2h2v-4h2v6h-6z"
+          />
+        </svg>
+        <span>
+          {t.contact}
+          <small>{locale === "zh" ? "湖畔信箱" : "Lakeside mailbox"}</small>
+        </span>
+        <ChevronDown aria-hidden className="size-4" />
+      </summary>
+      {data.contact.description && <p>{data.contact.description}</p>}
+      {Object.entries(data.contact.social)
+        .filter(([, s]) => s.url)
+        .map(([key, s]) => (
+          <a
+            key={key}
+            href={s.url}
+            target={s.url.startsWith("https:") ? "_blank" : undefined}
+            rel="noopener noreferrer"
+          >
+            <s.icon className="size-4 shrink-0" />
+            {s.name}
+          </a>
+        ))}
+      <a href={"/rss.xml?lang=" + locale}>
+        <Rss className="size-4" />
+        RSS
+      </a>
+    </details>
   );
 }

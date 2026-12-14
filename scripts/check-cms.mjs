@@ -50,6 +50,7 @@ try {
   const meta = markdownMetadata(zh.content);
   assert.deepEqual(meta.toc.map((item) => item.id), ["section-中文标题", "section-中文标题-2"]);
   assert.equal(markdownMetadata("中".repeat(601)).readingMinutes, 3);
+  assert.equal(markdownMetadata("## 湖畔\n\nHello **world**").wordCount, 4);
   await assert.rejects(async () => updateContent("posts", (await createContent("posts")).id, { version: 1, action: "publish", locale: "zh" }), /标题/);
   let project = await createContent("projects");
   project = await updateContent("projects", project.id, { version: project.version, action: "save", slug: "project-check", data: { ...project.data, name: "Test", description: { zh: "中文简介", en: "English" }, featured: true } });

@@ -303,6 +303,7 @@ export function LakeFrame({
   return (
     <LakeContext.Provider value={{ settings, clock, open }}>
       <div
+        data-paused={prefs.paused}
         className={`lake ${prefs.light ? "day" : "dark"} ${home ? "sky" : ""}`}
       >
         <header className="bar">

@@ -38,7 +38,7 @@ export function Stories({ posts, locale }: { posts: Post[]; locale: Locale }) {
 export async function Now() {
   const { locale, data } = await getLanguage();
   return data.now.items.map((item, i) => (
-    <div className="story" key={item.label}>
+    <div className="story" id={"update-" + i} key={i}>
       <Pixel kind={[1, 6, 0][i % 3]} />
       <div>
         <div className="byline">

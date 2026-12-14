@@ -1,6 +1,7 @@
 export type PostContentMetadata = {
   toc: { id: string; title: string; depth: number }[];
   readingMinutes: number;
+  wordCount: number;
 };
 
 type MarkdownNode = {
@@ -27,15 +28,22 @@ export function remarkCodeMeta(metadata?: PostContentMetadata) {
       }
       if (node.type === "heading" && node.depth && node.depth > 1) {
         const title = headingText(node);
-        const base = "section-" + (title.normalize("NFKC").toLowerCase()
-          .replace(/[^\p{L}\p{N}\s-]/gu, "").trim().replace(/\s+/g, "-") || "heading");
+        const base =
+          "section-" +
+          (title
+            .normalize("NFKC")
+            .toLowerCase()
+            .replace(/[^\p{L}\p{N}\s-]/gu, "")
+            .trim()
+            .replace(/\s+/g, "-") || "heading");
         let id = base;
         let suffix = 2;
         while (ids.has(id)) id = `${base}-${suffix++}`;
         ids.add(id);
         node.data ||= {};
         node.data.hProperties = { ...node.data.hProperties, id };
-        if (node.depth <= 3) metadata?.toc.push({ id, title, depth: node.depth });
+        if (node.depth <= 3)
+          metadata?.toc.push({ id, title, depth: node.depth });
       }
       if (node.type === "code" && node.meta) {
         node.data ||= {};
@@ -51,9 +59,15 @@ export function remarkCodeMeta(metadata?: PostContentMetadata) {
     if (metadata) {
       const text = words.join(" ");
       const han = text.match(/\p{Script=Han}/gu)?.length ?? 0;
-      const otherWords = text.replace(/\p{Script=Han}/gu, " ").match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
+      const otherWords =
+        text.replace(/\p{Script=Han}/gu, " ").match(/[\p{L}\p{N}]+/gu)
+          ?.length ?? 0;
       // ponytail: estimated at 300 Han characters / 200 words per minute; tune for your audience.
-      metadata.readingMinutes = Math.max(1, Math.ceil(han / 300 + otherWords / 200));
+      metadata.wordCount = han + otherWords;
+      metadata.readingMinutes = Math.max(
+        1,
+        Math.ceil(han / 300 + otherWords / 200),
+      );
     }
   };
 }

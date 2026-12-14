@@ -184,6 +184,9 @@ export function SettingsEditor({
             </label>
           ))}
           <div className="flex flex-wrap gap-3">
+            <p className="w-full text-sm">
+              点击向前移动。联系卡在桌面固定于右栏，在手机上按此顺序排列。
+            </p>
             {s.order.map((k, i) => (
               <Button
                 key={k}

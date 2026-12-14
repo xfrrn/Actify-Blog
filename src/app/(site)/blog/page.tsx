@@ -12,7 +12,10 @@ import { PostList } from "@/components/blog/post-list";
 import { getLanguage } from "@/lib/server-language";
 import { CategoryFilter } from "@/components/blog/category-filter";
 
-type BlogSearchParams = Promise<{ category?: string | string[] }>;
+type BlogSearchParams = Promise<{
+  category?: string | string[];
+  tag?: string | string[];
+}>;
 const first = (value: string | string[] | undefined) =>
   ((Array.isArray(value) ? value[0] : value) ?? "").trim();
 
@@ -44,7 +47,7 @@ export async function generateMetadata({
       description: DATA.blog.description,
       images: ["/blog/opengraph-image"],
     },
-    ...(first(params.category)
+    ...(first(params.category) || first(params.tag)
       ? { robots: { index: false, follow: true } }
       : {}),
   };
@@ -58,8 +61,11 @@ export default async function BlogPage({
   const { data: DATA, t, locale } = await getLanguage();
   const params = await searchParams;
   const category = first(params.category);
+  const tag = first(params.tag);
   const posts = (await getPosts(locale)).filter((p) => !p.hideFromBlog);
-  const filtered = filterArchivePosts(posts, category);
+  const filtered = filterArchivePosts(posts, category).filter(
+    (p) => !tag || p.tags.includes(tag),
+  );
   // ponytail: render the whole archive; split by year if its size slows the initial load.
   const groups = groupArchivePosts(filtered, locale);
   const categories = getArchiveCategories(posts);
@@ -84,7 +90,7 @@ export default async function BlogPage({
         <Pixel kind={7} />
       </header>
 
-      {posts.length === 0 && !category ? (
+      {posts.length === 0 && !category && !tag ? (
         <div className="border-t pt-6">
           <p className="mb-2 text-muted-foreground">{t.noPosts}</p>
           <Link className="underline underline-offset-4" href="/notes">
@@ -110,10 +116,11 @@ export default async function BlogPage({
               {filtered.length}{" "}
               {locale === "en" && filtered.length === 1 ? "post" : t.posts}
               {category && ` · ${category}`}
+              {tag && <span className="wrap-anywhere"> · #{tag}</span>}
             </p>
-            {category && (
+            {(category || tag) && (
               <Link
-                href="/blog"
+                href={locale === "zh" ? "/zh/blog" : "/blog"}
                 className="shrink-0 underline underline-offset-4 hover:text-foreground"
               >
                 {t.clear}
@@ -159,10 +166,16 @@ export default async function BlogPage({
             ) : (
               <div className="border-l py-8 pl-5 sm:pl-6">
                 <h2 className="mb-2 text-base font-medium">
-                  {category ? t.emptyCategory : t.firstPost}
+                  {tag
+                    ? locale === "zh"
+                      ? "没有匹配的文章"
+                      : "No matching posts"
+                    : category
+                      ? t.emptyCategory
+                      : t.firstPost}
                 </h2>
                 <p className="text-sm leading-relaxed text-muted-foreground">
-                  {category ? t.clearHint : t.emptyHint}
+                  {category || tag ? t.clearHint : t.emptyHint}
                 </p>
               </div>
             )}

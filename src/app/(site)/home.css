@@ -1,0 +1,551 @@
+.lake.sky {
+  --paper: #1a182e;
+  --haze: #c6bbd7;
+  --glint: #ffd297;
+}
+.lake.sky.day {
+  --paper: #fffcf5;
+  --haze: #514966;
+  --glint: #974322;
+}
+.lake.sky :is(.wrap.journal, .wrap.lake-footer, .bar) {
+  width: min(1200px, 91%);
+}
+.lake.sky .journal {
+  padding-top: 36px;
+  overflow-wrap: anywhere;
+}
+.journal-feed,
+.rail-bio,
+.rail-dock {
+  display: flex;
+  flex-direction: column;
+}
+.journal-feed {
+  gap: 48px;
+  min-width: 0;
+}
+.journal-feed > :is(#work, #education, .extras) {
+  order: 5;
+}
+.journal-feed #feedback {
+  order: 6;
+}
+.journal :is(.story, section, details, #writing, #now) {
+  scroll-margin-top: 26px;
+}
+.home-module:empty {
+  display: none;
+}
+.journal .lake-title a:hover {
+  color: var(--peach);
+}
+.journal .lake-title {
+  gap: 10px;
+}
+.journal .lake-title h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  line-height: 1.35;
+}
+.lake .journal .lake-title h2:before {
+  content: "";
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  flex: none;
+  background: url("/lake-symbols.svg") 0 0/120px 24px no-repeat;
+  image-rendering: pixelated;
+}
+.lake .journal #writing .lake-title h2:before {
+  background-position: -24px 0;
+}
+.lake .journal #about .lake-title h2:before {
+  background-position: -48px 0;
+}
+.lake .journal #feedback .lake-title h2:before {
+  background-position: -72px 0;
+}
+.lake .journal #projects .lake-title h2:before {
+  background-position: -96px 0;
+}
+.lake .journal .lake-more {
+  flex-shrink: 0;
+  color: var(--dim);
+}
+.lake .journal .story {
+  transition:
+    transform 0.2s,
+    color 0.2s;
+}
+.lake .journal a.story:hover h3,
+.home-rail a:hover {
+  color: var(--peach);
+}
+.lake .journal .byline {
+  flex-wrap: wrap;
+  row-gap: 1px;
+}
+.journal #about .prose {
+  font-size: 16px;
+  line-height: 1.95;
+  color: var(--haze);
+}
+.journal #about p + p {
+  margin-top: 14px;
+}
+.home-rail {
+  min-width: 0;
+}
+.rail-bio,
+.rail-dock {
+  gap: 18px;
+}
+.rail-dock {
+  margin-top: 18px;
+  position: sticky;
+  top: 24px;
+}
+.rail-panel,
+.letter-paper,
+.lake .journal .profile {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: linear-gradient(135deg, #cc91e70a, transparent 65%), var(--paper);
+  transition:
+    border-color 0.25s,
+    box-shadow 0.25s;
+}
+.lake .journal .profile {
+  width: 100%;
+  background: linear-gradient(130deg, #c685ff1c, transparent 75%), var(--paper);
+}
+.journal .profile .lake-more {
+  margin-top: 15px;
+}
+.journal .cardhead {
+  padding-right: 13px;
+}
+.journal .cardhead canvas {
+  flex: none;
+}
+.rail-panel:hover,
+.lake .journal .profile:hover,
+.letter-paper:focus-within {
+  border-color: color-mix(in srgb, var(--glint) 40%, transparent);
+  box-shadow: 0 4px 26px #fabb670b;
+}
+.rail-panel {
+  padding: 19px 21px;
+}
+.rail-panel h2,
+.cabin-mail summary {
+  font-size: 16px;
+  font-weight: 650;
+}
+.rail-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.rail-panel h2:before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  background: var(--glint);
+  clip-path: polygon(
+    40% 0,
+    60% 0,
+    60% 25%,
+    75% 25%,
+    75% 40%,
+    100% 40%,
+    100% 60%,
+    75% 60%,
+    75% 75%,
+    60% 75%,
+    60% 100%,
+    40% 100%,
+    40% 75%,
+    25% 75%,
+    25% 60%,
+    0 60%,
+    0 40%,
+    25% 40%,
+    25% 25%,
+    40% 25%
+  );
+}
+.cabin-stats dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 20px;
+}
+.cabin-stats dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.cabin-stats dd {
+  font: 600 22px/1.3 var(--mono);
+  color: var(--glint);
+  font-variant-numeric: tabular-nums;
+}
+.cabin-stats dt,
+.cabin-news small,
+.cabin-mail small {
+  color: var(--dim);
+  font-size: 12px;
+  font-weight: 400;
+}
+.cabin-news h2 {
+  margin-bottom: 4px;
+}
+.cabin-news a {
+  display: block;
+  line-height: 1.55;
+  font-size: 14px;
+  padding: 9px 0;
+}
+.cabin-news a + a {
+  border-top: 1px dashed var(--line);
+}
+.cabin-news a:last-child {
+  padding-bottom: 0;
+}
+.cabin-news span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.cabin-tags div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cabin-tags a {
+  font-size: 13px;
+  background: #b490db12;
+  border-radius: 7px;
+  padding: 3px 9px;
+  max-width: 100%;
+}
+.cabin-tags span {
+  color: var(--dim);
+  font: 12px var(--mono);
+}
+.cabin-mail summary {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  cursor: pointer;
+  list-style: none;
+}
+.cabin-mail summary::-webkit-details-marker {
+  display: none;
+}
+.cabin-mail summary svg {
+  flex: none;
+  overflow: visible;
+}
+.cabin-mail summary svg:last-child {
+  margin-left: auto;
+  transition: transform 0.2s;
+}
+.cabin-mail[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.cabin-mail small {
+  display: block;
+}
+.cabin-mail p {
+  color: var(--dim);
+  font-size: 13px;
+  margin: 14px 0;
+}
+.cabin-mail a {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 38px;
+  font-size: 14px;
+  border-top: 1px dashed var(--line);
+}
+.mail-letter {
+  transition: transform 0.25s steps(5);
+}
+.cabin-mail:is([open], :hover, :focus-within) .mail-letter {
+  transform: translate(-4px, -6px) rotate(-12deg);
+}
+.letter-paper {
+  position: relative;
+  margin-top: 22px;
+  padding: 24px 28px;
+  overflow: hidden;
+}
+.letter-paper:before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: repeating-linear-gradient(
+    -50deg,
+    #fda37c 0 11px,
+    transparent 11px 20px,
+    #9eb6ed 20px 31px,
+    transparent 31px 40px
+  );
+  opacity: 0.8;
+}
+.letter-paper #feedback-description {
+  color: var(--haze);
+  font-size: 15px;
+  margin: 0;
+}
+.letter-paper :is(textarea, input) {
+  background: var(--bg);
+  border-color: var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+  padding: 12px 15px;
+}
+.letter-paper :is(textarea, input)::placeholder,
+.letter-paper :is(#feedback-hint, #feedback-privacy) {
+  color: var(--dim);
+}
+.letter-paper :is(textarea, input):focus-visible {
+  outline: 1px solid var(--glint);
+}
+.letter-paper [role="status"]:empty {
+  display: none;
+}
+.letter-send {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  justify-content: space-between;
+}
+.letter-send button {
+  cursor: pointer;
+  color: var(--bg);
+  background: var(--glint);
+  border-radius: 10px;
+  font-weight: 650;
+  padding: 0 20px;
+}
+.letter-send button:hover {
+  filter: brightness(1.1);
+  box-shadow: 0 0 18px #ffc67a29;
+}
+.letter-trip {
+  position: relative;
+  color: var(--glint);
+  padding-top: 24px;
+  text-align: right;
+  font-size: 30px;
+  line-height: 1;
+}
+.letter-trip .flying-letter {
+  position: absolute;
+  left: calc(100% - 55px);
+  animation: lake-delivery 1.4s ease-in-out both;
+}
+@keyframes lake-delivery {
+  0% {
+    left: 0;
+    transform: rotate(-12deg);
+  }
+  50% {
+    transform: translateY(-22px) rotate(9deg);
+  }
+  100% {
+    left: calc(100% - 55px);
+  }
+}
+.shoreline {
+  height: 90px;
+  position: relative;
+  margin-top: 30px;
+  background: url("/lake-shore.svg") center bottom/512px 80px repeat-x;
+  image-rendering: pixelated;
+}
+.shoreline i {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: #ffe590;
+  box-shadow: 0 0 9px 2px #f6b84f91;
+  left: 12%;
+  bottom: 40px;
+  animation: firelight 4s ease-in-out infinite alternate;
+}
+.shoreline i:nth-child(2) {
+  left: 31%;
+  bottom: 28px;
+  animation-delay: -2s;
+}
+.shoreline i:nth-child(3) {
+  left: 60%;
+  bottom: 57px;
+  animation-delay: -3s;
+}
+.shoreline i:nth-child(4) {
+  left: 74%;
+  bottom: 36px;
+  animation-delay: -1s;
+}
+.shoreline i:nth-child(5) {
+  left: 91%;
+  animation-delay: -3.5s;
+}
+@keyframes firelight {
+  to {
+    transform: translate(8px, -16px);
+    opacity: 0.15;
+  }
+}
+.lake.sky .lake-footer {
+  margin-top: 0 !important;
+  border: 0;
+}
+.lake[data-paused="true"]
+  :is(.shoreline i, .letter-trip .flying-letter, .mail-letter) {
+  animation: none;
+  transition: none;
+}
+@media (max-height: 700px) {
+  .rail-dock {
+    position: static;
+  }
+}
+@media (max-width: 1020px) {
+  .rail-panel {
+    padding: 16px;
+  }
+  .journal #about .prose {
+    font-size: 15px;
+  }
+  .letter-send {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .lake .journal .story p {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+@media (max-width: 800px) {
+  .lake.sky .journal {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    padding-top: 22px;
+  }
+  .journal-feed,
+  .home-rail,
+  .rail-dock {
+    display: contents;
+  }
+  .rail-bio {
+    order: 5;
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    align-items: start;
+  }
+  .rail-bio .profile {
+    align-self: stretch;
+  }
+  .cabin-news {
+    display: none;
+  }
+  .cabin-tags {
+    order: 5;
+  }
+  .letter-paper {
+    padding: 21px 18px;
+  }
+  .lake .journal .story:hover {
+    transform: none;
+  }
+}
+@media (max-width: 560px) {
+  .rail-bio {
+    display: flex;
+    align-items: stretch;
+  }
+  .cabin-stats dl {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .cabin-stats dd {
+    font-size: 18px;
+  }
+  .lake .journal .story p {
+    font-size: 12px;
+  }
+  .lake .journal .lake-title h2 {
+    font-size: 17px;
+    gap: 7px;
+  }
+  .lake .journal .lake-title .lake-more {
+    font-size: 12px;
+  }
+  .lake .journal .story {
+    grid-template-columns: 28% minmax(0, 1fr);
+    gap: 12px;
+  }
+  .journal .byline {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  .journal .story h3 {
+    font-size: 16px;
+  }
+}
+.home-social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 18px;
+  color: var(--haze);
+  font-size: 13px;
+}
+.home-social a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 32px;
+}
+.letter-send button {
+  gap: 8px;
+}
+.journal #about p {
+  text-wrap: pretty;
+}
+@media (min-width: 1021px) {
+  .journal #about .prose {
+    font-size: 17px;
+    line-height: 1.9;
+  }
+}
+@media (min-width: 801px) and (max-width: 1020px) {
+  .lake .journal .cardhead {
+    gap: 10px;
+    padding-right: 0;
+  }
+  .journal .cardhead small {
+    font-size: 11px;
+  }
+  .home-social {
+    column-gap: 11px;
+  }
+}
+@media (max-width: 375px) {
+  .cabin-stats dl {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
