@@ -62,6 +62,7 @@ Markdown 支持目录、GFM 表格、任务列表、代码高亮和代码标题�
 - [后台、美国服务器部署、Cloudflare 缓存、备份恢复](docs/admin.md)
 - [反馈审核](docs/feedback.md)
 - [源码结构](docs/structure.md)
+- [异地加密备份、素材增量存储、离线密钥和新服务器恢复](docs/disaster-recovery.md)
 - [SEO 与域名验收](docs/seo-launch.md)
 - [全站交互性能审计、生产构建基准和复测方法](docs/performance-2026-12-14.md)
 

@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Actify backup with same-day retries
+
+[Timer]
+OnCalendar=*-*-* 01,02,03,07,12,18:15:00 UTC
+Persistent=true
+AccuracySec=1min
+Unit=actify-vault.service
+
+[Install]
+WantedBy=timers.target

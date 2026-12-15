@@ -248,6 +248,8 @@ R2 图片域名单独匹配 `http.host eq "img.actify.cc"`，允许缓存并尊�
 
 ```sh
 cd /opt/actify
+正式环境保留每天北京时间 04:20 的机内数据库备份，并于 09:15 单独执行异地备份。每天生成数据库与索引主档，素材按内容去重后增量上传。恢复工具会取齐指定日期引用的加密包。OVH 只签名上传，备份桶的管理与解密能力留在服务器外。遇到服务器故障或入侵，请先看[异地备份与灾难恢复](disaster-recovery.md)。下方为应用自带的手动导出与恢复命令。
+
 sudo -u actify /usr/bin/node --env-file=/etc/actify.env scripts/admin.mjs backup /var/backups/actify/manual-2026-09-21
 ```
 

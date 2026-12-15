@@ -1,0 +1,13 @@
+import { bindings, defineConfig } from "cf/config";
+import * as entrypoint from "./receiver.mjs" with { type: "cf-worker" };
+
+export default defineConfig({
+  worker: {
+    name: "__WORKER_NAME__",
+    entrypoint,
+    compatibilityDate: "2026-12-15",
+    workersDev: true,
+    previewUrls: false,
+    env: { VAULT: bindings.r2({ name: "actify-vault-cc" }) },
+  },
+});

@@ -1,0 +1,29 @@
+[Unit]
+Description=Encrypted Actify Blog snapshot to private Cloudflare R2
+Wants=network-online.target
+After=network-online.target docker.service
+ConditionPathExists=/etc/actify-vault/endpoint
+
+[Service]
+Type=oneshot
+UMask=0077
+StateDirectory=actify-vault
+StateDirectoryMode=0700
+WorkingDirectory=/usr/local/lib/actify-vault
+ExecStart=/usr/bin/python3 -I -B /usr/local/lib/actify-vault/backup.py
+TimeoutStartSec=20min
+Environment=AWS_EC2_METADATA_DISABLED=true
+Environment=GIT_TERMINAL_PROMPT=0
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+LimitCORE=0
+MemoryMax=512M
+Nice=10
