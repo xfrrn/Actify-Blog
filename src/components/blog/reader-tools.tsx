@@ -189,32 +189,49 @@ export function ReaderTools({ cn, slug, toc, preview = false }: Props) {
     if (!root || !article) return;
     if (!wide) return;
     const list = outline.current;
+    if (!list) return;
     let wasWide: boolean | undefined;
     const adapt = () => {
       // Opening the outline changes the container height. Do not undo that user choice.
       const next = root.clientWidth >= 890;
-      if (list && next !== wasWide) list.open = next;
+      if (next !== wasWide) list.open = next;
       wasWide = next;
     };
     const heads = Array.from(article.querySelectorAll<HTMLElement>("h2[id],h3[id]"));
     // Update the active heading on crossings only. No measuring on every scroll event.
     const mark = () => {
-      const current = heads.findLast(
-        (h) => h.getBoundingClientRect().top <= innerHeight * 0.24 + 1,
-      );
-      select((current || heads[0])?.id || "");
+      if (!list.open) return;
+      // Section headings follow document order. Only inspect log2(n) boundaries.
+      const line = innerHeight * 0.24 + 1;
+      let low = 0,
+        high = heads.length;
+      while (low < high) {
+        const mid = Math.floor((low + high) / 2);
+        if (heads[mid].getBoundingClientRect().top <= line) low = mid + 1;
+        else high = mid;
+      }
+      select(heads[Math.max(0, low - 1)]?.id || "");
     };
-    let observer: IntersectionObserver;
+    let observer: IntersectionObserver | undefined;
     let height = 0;
     const watch = () => {
+      // On small screens the table of contents stays collapsed while reading.
+      if (!list.open) {
+        observer?.disconnect();
+        observer = undefined;
+        return;
+      }
       if (height === innerHeight && observer) return;
       height = innerHeight;
       observer?.disconnect();
+      mark();
       observer = new IntersectionObserver(mark, {
         rootMargin: "0px 0px -" + Math.round(innerHeight * 0.76) + "px 0px",
       });
-      heads.forEach((h) => observer.observe(h));
+      for (const heading of heads) observer.observe(heading);
     };
+    list.addEventListener("toggle", watch);
+    adapt();
     watch();
     window.addEventListener("resize", watch);
     const resize = new ResizeObserver(adapt);
@@ -222,8 +239,9 @@ export function ReaderTools({ cn, slug, toc, preview = false }: Props) {
 
     return () => {
       resize.disconnect();
+      list.removeEventListener("toggle", watch);
       window.removeEventListener("resize", watch);
-      observer.disconnect();
+      observer?.disconnect();
     };
   }, [slug, wide]);
   useEffect(() => {

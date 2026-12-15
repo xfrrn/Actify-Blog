@@ -13,7 +13,8 @@ import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 
 const diagnostic = process.argv[2] === "diagnostic";
-const narrow = process.argv[2] === "narrow";
+const phone = process.argv[2] === "phone";
+const narrow = phone || process.argv[2] === "narrow";
 const rounds = diagnostic ? 1 : narrow ? 3 : Number(process.argv[2] || 4),
   output = process.argv[3];
 for (const file of [".env.local", ".env"]) {
@@ -171,7 +172,7 @@ try {
   result.browser = browser.version();
   for (let i = 0; i < rounds; i++) {
     const slow = narrow || i === 3,
-      run = { throttle: slow ? 4 : 1, http: await network(), errors: [] };
+      run = { throttle: slow && !phone ? 4 : 1, http: await network(), errors: [] };
     const ctx = await browser.newContext({
       viewport: { width: slow ? 390 : 1360, height: 880 },
       deviceScaleFactor: 1,
@@ -192,7 +193,7 @@ try {
     });
     const cdp = await ctx.newCDPSession(page);
     await cdp.send("Performance.enable");
-    if (slow) await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+    if (run.throttle > 1) await cdp.send("Emulation.setCPUThrottlingRate", { rate: run.throttle });
     const snap = async () => {
       const { metrics } = await cdp.send("Performance.getMetrics");
       return Object.fromEntries(metrics.map((m) => [m.name, m.value]));

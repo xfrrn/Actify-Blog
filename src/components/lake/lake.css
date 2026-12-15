@@ -929,6 +929,15 @@
 .lake dialog {
   margin: auto;
 }
+/* Keep the search field still as network results change the height of the list. */
+.lake dialog[data-lake-panel="search"] {
+  margin-block: 8dvh auto;
+  max-height: 84dvh;
+}
+.lake dialog[data-lake-panel="search"] select {
+  max-width: 53%;
+  text-overflow: ellipsis;
+}
 .lake .hit {
   text-align: left;
   width: 100%;

@@ -233,6 +233,22 @@ try {
     await p.goto("/zh/blog");
     await p.locator("#blog h3").first().waitFor();
     assert.equal(await p.locator("#blog h3").count(), 12);
+    await p.keyboard.press("Control+k");
+    const search = p.locator('dialog[open] input[type="search"]');
+    const results = p.locator("dialog[open] a.hit");
+    await results.nth(10).waitFor();
+    const searchTop = (await search.boundingBox()).y;
+    await search.fill("灯塔标记");
+    await p.waitForFunction(() => document.querySelectorAll("dialog[open] a.hit").length === 1);
+    await wait(300);
+    assert.ok(Math.abs((await search.boundingBox()).y - searchTop) < 2);
+    await search.fill("NoMatchingSearchResult");
+    await p.locator("dialog[open]").getByText("没有匹配的内容", { exact: true }).waitFor();
+    assert.ok(Math.abs((await search.boundingBox()).y - searchTop) < 2);
+    // Chromium consumes Escape to clear non-empty native search inputs first.
+    await search.fill("");
+    await p.keyboard.press("Escape");
+    await search.waitFor({ state: "hidden" });
     await p.locator("a[rel=next]").click();
     await p.waitForURL("**/zh/blog?page=2");
     await p.getByText("旅行日记 · 第 13 期", { exact: true }).first().waitFor();
