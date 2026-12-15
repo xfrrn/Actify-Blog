@@ -69,7 +69,10 @@ export async function verifyCode(ticket: string, email: string, code: string) {
     await db.query("DELETE FROM reader_challenges WHERE ticket=$1", [token]);
     const user = (
       await db.query(
-        "INSERT INTO readers(email,locale) VALUES($1,$2) ON CONFLICT(email) DO UPDATE SET email=excluded.email RETURNING id",
+        `INSERT INTO readers(email,locale,registered_at) VALUES($1,$2,now())
+         ON CONFLICT(email) DO UPDATE SET registration_pending=false,
+           registered_at=CASE WHEN readers.registration_pending THEN now() ELSE readers.registered_at END
+         RETURNING id`,
         [email, r.locale],
       )
     ).rows[0];
@@ -89,7 +92,7 @@ export async function issueLogin(email: string, locale: string, send = deliver) 
     token = key();
   const id = (
     await db.query(
-      "INSERT INTO readers(email,locale) VALUES($1,$2) ON CONFLICT(email) DO UPDATE SET email=excluded.email RETURNING id",
+      "INSERT INTO readers(email,locale,registration_pending) VALUES($1,$2,true) ON CONFLICT(email) DO UPDATE SET email=excluded.email RETURNING id",
       [email, locale],
     )
   ).rows[0].id;
@@ -120,6 +123,10 @@ export async function redeem(token: string) {
       )
     ).rows[0];
     if (!row) throw new CmsError(400, "Invalid or expired link");
+    await db.query(
+      "UPDATE readers SET registered_at=now(),registration_pending=false WHERE id=$1 AND registration_pending",
+      [row.reader_id],
+    );
     const session = key();
     await db.query("INSERT INTO reader_keys VALUES($1,$2,'session',now()+interval '30 days')", [
       hash(session),

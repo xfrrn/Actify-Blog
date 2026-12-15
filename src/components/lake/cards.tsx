@@ -26,7 +26,7 @@ export function Stories({
   locale,
   notes,
 }: {
-  posts: Story[];
+  posts: Omit<Story, "wordCount">[];
   locale: Locale;
   notes?: boolean;
 }) {
@@ -34,6 +34,7 @@ export function Stories({
     const card = (
       <Link
         key={post.slug}
+        prefetch={false}
         className="story"
         href={(post.language === "zh" ? "/zh" : "") + "/blog/" + post.slug}
       >
@@ -58,6 +59,7 @@ export function Stories({
         {card}
         <Link
           className="note-talk"
+          prefetch={false}
           href={(post.language === "zh" ? "/zh" : "") + "/blog/" + post.slug + "#comments"}
           aria-label={(locale === "zh" ? "评论 · " : "Discuss · ") + post.title}
         >

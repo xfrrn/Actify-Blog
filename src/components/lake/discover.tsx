@@ -3,14 +3,16 @@ import { readerAction, useReader } from "./reader-session";
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { Bookmark } from "lucide-react";
+import { clearPositions, recentPositions } from "@/components/blog/reading-history";
 import { useLanguage } from "@/components/layout/language-provider";
 
 type Item = {
   type: "blog" | "projects";
   slug: string;
   title: string;
-  keywords: string;
+  keywords?: string;
   language?: string;
+  titles?: Record<string, string | null>;
   snippet?: string;
   category?: string;
   date?: string;
@@ -19,9 +21,7 @@ const key = "actify:bookmarks:v1";
 function read() {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(key) || "[]");
-    return new Set<string>(
-      Array.isArray(value) ? value.filter((x) => typeof x === "string") : [],
-    );
+    return new Set<string>(Array.isArray(value) ? value.filter((x) => typeof x === "string") : []);
   } catch {
     return new Set<string>();
   }
@@ -36,8 +36,7 @@ export function ReaderActions({ slug }: { slug: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const profile = current?.profile;
-    const sync = () =>
-      setSaved(profile ? profile.saved.includes(slug) : read().has(slug));
+    const sync = () => setSaved(profile ? profile.saved.includes(slug) : read().has(slug));
     const id = requestAnimationFrame(sync);
     addEventListener("storage", sync);
     return () => {
@@ -55,8 +54,7 @@ export function ReaderActions({ slug }: { slug: string }) {
         frame = 0;
         const max = document.documentElement.scrollHeight - innerHeight;
         const progress = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
-        if (ref.current)
-          ref.current.style.transform = "scaleX(" + progress + ")";
+        if (ref.current) ref.current.style.transform = "scaleX(" + progress + ")";
       });
     }
     function configure() {
@@ -64,8 +62,7 @@ export function ReaderActions({ slug }: { slug: string }) {
       removeEventListener("resize", scroll);
       cancelAnimationFrame(frame);
       frame = 0;
-      if (native && !reduced.matches)
-        ref.current?.style.removeProperty("transform");
+      if (native && !reduced.matches) ref.current?.style.removeProperty("transform");
       else {
         addEventListener("scroll", scroll, { passive: true });
         addEventListener("resize", scroll);
@@ -131,13 +128,7 @@ export function ReaderActions({ slug }: { slug: string }) {
     </>
   );
 }
-export function Discover({
-  saved,
-  close,
-}: {
-  saved: boolean;
-  close: () => void;
-}) {
+export function Discover({ saved, close }: { saved: boolean; close: () => void }) {
   const { locale, t } = useLanguage(),
     cn = locale === "zh";
   const { current, pending, failed: accountFailed, sync } = useReader();
@@ -148,6 +139,9 @@ export function Discover({
   const [q, setQ] = useState(""),
     [items, setItems] = useState<Item[] | null>(null),
     [failed, setFailed] = useState(false);
+  const [recent, setRecent] = useState<Item[]>([]);
+  const [history, setHistory] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
   const input = useRef<HTMLInputElement>(null),
     list = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -158,21 +152,29 @@ export function Discover({
     const controller = new AbortController();
     const timer = setTimeout(
       () =>
-        fetch("/api/discover?q=" + encodeURIComponent(needle), {
+        fetch(saved ? "/api/discover?shelf=1" : "/api/discover?q=" + encodeURIComponent(needle), {
           signal: controller.signal,
           cache: "no-store",
         })
           .then(async (res) => {
             if (!res.ok) throw new Error();
             const all: Item[] = await res.json();
-            const bookmarks =
-              saved && (profile ? new Set(profile.saved) : read());
+            const bookmarks = saved && (profile ? new Set(profile.saved) : read());
             if (controller.signal.aborted) return;
+            if (saved) {
+              const posts = new Map(all.filter((i) => i.type === "blog").map((i) => [i.slug, i]));
+              setRecent(
+                recentPositions().flatMap((key) => {
+                  const [, slug, language] = key.split(":");
+                  const item = posts.get(slug);
+                  const title = item?.titles?.[language];
+                  return item && title ? [{ ...item, language, title }] : [];
+                }),
+              );
+            }
             setFailed(false);
             setItems(
-              bookmarks
-                ? all.filter((i) => i.type === "blog" && bookmarks.has(i.slug))
-                : all,
+              bookmarks ? all.filter((i) => i.type === "blog" && bookmarks.has(i.slug)) : all,
             );
           })
           .catch(() => {
@@ -191,27 +193,72 @@ export function Discover({
         {cn ? "书架暂不可用，点击重试" : "Bookmarks unavailable. Retry"}
       </button>
     );
-  if (saved && pending)
-    return <p role="status">{cn ? "正在读取书架…" : "Loading bookmarks…"}</p>;
-  const matches = items?.filter(
-    (i) =>
-      (!kind || i.type === kind) &&
-      (!date || (i.date || "") >= date) &&
-      (!topic || i.category === topic) &&
-      (i.title + " " + i.keywords + " " + (i.snippet || ""))
-        .toLowerCase()
-        .includes(needle),
-  );
+  if (saved && pending) return <p role="status">{cn ? "正在读取书架…" : "Loading bookmarks…"}</p>;
+  const viewingHistory = saved && history && recent.length > 0;
+  const matches = viewingHistory
+    ? recent
+    : items?.filter(
+        (i) =>
+          (!kind || i.type === kind) &&
+          (!date || (i.date || "") >= date) &&
+          (!topic || i.category === topic) &&
+          (!needle ||
+            (i.title + " " + (i.keywords || "") + " " + (i.snippet || ""))
+              .toLowerCase()
+              .includes(needle)),
+      );
   return (
     <>
       {saved && (
-        <Link
-          href={cn ? "/zh/reader" : "/reader"}
-          className="lake-more"
-          onClick={close}
-        >
+        <Link href={cn ? "/zh/reader" : "/reader"} className="lake-more" onClick={close}>
           {cn ? "读者账户与订阅" : "Account and subscriptions"} ↗
         </Link>
+      )}
+      {saved && recent.length > 0 && (
+        <div className="my-4 text-sm">
+          <div role="group" aria-label={cn ? "书架内容" : "Bookshelf"} className="flex gap-5">
+            {[false, true].map((view) => (
+              <button
+                key={String(view)}
+                type="button"
+                aria-pressed={view === history}
+                className="border-b-2 border-transparent py-2 aria-pressed:border-current aria-pressed:text-[var(--peach)]"
+                onClick={() => {
+                  setHistory(view);
+                  setConfirmClear(false);
+                }}
+              >
+                {view ? (cn ? "最近阅读" : "Recently read") : cn ? "我的收藏" : "Bookmarks"}
+              </button>
+            ))}
+          </div>
+          {viewingHistory && (
+            <div className="mt-3 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
+              <span>
+                {cn ? "继续上次阅读 · 进度仅存于本机" : "Resume reading · This browser only"}
+              </span>
+              <button
+                type="button"
+                className="underline underline-offset-4"
+                onClick={() => {
+                  if (!confirmClear) return setConfirmClear(true);
+                  clearPositions();
+                  setHistory(false);
+                  setRecent([]);
+                  setConfirmClear(false);
+                }}
+              >
+                {confirmClear
+                  ? cn
+                    ? "确认清空进度"
+                    : "Confirm clearing"
+                  : cn
+                    ? "清空记录"
+                    : "Clear history"}
+              </button>
+            </div>
+          )}
+        </div>
       )}
       {!saved && (
         <input
@@ -232,20 +279,12 @@ export function Discover({
       )}
       {!saved && (
         <div className="flex flex-wrap gap-2 my-2">
-          <select
-            aria-label="Type"
-            value={kind}
-            onChange={(e) => filter(e.target.value)}
-          >
+          <select aria-label="Type" value={kind} onChange={(e) => filter(e.target.value)}>
             <option value="">{cn ? "全部" : "All"}</option>
             <option value="blog">{t.blog}</option>
             <option value="projects">{t.projects}</option>
           </select>
-          <select
-            aria-label="Topic"
-            value={topic}
-            onChange={(e) => tag(e.target.value)}
-          >
+          <select aria-label="Topic" value={topic} onChange={(e) => tag(e.target.value)}>
             <option value="">{cn ? "主题" : "Topic"}</option>
             {Array.from(new Set(items?.map((v) => v.category)))
               .filter(Boolean)
@@ -273,28 +312,37 @@ export function Discover({
         ) : matches.length ? (
           matches.map((i) => (
             <Link
-              key={i.type + i.slug}
-              href={`${i.language === "zh" ? "/zh" : ""}/${i.type}/${i.slug}`}
+              key={i.type + i.slug + i.language}
+              prefetch={false}
+              href={`${i.language === "zh" ? "/zh" : ""}/${i.type}/${i.slug}${viewingHistory ? "#resume" : ""}`}
               className="hit"
-              onClick={close}
+              onClick={(event) => {
+                if (
+                  viewingHistory &&
+                  event.currentTarget.pathname === location.pathname &&
+                  !event.metaKey &&
+                  !event.ctrlKey &&
+                  !event.shiftKey
+                ) {
+                  event.preventDefault();
+                  try {
+                    const y = Number(localStorage.getItem("reading:" + i.slug + ":" + i.language));
+                    if (y > 150) requestAnimationFrame(() => scrollTo(0, y));
+                  } catch {}
+                }
+                close();
+              }}
             >
-              <small>{t[i.type]}</small>
+              <small>{viewingHistory ? i.language?.toUpperCase() : t[i.type]}</small>
               <span>
                 {i.title}
                 {i.snippet && (
                   <small className="block break-all">
                     {i.snippet
                       .split(
-                        new RegExp(
-                          "(" +
-                            needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") +
-                            ")",
-                          "ig",
-                        ),
+                        new RegExp("(" + needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "ig"),
                       )
-                      .map((part, j) =>
-                        j % 2 ? <mark key={j}>{part}</mark> : part,
-                      )}
+                      .map((part, j) => (j % 2 ? <mark key={j}>{part}</mark> : part))}
                   </small>
                 )}
               </span>

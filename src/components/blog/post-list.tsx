@@ -24,6 +24,7 @@ export function PostList({
       {posts.map((post, index) => (
         <Link
           key={post.slug}
+          prefetch={false}
           href={(post.language === "zh" ? "/zh" : "") + "/blog/" + post.slug}
           className="group flex items-start gap-x-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >

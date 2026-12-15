@@ -5,7 +5,6 @@ import { impact } from "@/lib/world/impact";
 import { moderate, reviewItem, reviewQueue } from "@/lib/drift/store";
 import { bottleDesk, saveRules, testNote } from "@/lib/drift/rules";
 import { editMail, mailSettings } from "@/lib/reader-mail";
-import { searchMetrics } from "@/lib/search-metrics";
 import { siteConfig, saveConfig } from "@/lib/site-config";
 import { z } from "zod";
 import {
@@ -27,14 +26,13 @@ import {
 } from "@/lib/admin-auth";
 import {
   importDraft,
-  lockMediaReferences,
   allContent,
   createContent,
   getContent,
   updateContent,
   CmsError,
 } from "@/lib/cms-store";
-import { database, transaction } from "@/lib/cms-db";
+import { database } from "@/lib/cms-db";
 import { deleteMedia, getMedia, listMedia, uploadImage } from "@/lib/media";
 import {
   summarizeContent,
@@ -139,41 +137,6 @@ async function handle(request: Request, context: Context) {
         return json(await saveConfig(await readJson(request, 256 * 1024)));
     }
     const params = new URL(request.url).searchParams;
-    if (section === "experiments" && method === "PATCH") {
-      const field = z.string().max(3000);
-      const { details, version, key } = z
-        .object({
-          details: z.object({
-            title: field.trim().min(1),
-            hypothesis: field,
-            target: field,
-            start: field,
-            end: field,
-            baseline: field,
-            change: field,
-            control: field,
-            result: field,
-            review: field,
-          }),
-          version: z.int(),
-          key: z.int(),
-        })
-        .parse(await readJson(request));
-      return await transaction(async (db) => {
-        await lockMediaReferences(db, details);
-        const query = key
-          ? await db.query(
-              "UPDATE experiments SET details=$1,version=version+1 WHERE id=$2 AND version=$3 RETURNING *",
-              [details, key, version],
-            )
-          : await db.query(
-              "INSERT INTO experiments(details) VALUES($1) RETURNING *",
-              [details],
-            );
-        if (!query.rowCount) throw new CmsError(409, "实验已更新，请刷新。");
-        return json(query.rows[0]);
-      });
-    }
     if (section === "comments" && !id && method === "POST") {
       const { parent, body } = z.object({
         parent: z.int().positive().max(2147483647),
@@ -193,16 +156,6 @@ async function handle(request: Request, context: Context) {
         await database()
       ).query("UPDATE comments SET status=$1 WHERE id=$2", [status, key]);
       return json({ ok: true });
-    }
-    if (section === "search-metrics" && method === "GET" && !id) {
-      try {
-        return json(await searchMetrics());
-      } catch {
-        throw new CmsError(
-          502,
-          "无法读取 SEO-Worker，请检查只读权限及项目范围。",
-        );
-      }
     }
     if (section === "import" && method === "GET" && !id)
       return json({

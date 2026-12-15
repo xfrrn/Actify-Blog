@@ -79,6 +79,8 @@ try {
   assert.equal((await request("/admin/posts")).status, 200);
   assert.equal((await request("/api/admin/assistant")).status, 404);
   assert.equal((await request("/api/admin/assistant", "POST", {})).status, 404);
+  assert.equal((await request("/api/admin/search-metrics")).status, 404);
+  assert.equal((await request("/api/admin/experiments", "PATCH", {})).status, 404);
   for (const path of ["/admin","/admin/home","/admin/categories","/admin/insights","/admin/settings","/admin/transfer","/admin/feedback"])assert.equal((await request(path)).status,200,path);
   assert.equal((await request("/api/admin/export","GET",undefined,false)).status,401);
   const config=await json(await request("/api/admin/settings"));
@@ -161,6 +163,8 @@ try {
   assert.match(await (await request(`/admin/posts/${entry.id}/preview`)).text(), /草稿正文一/);
   assert.doesNotMatch(await (await request(`/admin/posts/${entry.id}/preview`)).text(), trackerResource, "Private draft previews do not load or preload the tracker");
   assert.deepEqual(await discover(), [], "Draft must stay out of discovery");
+  const shelf = async () => json(await request("/api/discover?shelf=1", "GET", undefined, false));
+  assert.deepEqual(await shelf(), [], "Draft titles must stay off the bookshelf");
   const homepage = async () => (await (await request("/")).text()).split("<script>self.__next_f")[0];
   const before = await homepage();
   assert.match(before, /class="journal-feed"/);
@@ -193,6 +197,9 @@ try {
   assert.doesNotMatch(unrelated, /http-publish-check/);
   assert.match(unrelated, /noindex/);
   const [found] = await discover();
+  const [shelfCard] = await shelf();
+  assert.deepEqual(shelfCard.titles,{zh:draft.title,en:null});
+  assert.deepEqual(Object.keys(shelfCard).sort(),["language","slug","title","titles","type"]);
   assert.equal(found.title, draft.title);
   assert.deepEqual(Object.keys(found).sort(), ["category","date","keywords","language","slug","snippet","title","type"]);
   let body = await (await request("/blog/http-publish-check")).text();

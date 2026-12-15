@@ -44,7 +44,7 @@ Markdown 支持目录、GFM 表格、任务列表、代码高亮和代码标题�
 
 [素材库](docs/studio.md#清理未引用的图片) 可筛选未引用图片。管理员确认删除后，服务端复查引用，删除对应的 R2 对象或本地原图，再移除素材记录。
 
-从 `/admin` 开始写作、管理双语发布与排期。`/admin/settings` 配置网站，`/admin/transfer` 导入导出，`/admin/insights` 查看实验与统计。读者入口为 `/reader`。参阅 [Studio 使用、可选接入与本地验收](docs/studio.md)。
+从 `/admin` 开始写作、管理双语发布与排期。`/admin/settings` 配置网站，`/admin/transfer` 导入导出，`/admin/insights` 查看[站内数据分析](docs/insights.md)。搜索表现与 SEO 实验统一在 SEO-Worker 处理。读者入口为 `/reader`。参阅 [Studio 使用、可选接入与本地验收](docs/studio.md)。
 
 本地 Agent 通过 [后台 MCP](docs/studio.md#后台-mcp) 连接管理 API。正式站与本机预览使用独立工具，编辑器不需要配置 AI 模型。
 

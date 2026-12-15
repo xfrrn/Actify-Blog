@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readingStats } from "./markdown.ts";
 import { database, transaction } from "./cms-db.ts";
 import { reservePublished } from "./world/published.ts";
 import { syncStory } from "./lake-ai/source.ts";
@@ -273,8 +274,12 @@ export async function updateContent<K extends Kind>(
             [id, slug, JSON.stringify(data)],
           );
       }
+      const refreshStats = kind === "posts" && ["publish", "unpublish", "trash"].includes(input.action);
       const result = await db.query<Row>(
-        "UPDATE content SET slug=$1, data=$2, published=$3, deleted_at=$4, locked=$5, version=version+1, updated_at=$6 WHERE id=$7 RETURNING *",
+        `UPDATE content SET slug=$1, data=$2, published=$3, deleted_at=$4, locked=$5,
+          version=version+1, updated_at=$6,
+          reading_stats=CASE WHEN $8 THEN $9::jsonb ELSE reading_stats END
+          WHERE id=$7 RETURNING *`,
         [
           slug,
           JSON.stringify(data),
@@ -283,6 +288,8 @@ export async function updateContent<K extends Kind>(
           locked,
           new Date().toISOString(),
           id,
+          refreshStats,
+          refreshStats && published ? readingStats(published as PostData) : null,
         ],
       );
       if (published && ["publish", "unpublish"].includes(input.action))
@@ -326,7 +333,7 @@ export async function publishDue() {
       for (const { locale } of jobs.rows) {
         const result = await db.query(
           `UPDATE content c SET published=coalesce(c.published,'{}'::jsonb)||jsonb_build_object(s.locale,s.snapshot),locked=true,version=version+1,updated_at=$3
-        FROM schedule s WHERE c.id=s.content_id AND c.id=$1 AND s.locale=$2 AND c.slug=s.slug AND c.data->s.locale=s.snapshot AND c.deleted_at IS NULL AND c.kind='posts' RETURNING c.version`,
+        FROM schedule s WHERE c.id=s.content_id AND c.id=$1 AND s.locale=$2 AND c.slug=s.slug AND c.data->s.locale=s.snapshot AND c.deleted_at IS NULL AND c.kind='posts' RETURNING c.version,c.published`,
           [id, locale, new Date().toISOString()],
         );
         if (!result.rowCount) {
@@ -336,6 +343,10 @@ export async function publishDue() {
           );
           continue;
         }
+        await db.query("UPDATE content SET reading_stats=$1 WHERE id=$2", [
+          readingStats(result.rows[0].published),
+          id,
+        ]);
         await db.query(
           "INSERT INTO revisions(content_id,locale,version,reason,snapshot) SELECT content_id,locale,$3,'publish',snapshot FROM schedule WHERE content_id=$1 AND locale=$2",
           [id, locale, result.rows[0].version - 1],

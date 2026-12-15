@@ -1,6 +1,6 @@
 import { ProjectReading } from "@/components/blog/reading";
 import { discussion } from "@/lib/discussion";
-import { getPosts } from "@/lib/posts";
+import { getPostCards } from "@/lib/posts";
 import { Stories } from "@/components/lake/stories";
 import { notFound } from "next/navigation";
 import { getProjects } from "@/lib/projects";
@@ -40,7 +40,7 @@ export default async function Page({ params }: Props) {
   const { project, t } = await load((await params).slug);
   const [page, posts] = await Promise.all([
     discussion({ kind: "projects", slug: project.slug, locale }),
-    getPosts(locale),
+    getPostCards(locale),
   ]);
   const related = posts.filter((a) => a.project === project.slug);
   return (

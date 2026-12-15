@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import type { PostContentMetadata } from "@/lib/remark-code-meta";
+import { savePosition } from "./reading-history";
 
 export function CopyPage({ zh }: { zh: boolean }) {
   const [copied, set] = useState(false),
@@ -79,24 +80,29 @@ export function ReaderTools({ cn, slug, toc, preview = false }: Props) {
     const article = root?.querySelector<HTMLElement>("[data-prose]");
     if (!root || !article) return;
     const key = "reading:" + slug + ":" + article.lang;
+    let restore = 0;
     const frame = requestAnimationFrame(() => {
       if (!preview)
         try {
           if (!root.hasAttribute("data-project")) localStorage.setItem("lake-badge:reader", "1");
-          if (!location.hash) resume(Number(localStorage.getItem(key)) || 0);
+          const last = Number(localStorage.getItem(key)) || 0;
+          const jump = location.hash === "#resume" && last > 150;
+          resume(location.hash ? 0 : last);
           const font = Number(localStorage.getItem("lake-font")) || 17;
           set(Math.min(25, Math.max(14, font)));
+          if (jump) restore = requestAnimationFrame(() => scrollTo(0, last));
         } catch {}
     });
     let position = scrollY;
+    let moved = false;
     const track = () => {
       position = scrollY;
+      moved = true;
     };
     const save = () => {
-      if (!preview)
-        try {
-          localStorage.setItem(key, String(Math.round(position)));
-        } catch {}
+      if (preview || !moved) return;
+      moved = false;
+      savePosition(key, Math.round(position));
     };
     const pics = Array.from(
       root.querySelectorAll<HTMLImageElement>("img[data-zoom], [data-prose] img:not(a img)"),
@@ -155,6 +161,7 @@ export function ReaderTools({ cn, slug, toc, preview = false }: Props) {
     root.addEventListener("keydown", keydown);
     return () => {
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(restore);
       removeEventListener("scroll", track);
       removeEventListener("pagehide", save);
       save();

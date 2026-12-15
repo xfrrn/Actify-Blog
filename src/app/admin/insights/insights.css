@@ -1,0 +1,557 @@
+.insight {
+  --gold: #ffcd90;
+  --lilac: #bba5ff;
+  --mint: #80dfc3;
+  --rose: #ffa5b2;
+  --blue: #88c7ff;
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-theme="light"] .insight {
+  --gold: #af511d;
+  --lilac: #734eb2;
+  --mint: #14735e;
+  --rose: #b43656;
+  --blue: #28599e;
+}
+.insight [data-color="gold"] {
+  --tone: var(--gold);
+}
+.insight [data-color="lilac"] {
+  --tone: var(--lilac);
+}
+.insight [data-color="mint"] {
+  --tone: var(--mint);
+}
+.insight [data-color="blue"] {
+  --tone: var(--blue);
+}
+.insight [data-color="rose"] {
+  --tone: var(--rose);
+}
+.insight-head,
+.insight header,
+.insight-controls,
+.insight-filter,
+.insight-metric span,
+.insight-summary,
+.insight-key,
+.insight-key span,
+.insight-people dl div,
+.insight-people a,
+.insight-ranks a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.insight-head,
+.insight header,
+.insight-people dl div {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.insight-head h1 {
+  font-weight: 700;
+}
+.insight-head p,
+.insight-help,
+.insight-key,
+.insight-summary,
+.insight-ranks small,
+.insight-filter {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.insight-head p {
+  margin-top: 7px;
+}
+.insight-filter,
+.insight-refresh {
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+  gap: 2px;
+}
+.insight-filter button {
+  padding: 6px 13px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.insight-filter button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--ink) 13%, transparent);
+  color: var(--ink);
+  font-weight: 650;
+}
+.insight-refresh {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  color: var(--muted-foreground);
+}
+.insight-metrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.insight-metric,
+.insight-panel {
+  border: 1px solid var(--border);
+  background: var(--background);
+  min-width: 0;
+  border-radius: 14px;
+}
+.insight-metric {
+  display: grid;
+  text-align: left;
+  isolation: isolate;
+  position: relative;
+  padding: 16px clamp(12px, 1.35vw, 20px);
+  gap: 9px;
+}
+.insight .insight-metric:hover,
+.insight-metric[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--tone) 68%, var(--border));
+  background:
+    linear-gradient(120deg, color-mix(in srgb, var(--tone) 11%, transparent), transparent),
+    var(--background);
+  color: var(--foreground);
+}
+.insight-metric span {
+  color: var(--muted-foreground);
+  font-size: 14px;
+  gap: 8px;
+}
+.insight-metric span svg {
+  color: var(--tone);
+}
+.insight-metric[aria-pressed="true"] span {
+  color: var(--tone);
+}
+.insight-metric strong {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  font-size: clamp(23px, 2.1vw, 32px);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  justify-self: start;
+}
+.insight-metric strong[data-wide="true"] {
+  font-size: clamp(16px, 1.5vw, 24px);
+}
+.insight-metric strong[data-wide="true"] ~ svg {
+  display: none;
+}
+.insight-metric small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.insight-metric b {
+  margin-left: 3px;
+  font-weight: 600;
+}
+.insight-metric [data-dir="1"] {
+  color: var(--mint);
+}
+.insight-metric [data-dir="-1"] {
+  color: var(--rose);
+}
+.insight-metric > svg {
+  width: 32%;
+  height: 25px;
+  position: absolute;
+  right: 10%;
+  top: 42%;
+  z-index: -1;
+  color: var(--tone);
+  overflow: visible;
+}
+.insight-metric path,
+.insight-paper .actual,
+.insight-paper .prior,
+.insight-paper .insight-gridline {
+  vector-effect: non-scaling-stroke;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.insight-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 2.25fr) minmax(258px, 1fr);
+  gap: 18px;
+}
+.insight-panel {
+  padding: 20px 23px;
+}
+.insight h2 {
+  font-size: 17px;
+  font-weight: 650;
+}
+.insight-trend {
+  display: flex;
+  flex-direction: column;
+}
+.insight-trend label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  cursor: pointer;
+}
+.insight-key,
+.insight-summary {
+  flex-wrap: wrap;
+  gap: 6px 20px;
+}
+.insight-key {
+  margin-top: 14px;
+}
+.insight-key b,
+.insight-summary b {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.insight-key span {
+  gap: 6px;
+}
+.insight-key i {
+  width: 16px;
+  border-top: 2px solid var(--tone);
+}
+.insight-key span + span i {
+  border-top: 2px dashed var(--muted-foreground);
+}
+.insight-plot {
+  display: flex;
+  gap: 12px;
+  flex: 1;
+  padding: 22px 16px 35px 0;
+  min-height: 240px;
+}
+.insight-axis,
+.insight-dates {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted-foreground);
+  font:
+    12px/1.1 Consolas,
+    monospace;
+}
+.insight-axis {
+  text-align: right;
+  flex-direction: column;
+  margin-bottom: -6px;
+  margin-top: -2px;
+  min-width: 24px;
+}
+.insight-paper {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  color: var(--tone);
+}
+.insight-paper svg,
+.insight-scrub,
+.insight-quiet {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  overflow: visible;
+}
+.insight-paper .insight-gridline {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.insight-paper .actual {
+  stroke-width: 2.4;
+}
+.insight-paper .prior {
+  stroke: var(--muted-foreground);
+  stroke-dasharray: 5 5;
+  opacity: 0.62;
+}
+.insight-hair {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: color-mix(in srgb, currentColor 45%, transparent);
+}
+.insight-hair i {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  translate: -50% 50%;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px var(--background);
+}
+.insight .insight-scrub {
+  opacity: 0;
+  cursor: crosshair;
+  margin: 0;
+}
+.insight-paper:has(:focus-visible) {
+  outline: 2px solid var(--tone);
+  outline-offset: 3px;
+}
+.insight-quiet {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.insight-dates {
+  position: absolute;
+  left: -15px;
+  right: -15px;
+  top: calc(100% + 12px);
+}
+.insight-summary {
+  padding-top: 14px;
+}
+.insight-summary span:last-child:not(:only-child) {
+  margin-left: auto;
+}
+.insight-people {
+  display: flex;
+  flex-direction: column;
+}
+.insight-people canvas {
+  width: 80px;
+  border-radius: 8px;
+  image-rendering: pixelated;
+}
+.insight-people dl {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  margin: 9px 0 15px;
+}
+.insight-people dl div {
+  padding-block: 9px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.insight-people dl div + div {
+  border-top: 1px solid var(--border);
+}
+.insight-people dd {
+  font-size: 15px;
+  color: var(--foreground);
+  font-weight: 600;
+}
+.insight-people a {
+  background: var(--muted);
+  border-radius: 9px;
+  color: var(--ink);
+  padding: 10px 13px;
+}
+.insight-people a:hover {
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+}
+.insight-people a b {
+  margin-left: auto;
+}
+.insight-ranks table {
+  width: 100%;
+  table-layout: fixed;
+  margin-top: 16px;
+  text-align: right;
+}
+.insight-ranks th {
+  font-weight: 500;
+}
+.insight-ranks tr > :first-child {
+  text-align: left;
+  width: 58%;
+}
+.insight-ranks thead {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.insight-ranks th,
+.insight-ranks td {
+  overflow-wrap: anywhere;
+  padding: 12px 3px;
+  border-bottom: 1px solid var(--border);
+}
+.insight-ranks tbody tr:last-child > * {
+  border: 0;
+}
+.insight-ranks a span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.insight-ranks a b {
+  font:
+    13px Consolas,
+    monospace;
+}
+.insight-ranks a :is(b, svg) {
+  flex: none;
+  color: var(--muted-foreground);
+}
+.insight-ranks tbody tr:nth-child(-n + 3) b {
+  color: var(--gold);
+}
+.insight-ranks small {
+  font-size: 11px;
+  background: var(--muted);
+  padding: 2px 6px;
+  white-space: nowrap;
+  border-radius: 5px;
+}
+.insight-ranks caption {
+  caption-side: bottom;
+  text-align: left;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  padding-top: 12px;
+}
+.insight-nothing {
+  padding: 36px 8px;
+  color: var(--muted-foreground);
+  text-align: center;
+}
+.insight-help summary {
+  color: var(--ink);
+}
+.insight-help p {
+  margin: 7px 0;
+}
+@media (max-width: 1190px) {
+  .insight-metric > svg {
+    height: 17px;
+    top: 48%;
+    right: 8%;
+    width: 23%;
+  }
+  .insight-panel {
+    padding: 17px;
+  }
+}
+@media (max-width: 800px), (min-width: 951px) and (max-width: 1060px) {
+  .insight-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .insight-people dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 22px;
+  }
+  .insight-people dl div + div {
+    border: 0;
+  }
+  .insight-metrics {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .insight-metric {
+    grid-column: span 2;
+  }
+  .insight-metric:nth-child(-n + 2) {
+    grid-column: span 3;
+  }
+}
+@media (max-width: 560px) {
+  .insight,
+  .insight-pair {
+    gap: 13px;
+  }
+  .insight-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .insight-metrics {
+    gap: 7px;
+  }
+  .insight-metric {
+    padding: 11px 8px;
+    gap: 6px;
+  }
+  .insight-metric span {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .insight-metric small {
+    font-size: 11px;
+  }
+  .insight-metric:nth-child(n + 3) > svg {
+    display: none;
+  }
+  .insight-filter button {
+    padding: 6px 10px;
+  }
+  .insight-panel {
+    padding: 14px;
+  }
+  .insight-key {
+    font-size: 11px;
+    gap: 4px 12px;
+  }
+  .insight-key i {
+    width: 10px;
+  }
+  .insight-key span {
+    gap: 4px;
+  }
+  .insight-dates {
+    font-size: 10px;
+  }
+  .insight-plot {
+    min-height: 195px;
+  }
+  .insight-summary {
+    font-size: 11px;
+    gap: 5px 10px;
+  }
+  .insight-people dl {
+    display: flex;
+  }
+  .insight-people dl div {
+    padding: 6px 0;
+  }
+  .insight-ranks table {
+    font-size: 12px;
+  }
+  .insight-ranks tr > :first-child {
+    width: 47%;
+  }
+  .insight-ranks a {
+    display: block;
+  }
+  .insight-ranks a span {
+    display: block;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    margin-top: 5px;
+  }
+  .insight-ranks a svg {
+    display: none;
+  }
+  .insight-ranks small {
+    margin-left: 8px;
+  }
+}
+@media (max-width: 380px) {
+  .insight-metric:nth-child(n + 3) span svg {
+    display: none;
+  }
+  .insight-metric b {
+    display: block;
+    margin: 0;
+  }
+  .insight-ranks tr > :first-child {
+    width: 42%;
+  }
+}

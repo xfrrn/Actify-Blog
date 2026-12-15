@@ -1,7 +1,7 @@
 import { PostReading } from "@/components/blog/reading";
 import { discussion } from "@/lib/discussion";
 import { getLanguage } from "@/lib/server-language";
-import { getPostIndex, getPost, publishedMetadata } from "@/lib/posts";
+import { getPostCards, getPost, publishedMetadata } from "@/lib/posts";
 import { getProjects } from "@/lib/projects";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -79,11 +79,11 @@ export default async function Blog({
 }) {
   const { t, locale, data: DATA, settings } = await getLanguage();
   const { slug } = await params;
-  const sortedPosts = await getPostIndex(locale);
+  const sortedPosts = await getPostCards(locale, slug);
   const currentIndex = sortedPosts.findIndex((p) => p.slug === slug);
   const post = sortedPosts[currentIndex];
 
-  if (!post) {
+  if (!post || !("content" in post)) {
     notFound();
   }
 
@@ -109,7 +109,8 @@ export default async function Blog({
   const previousPost = currentIndex > 0 ? sortedPosts[currentIndex - 1] : null;
   const nextPost = currentIndex < sortedPosts.length - 1 ? sortedPosts[currentIndex + 1] : null;
 
-  const href = (p: typeof post) => (p.language === "zh" ? "/zh" : "") + "/blog/" + p.slug;
+  const href = (p: (typeof sortedPosts)[number]) =>
+    (p.language === "zh" ? "/zh" : "") + "/blog/" + p.slug;
 
   const jsonLdContent = JSON.stringify({
     "@context": "https://schema.org",

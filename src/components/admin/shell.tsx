@@ -26,7 +26,7 @@ import {
   Clock,
   Command,
   Archive,
-  FlaskConical,
+  ChartNoAxesCombined,
   Ship,
 } from "lucide-react";
 import { Scenery, IconTile, Published } from "./scenery";
@@ -44,7 +44,7 @@ const pages = [
   ["lake", "星落湖", Ship, -1],
   ["settings", "网站设置", Settings2, -1],
   ["transfer", "导入导出", Archive, -1],
-  ["insights", "实验室", FlaskConical, -1],
+  ["insights", "数据分析", ChartNoAxesCombined, -1],
 ] as const;
 const themes = ["夜间", "日间", "自动"] as const;
 import { Button } from "@/components/ui/button";

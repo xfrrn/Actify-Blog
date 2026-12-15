@@ -5,6 +5,36 @@ type ArchiveEntry = {
   draft?: boolean;
 };
 
+export const archivePageSize = 12;
+export type ArchiveParams = {
+  category?: string | string[];
+  tag?: string | string[];
+  q?: string | string[];
+  year?: string | string[];
+  page?: string | string[];
+};
+const first = (value: string | string[] | undefined) =>
+  ((Array.isArray(value) ? value[0] : value) ?? "").trim();
+export function archiveQuery(params: ArchiveParams) {
+  const year = first(params.year);
+  const page = first(params.page);
+  return {
+    category: first(params.category).slice(0, 100),
+    tag: first(params.tag).slice(0, 50),
+    q: first(params.q).slice(0, 80),
+    year: /^\d{4}$/.test(year) ? year : "",
+    page: /^[1-9]\d{0,6}$/.test(page) ? Number(page) : 1,
+  };
+}
+
+export function archiveSlice<T>(entries: T[], page: number) {
+  const start = (page - 1) * archivePageSize;
+  return {
+    pages: Math.max(1, Math.ceil(entries.length / archivePageSize)),
+    visible: entries.slice(start, start + archivePageSize),
+  };
+}
+
 export function filterArchivePosts<T extends ArchiveEntry>(posts: T[], category = "") {
   return posts.filter((post) => !post.draft && (!category || post.category === category))
     .sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));

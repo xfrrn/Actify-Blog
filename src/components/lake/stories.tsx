@@ -3,16 +3,20 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Pixel } from "./frame";
 import { getLanguage } from "@/lib/server-language";
-import { getPosts } from "@/lib/posts";
+import { getPostCards } from "@/lib/posts";
+import { notFound } from "next/navigation";
+import { archiveSlice } from "@/lib/blog-archive";
+import { ArchivePager } from "@/components/blog/archive-tools";
 import { resolveUpdates } from "@/lib/now-links";
 import { getProjects } from "@/lib/projects";
 import { Now, Stories } from "./cards";
 export { Stories };
-export async function Collection() {
+export async function Collection({ page }: { page: number }) {
   const { locale, t, data, settings } = await getLanguage(),
     cn = locale === "zh";
-  const articles = await getPosts(locale);
-  const posts = articles.filter(isNote);
+  const articles = await getPostCards(locale);
+  const { visible: posts, pages } = archiveSlice(articles.filter(isNote), page);
+  if (page > pages) notFound();
   return (
     <main>
       <header className="lake-banner mb-8">
@@ -43,6 +47,7 @@ export async function Collection() {
           )}
         />
       )}
+      <ArchivePager locale={locale} path="/notes" page={page} pages={pages} />
       <Link className="lake-more my-8" href={cn ? "/zh/blog" : "/blog"}>
         {t.allPosts}
         <ArrowRight className="ico" />

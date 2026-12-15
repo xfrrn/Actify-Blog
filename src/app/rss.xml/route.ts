@@ -1,6 +1,6 @@
 import { siteConfig } from "@/lib/site-config";
 import { DATA as base } from "@/data/site";
-import { getPostIndex } from "@/lib/posts";
+import { getPostCards } from "@/lib/posts";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +28,7 @@ export async function GET(request: Request) {
       name: settings.name,
       blog: { description: settings[locale].blog },
     };
-  const items = (await getPostIndex(locale))
+  const items = (await getPostCards(locale))
     .filter((p) => !p.hideFromFeed && (!strict || p.language === locale))
     .map((post) => {
       const url = escapeXml(

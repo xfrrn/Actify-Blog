@@ -561,8 +561,9 @@ try {
     await click("main#blog article img");
     await page.locator("dialog[open] img").first().waitFor();
     await close();
-    await page.locator(".article-toc").evaluate((el) => (el.open = true));
-    await click(".article-toc a");
+    const outline = page.locator("details.read-outline");
+    if (!(await outline.evaluate((el) => el.open))) await outline.locator("summary").click();
+    await outline.locator("a").first().click();
     await page.waitForFunction(() => location.hash.startsWith("#section-"));
     await sleep(550);
     run.article = await stats();

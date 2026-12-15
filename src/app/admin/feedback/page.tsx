@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { database } from "@/lib/cms-db";
-import { Moderate } from "@/components/admin/lab";
+import { Moderate } from "@/components/admin/moderate";
 import { requireAdminPage } from "@/lib/admin-page";
 import { FeedbackList } from "@/components/admin/feedback-list";
 import { ExternalLink, Mail, Waves } from "lucide-react";

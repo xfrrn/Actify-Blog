@@ -9,6 +9,8 @@ export function CategoryFilter({
   selected,
   total,
   tag,
+  q,
+  year,
 }: {
   catalog: Category[];
   locale: Locale;
@@ -16,6 +18,8 @@ export function CategoryFilter({
   selected: string;
   total: number;
   tag: string;
+  q: string;
+  year: string;
 }) {
   const t = messages[locale];
   const counts = new Map(categories.map((c) => [c.name, c.count]));
@@ -37,6 +41,8 @@ export function CategoryFilter({
         const params = new URLSearchParams();
         if (!slug && name) params.set("category", name);
         if (tag) params.set("tag", tag);
+        if (q) params.set("q", q);
+        if (year) params.set("year", year);
         return (
           <Link
             key={name}
