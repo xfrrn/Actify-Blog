@@ -4,6 +4,9 @@ import {z} from "zod";
 import {getContent,importDraft,publishedContent,updateContent,CmsError} from "../src/lib/cms-store.ts";
 import {emptyTranslation,slugSchema,localeSchema,translationSchema} from "../src/lib/cms-types.ts";
 import {uploadImage} from "../src/lib/media.ts";
+import {bottleReads} from "./bottle-tools.mjs";
+import {bottleDesk,testNote} from "../src/lib/drift/rules.ts";
+import {reviewQueue} from "../src/lib/drift/store.ts";
 const local=(value)=>["127.0.0.1","localhost","[::1]"].includes(new URL(value).hostname);
 if(!local(process.env.DATABASE_URL)||!local(process.env.SITE_ORIGIN)||process.env.MEDIA_STORAGE!=="local")throw Error("Studio MCP requires local PostgreSQL, local media and a loopback preview.");
 const server=new McpServer({name:"actify-studio",version:"1.0.0"});
@@ -14,6 +17,7 @@ function tool(name,description,inputSchema,run){
 }
 tool("public_catalog","Read public articles and projects, with no draft data.",{kind:z.enum(["posts","projects"])},async({kind})=>(await publishedContent(kind)).map(({slug,published})=>({slug,published})));
 if(edit){
+bottleReads(tool,{desk:bottleDesk,test:testNote,list:reviewQueue});
 const id=z.uuid(),locale=localeSchema;
 const summary=(entry,lang)=>({id:entry.id,version:entry.version,slug:entry.slug,draft:entry.data[lang],preview:process.env.SITE_ORIGIN+"/admin/posts/"+entry.id+"/preview?locale="+lang});
 tool("read_draft","Read a local draft and obtain an authenticated preview URL.",{id,locale},async({id,locale})=>summary(await getContent("posts",id),locale));

@@ -1,3 +1,4 @@
+import { checkAdminBridge } from "./check-admin-mcp.mjs";
 import assert from "node:assert/strict";
 import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -359,6 +360,7 @@ try {
   assert.equal((await request(`/api/admin/posts/${entry.id}`)).status, 200, "Session and content survive process restart");
   const siteCheck = spawn(process.execPath, ["scripts/check-site.mjs", origin], { windowsHide: true, stdio: "inherit", env: process.env });
   assert.equal((await once(siteCheck, "exit"))[0], 0, "Published site regression checks");
+  await checkAdminBridge({origin,username,password,image});
   await probe.query("INSERT INTO rate_limits(key,count,expires) VALUES ('admin:write',120,$1) ON CONFLICT(key) DO UPDATE SET count=120, expires=EXCLUDED.expires", [Date.now() + 60000]);
   assert.equal((await request("/api/admin/posts", "POST")).status, 429);
   assert.equal((await request("/api/admin/logout", "POST")).status, 200);

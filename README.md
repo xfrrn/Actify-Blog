@@ -44,6 +44,8 @@ Markdown 支持目录、GFM 表格、任务列表、代码高亮和代码标题�
 
 从 `/admin` 开始写作、管理双语发布与排期。`/admin/settings` 配置网站，`/admin/transfer` 导入导出，`/admin/insights` 查看实验与统计。读者入口为 `/reader`。参阅 [Studio 使用、可选接入与本地验收](docs/studio.md)。
 
+本地 Agent 通过 [后台 MCP](docs/studio.md#后台-mcp) 连接管理 API。正式站与本机预览使用独立工具，编辑器不需要配置 AI 模型。
+
 ## 湖畔小屋
 
 [首页各区域编辑入口与近况卡片配置](docs/studio.md#首页内容怎么改)。前台默认英文，顶部「中文」和「EN」切换语言。个人介绍、首页近况和联系方式在网站设置维护，首页定制支持分栏排序、导航、双语文案、图像、留言板和页脚。默认值见 `src/data/site.tsx` 与 `src/lib/home-options.ts`。后台继续使用独立宽布局。

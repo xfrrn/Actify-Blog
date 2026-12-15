@@ -10,8 +10,13 @@ await client.connect(new StdioClientTransport({command:process.execPath,args:["s
 try{
 const names=(await client.listTools()).tools.map(t=>t.name);
 assert.equal(names.includes("create_draft"),drafts);assert.ok(!names.some(n=>/publish|schedule/.test(n)));
+for(const tool of ["check_bottle_text","get_bottle_rules","list_bottles"]) assert.equal(names.includes(tool),drafts);
+assert.ok(!names.some(n=>["get_bottle","moderate_bottle","update_bottle_rules"].includes(n)));
 if(drafts){
 const call=async(name,args)=>JSON.parse((await client.callTool({name,arguments:args})).content[0].text);
+assert.equal((await call("check_bottle_text",{text:"免费领 红包"})).pass,false);
+assert.equal((await call("get_bottle_rules",{})).stats.blocked,0);
+assert.equal((await call("list_bottles",{})).count,0);
 const params={slug:"mcp-test",locale:"zh",fields:{title:"本机草稿",content:"测试内容"}};
 const row=await call("create_draft",params);assert.equal(row.draft.title,params.fields.title);
 assert.equal((await call("create_draft",params)).created,false);
