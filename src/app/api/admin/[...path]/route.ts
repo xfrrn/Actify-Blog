@@ -1,4 +1,5 @@
 import { postCategory } from "@/lib/categories";
+import { desk, editStories } from "@/lib/lake-ai/service";
 import { searchMetrics } from "@/lib/search-metrics";
 import { siteConfig, saveConfig } from "@/lib/site-config";
 import { z } from "zod";
@@ -96,6 +97,13 @@ async function handle(request: Request, context: Context) {
       return response;
     }
     if (method !== "GET") await consumeLimit("admin:write", 120, 60);
+    if (section === "lake" && !id) {
+      if (method === "GET") return json(await desk(pageNumber(new URL(request.url).searchParams)));
+      if (method === "POST") {
+        await editStories(await readJson(request, 8192));
+        return json({ ok: true });
+      }
+    }
     if (section === "settings" && !id) {
       if (method === "GET") return json(await siteConfig());
       if (method === "PATCH")

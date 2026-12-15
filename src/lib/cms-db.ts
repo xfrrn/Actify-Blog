@@ -1,6 +1,7 @@
 import { Pool, type PoolClient } from "pg";
 import { resolve } from "node:path";
 import { initLake } from "./world/published.ts";
+import { initStories } from "./lake-ai/source.ts";
 
 export function dataDirectory() {
   return resolve(/* turbopackIgnore: true */ process.env.DATA_DIR || ".data");
@@ -78,6 +79,7 @@ export async function database() {
     CREATE TABLE IF NOT EXISTS rate_limits (key TEXT PRIMARY KEY, count INTEGER NOT NULL, expires BIGINT NOT NULL);
         `);
         await initLake(client);
+        await initStories(client);
         await client.query("COMMIT");
       } catch (error) {
         await client.query("ROLLBACK");

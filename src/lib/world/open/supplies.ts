@@ -186,6 +186,7 @@ export function inspect(s: Save, e: Entry) {
   if (e.kind === "project" && e.status === "Live") s.flags[power(e)] = 1;
   else if (e.kind === "note") count(s.bag, "bloom", 2);
   else count(s.bag, e.kind === "project" ? "ore" : "coin", e.series ? 3 : 1);
+  if (e.kind === "post" && s.flags["gift.lens"]) count(s.bag, "coin");
   count(s.bonds, e.zone);
   return true;
 }

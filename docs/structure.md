@@ -5,6 +5,7 @@
 | 文章、作品、反馈、图片 | /admin |
 | 个人资料、首页近况、联系方式 | src/data/site.tsx |
 | 前台首页、博客、作品 | src/app/(site)/ |
+| 星落湖 AI 故事工坊、生成队列与审核 | [配置、预算与验证](lake-ai.md) · src/lib/lake-ai/ · src/app/admin/lake/ · src/lib/world/open/legends.ts |
 | 星落湖《最后一班夜邮》主线、分支和尾声 | [剧情、邮局和验证](last-night-post.md) · src/lib/world/open/ · src/app/world/ · scripts/check-world-night*.mjs · scripts/check-world-route.mjs |
 | 星落湖自由探索、海图、居民、物品与存档 | [探索引擎与验收](lake-open-world.md) · src/app/world/ · src/lib/world/open/ · src/app/api/world/ · src/app/api/reader/voyage/ |
 | 星落湖故事绘本、公开内容映射与本机创作地图 | [使用与验证](world-lab.md) · src/app/world/ · src/lib/world/ · world-lab/ |

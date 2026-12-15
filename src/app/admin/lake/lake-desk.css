@@ -1,0 +1,317 @@
+.lake-desk .lake-row,
+.lake-desk .studio-head a {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.lake-desk .lake-row h2 {
+  margin: 0 auto 0 0;
+}
+.lake-desk .lake-row strong {
+  margin-right: auto;
+}
+.lake-desk .lake-banner {
+  position: relative;
+  padding: 28px 30px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 30%);
+  gap: 10px 28px;
+  align-items: center;
+}
+.lake-banner:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, #211d3b 12%, #211d3bd9 36%, #16162842 76%);
+  z-index: -1;
+}
+.lake-banner .lake-row {
+  color: #ffd297;
+  font-size: 13px;
+}
+.lake-banner h2 {
+  font-size: clamp(20px, 2.2vw, 26px);
+  font-weight: 700;
+}
+.lake-banner p {
+  color: #ded5ec;
+  font-size: 14px;
+  max-width: 410px;
+}
+.lake-banner button {
+  justify-self: start;
+  margin-top: 8px;
+  color: #ffe2b7;
+  background: #24203c;
+  border-color: #635776;
+}
+.lake-banner aside {
+  grid-column: 2;
+  grid-row: 1 / 5;
+  background: #13132bea;
+  border: 1px solid #59506c;
+  border-radius: 10px;
+  padding: 20px;
+  font-size: 14px;
+}
+.lake-banner aside strong {
+  font-size: 23px;
+  line-height: 2.2;
+}
+.lake-banner aside .lake-row {
+  justify-content: space-between;
+  color: #dfd9ee;
+}
+.lake-banner progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  accent-color: #ffbd7f;
+  margin: 0 0 10px;
+}
+.lake-banner progress::-webkit-progress-bar {
+  background: #443755;
+  border-radius: 3px;
+}
+.lake-banner progress::-webkit-progress-value {
+  background: #ffbd7f;
+  border-radius: 3px;
+}
+.lake-banner small {
+  color: #cdc6e0;
+}
+.lake-desk .sheet {
+  margin-top: 18px;
+}
+.lake-desk .admin-input {
+  width: 100%;
+  min-height: 38px;
+  font-size: 14px;
+}
+.tale-notice,
+.tale-error,
+.tale-info {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.tale-error {
+  color: var(--destructive);
+}
+.tale-info {
+  margin-bottom: 16px;
+}
+.lake-desk [role="status"]:not(:empty) {
+  margin-top: 12px;
+}
+.tale-fields,
+.tale-toggles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 18px 0;
+}
+.lake-form fieldset {
+  min-width: 0;
+}
+.lake-form label,
+.tale-details {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.tale-fields label,
+.tale-key {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.tale-toggles label {
+  padding: 14px 16px;
+  background: var(--shade);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.tale-toggles label:has(:checked) {
+  border-color: color-mix(in srgb, var(--ink) 46%, var(--border));
+}
+.tale-toggles input {
+  vertical-align: middle;
+  margin-right: 8px;
+}
+.tale-toggles small {
+  display: block;
+  margin-top: 6px;
+}
+.tale-toggles small,
+.tale-help,
+.tale-details > p:not(.tale-error),
+.tale-job small,
+.tale-preview > p {
+  color: var(--muted-foreground);
+}
+.tale-help {
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 12px 0 18px;
+}
+.tale-help svg {
+  display: inline;
+  vertical-align: -3px;
+  margin-right: 6px;
+}
+.tale-key {
+  margin-bottom: 10px;
+}
+.tale-list .lake-row select {
+  width: min(290px, 100%);
+}
+.tale-list > .lake-row:first-child {
+  margin-bottom: 16px;
+}
+.tale-job {
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.tale-job summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  padding: 18px 0;
+}
+.tale-job summary:after {
+  content: "＋";
+  font-size: 16px;
+  color: var(--ink);
+}
+.tale-job[open] summary:after {
+  content: "−";
+}
+.tale-job summary span {
+  flex: none;
+  color: var(--ink);
+  font-size: 12px;
+  background: var(--accent);
+  padding: 4px 9px;
+  border-radius: 5px;
+}
+.tale-job [data-state="live"] {
+  color: light-dark(#22674e, #94ddbb);
+}
+.tale-job [data-state="failed"] {
+  color: var(--destructive);
+}
+.tale-job [data-state="past"] {
+  color: var(--muted-foreground);
+}
+.tale-job summary strong {
+  font-size: 15px;
+  margin-right: auto;
+}
+.tale-details {
+  padding: 0 0 16px;
+}
+.tale-details > .lake-row:not(:empty) {
+  margin-top: 14px;
+}
+.tale-preview {
+  background: var(--shade);
+  border-radius: 10px;
+  padding: 20px;
+  margin: 12px 0;
+}
+.tale-preview ol {
+  padding-left: 18px;
+  margin: 16px 6px;
+  border-left: 1px dashed var(--input);
+}
+.tale-preview li {
+  position: relative;
+  margin-top: 14px;
+}
+.tale-preview li:before {
+  content: "";
+  position: absolute;
+  left: -22px;
+  top: 7px;
+  width: 7px;
+  height: 7px;
+  background: var(--ink);
+}
+.tale-preview b {
+  font-size: 13px;
+  color: var(--ink);
+}
+.tale-preview li p {
+  max-width: 65ch;
+  margin-top: 4px;
+}
+.tale-revision {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  min-width: 0;
+}
+.tale-revision > :not(label),
+.tale-revision label:nth-of-type(n + 3) {
+  grid-column: 1 / -1;
+}
+.tale-revision label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.tale-revision textarea {
+  resize: vertical;
+  line-height: 1.6;
+  padding: 10px;
+}
+@media (max-width: 950px) {
+  .tale-fields,
+  .tale-toggles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lake-desk .lake-banner {
+    grid-template-columns: 1fr;
+    padding: 22px;
+  }
+  .lake-banner aside {
+    grid-column: auto;
+    grid-row: auto;
+    padding: 14px;
+    margin-top: 6px;
+  }
+  .lake-banner:after {
+    background: #1d1936aa;
+  }
+}
+@media (max-width: 620px) {
+  .tale-revision,
+  .tale-fields,
+  .tale-toggles {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .lake-desk .sheet {
+    padding: 16px;
+  }
+  .tale-list .lake-row select {
+    width: 100%;
+  }
+  .tale-job summary {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .tale-job summary strong {
+    width: calc(100% - 110px);
+  }
+  .tale-job summary small {
+    order: 2;
+    flex-basis: 100%;
+  }
+  .tale-preview {
+    padding: 14px;
+  }
+}

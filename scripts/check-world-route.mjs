@@ -9,6 +9,7 @@ import { slot } from "../src/lib/world/open/save.ts";
 import { byId, location, tracked } from "../src/lib/world/open/campaign.ts";
 import { course, calls } from "../src/lib/world/open/shipping.ts";
 import { puzzles } from "../src/lib/world/open/puzzles.ts";
+import { actions, sites } from "../src/lib/world/open/legends.ts";
 const base = process.env.LAKE_PREVIEW || "http://127.0.0.1:3229";
 assert.match(base, /^http:\/\/127\.0\.0\.1:\d+$/);
 const b = basin(fromPublished(await (await fetch(base + "/api/world?lang=zh")).json()));
@@ -185,10 +186,72 @@ async function buy() {
   await close();
   assert.ok((await read()).bag.wood);
 }
-try {
+async function lakeAdventure() {
+  const pageChoice = async (text) => {
+    await page.locator("dialog[open] .o-choice").filter({ hasText: text }).first().click();
+    await sleep(180);
+  };
+  const entry = b.world.items.find((e) => ["lost-card", "split-words"].includes(e.slug) && e.legend);
+  assert.ok(entry, "Use the isolated lake-ai preview catalog");
+  const {zh, material, destination, tool} = entry.legend;
+  const ruin = sites[tool];
+  const flag = "legend." + entry.legend.ref;
+  assert.ok(!(await read()).flags[flag]);
+  await key("j");
+  await pageChoice("湖上奇遇");
+  await pageChoice(zh.title);
+  await pageChoice("标记方向");
+  await leave();
+  const home = b.lookup.get("home");
+  const resource = home.spots.filter(o => o.kind === material)
+    .sort((a,b) => distance(a,point(0,60)) - distance(b,point(0,60)))[0];
+  await move(add(home,point(0,60)));
+  if (material==="berry") await move(add(home,point(resource.x,60)));
+  await move(add(home,resource),13);
+  await act(material);
+  assert.ok((await read()).bag[material]);
+  if (material==="berry") await move(add(home,point(resource.x,60)));
+  await move(add(home,point(0,60)));
+  await land(entry.island);
+  const l = b.lookup.get(entry.island);
+  const obj = l.spots.find((s) => s.entry === entry);
+  await move(add(l, point(0, 60)));
+  await move(add(l, point(obj.x, 58)));
+  await move(add(l, obj));
+  await act("legend");
+  await shot("ai-resident");
+  await pageChoice("接下委托");
+  await pageChoice("沿金色方向标出发");
+  assert.equal((await read()).flags[flag], 1);
+  console.log("PASS reach the generated resident from a fresh cabin", Math.round((Date.now() - begun) / 1000));
+  await move(add(l, point(obj.x, 58)));
+  await move(add(l, point(0, 60)));
+  await land(destination);
+  await move(add(b.lookup.get(destination), point(-20, 56)));
+  await act("legend");
+  await pageChoice("制作" + zh.item);
+  await shot("ai-item");
+  await pageChoice("沿金色方向标出发");
+  await page.reload();
+  await root.waitFor();
+  assert.equal((await read()).flags[flag], 2);
+  console.log("PASS sail to craft and reload", Math.round((Date.now() - begun) / 1000));
+  await land(ruin);
+  await move(add(b.lookup.get(ruin), point(-20, 56)));
+  await act("legend");
+  await pageChoice(actions[tool][0]);
+  await shot("ai-riddle");
+  await pageChoice(zh.answer);
+  assert.equal((await read()).flags[flag], 3);
+  assert.deepEqual(errors, []);
+  await shot("ai-ending");
+  console.log("PASS generated puzzle via physical controls", Math.round((Date.now() - begun) / 1000));
+}
+async function runRoute() {
   await page.goto(base + "/zh/world");
   await root.waitFor();
   stick = await page.locator(".o-stick").boundingBox();
+  if (process.argv.includes("--lake-ai")) return lakeAdventure();
   await chain("will knock");
   await leave();
   await move(point(-85, 58));
@@ -232,6 +295,9 @@ try {
   assert.equal((await read()).mail.lights.length, 6);
   await shot("sunday");
   console.log("PASS fresh save → six chapters → sunday via player inputs");
+}
+try {
+  await runRoute();
 } catch (e) {
   await shot("failure");
   const s = await read();

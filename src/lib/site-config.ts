@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getSiteData, DATA } from "@/data/site";
 import { database, transaction } from "./cms-db";
 import { reservePublished } from "./world/published";
+import { refreshStories } from "./lake-ai/source";
 import { CmsError, lockMediaReferences } from "./cms-store";
 import { slugSchema, translationSchema } from "./cms-types";
 import { nowPages, type UpdateItem } from "./now-links";
@@ -359,7 +360,10 @@ export async function saveConfig(value: unknown) {
     );
     if (!saved)
       throw new CmsError(409, "设置已在另一页面修改，请复制改动并刷新。");
-    if (saved.remap) await reservePublished(db);
+    if (saved.remap) {
+      await reservePublished(db);
+      await refreshStories(db);
+    }
     return { version: saved.version, settings: saved.settings };
   });
 }

@@ -12,6 +12,7 @@ import {
 import { harvest, bloomAt, animal, resident } from "@/lib/world/open/climate";
 import { edition } from "@/lib/world/open/supplies";
 import { localJobs } from "@/lib/world/open/errands";
+import { focused, progress, waypoint } from "@/lib/world/open/legends";
 import { rng } from "@/lib/world/engine";
 import type { Find } from "@/lib/world/open/tides";
 import { postalBoat, skiff } from "../../../world-lab/art.mjs";
@@ -465,6 +466,10 @@ export function painting(canvas: HTMLCanvasElement, game: Lake) {
                   : o.entry.kind);
           layer(d, () => {
             grounded(g, a, d, () => {
+              if (o.entry?.legend && progress(s, o.entry.legend) < 3) {
+                walker(g, o.x < 0 ? -10 : 10, -2, 1.5, sin(t * 2) * 0.22, "#66cbe4");
+                glint(g, o.x < 0 ? -10 : 10, -34, t);
+              }
               token(g, type, o.variant, t);
               if (o.kind === "pot" && bloomAt(s) !== "empty")
                 token(g, bloomAt(s) === "ripe" ? "glow" : "herb", 0, t);
@@ -568,6 +573,28 @@ export function painting(canvas: HTMLCanvasElement, game: Lake) {
           sin(s.heading) < -0.45,
         ),
       );
+    const tale = focused(game);
+    if (tale && !s.room) {
+      const {pos, n} = waypoint(game,tale);
+      if ((n === 1 || n === 2) && inView(pos)) layer(pos.y, () => {
+        grounded(g,pos.x,pos.y,()=>{
+          ray(g,0,-12,24,"#65dbfa","8a");
+          rect(g,-9,-5,18,5,ink);
+          if (n === 1) {
+            rect(g,-9,-10,18,6,"#35659c");
+            rect(g,-10,-12,20,4,"#70d8fc");
+            rect(g,-5,-17,9,5,gold);
+            rect(g,-4,-16,7,2,cream);
+          } else {
+            rect(g,-7,-21,14,17,"#40587c");
+            rect(g,-6,-23,12,3,"#a1e4fc");
+            rect(g,-2,-17,4,9,cream);
+            rect(g,-4,-14,8,3,cream);
+          }
+          glint(g,0,-30,t);
+        });
+      });
+    }
     layers.sort((a, d) => a.y - d.y).forEach((z) => z.draw());
     if (target && !s.sailing && !game.line) {
       const a = target.pos;
@@ -606,9 +633,10 @@ export function painting(canvas: HTMLCanvasElement, game: Lake) {
           rect(g, a, d, rain ? 1 : 2, rain ? 5 : 2, rain ? "#a4d8ff75" : "#fff6f7d9");
         }
       }
-      if (focus > 0.015) fog(g, w, h, "#c2bfd7", focus * (s.bag.lamp ? 0.5 : 0.85));
-      if (night > 0 || s.bag.lamp)
-        ray(g, s.at.x - x, s.at.y - y - 10, s.bag.lamp ? 88 : 46, "#ffc05f", s.bag.lamp ? "54" : "38");
+      const lit = s.bag.lamp || s.flags["gift.lantern"];
+      if (focus > 0.015) fog(g, w, h, "#c2bfd7", focus * (lit ? 0.5 : 0.85));
+      if (night > 0 || lit)
+        ray(g, s.at.x - x, s.at.y - y - 10, lit ? 88 : 46, "#ffc05f", lit ? "54" : "38");
     }
     fog(g, w, h, "#070b26", s.room ? 0.88 : 0.55);
     if (game.flash && !reduced) {

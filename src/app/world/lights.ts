@@ -1,4 +1,5 @@
 import type { Lake } from "@/lib/world/open/simulation";
+import { guide } from "@/lib/world/open/legends";
 import {
   add,
   point,
@@ -82,6 +83,7 @@ export function trail(game: Lake) {
       s.port,
       s.sailing,
       s.goal,
+      s.mail.errand,
       s.room,
       s.mail.lights.length,
       game.scene,
@@ -96,6 +98,7 @@ export function trail(game: Lake) {
       const spot =
         shiftPoint(game)?.place ??
         deliveryGuide(game)?.pos ??
+        guide(game) ??
         (q && !s.mail.quiet && !s.goal ? breadcrumb(game, q).pos : undefined);
       const land = s.goal ? b.lookup.get(s.goal) : undefined;
       aim =

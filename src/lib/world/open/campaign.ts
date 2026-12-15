@@ -1,5 +1,6 @@
 import { script, clues, chapters, evidence, census, routes, line, type Beat } from "./script.ts";
 import { friendships, visitor } from "./friends.ts";
+import { taleTask } from "./legends.ts";
 import { atSea, calls, ring, personal } from "./shipping.ts";
 import { solves } from "./puzzles.ts";
 import { type Save, count } from "./save.ts";
@@ -179,6 +180,8 @@ export function hudTask(g: Lake) {
   if (duty) return duty.task;
   const run = deliveryGuide(g);
   if (run) return run.task;
+  const tale = taleTask(g,t);
+  if (tale) return tale;
   if (s.mail.quiet && !atSea(s)) return;
   const q = tracked(g);
   if (!q) return;

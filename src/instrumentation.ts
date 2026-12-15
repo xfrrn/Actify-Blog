@@ -4,6 +4,7 @@ export async function register() {
     await database();
     const state = globalThis as typeof globalThis & {
       actifyScheduler?: NodeJS.Timeout;
+      actifyLakeWorker?: NodeJS.Timeout;
     };
     if (
       !state.actifyScheduler &&
@@ -17,6 +18,10 @@ export async function register() {
       state.actifyScheduler = setInterval(tick, 30000);
       state.actifyScheduler.unref();
       tick();
+      const { tickStories } = await import("./lib/lake-ai/worker.ts");
+      state.actifyLakeWorker = setInterval(tickStories, 10000);
+      state.actifyLakeWorker.unref();
+      void tickStories();
     }
   }
 }

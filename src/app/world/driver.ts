@@ -9,6 +9,8 @@ import { ledger } from "./mail";
 import { postOffice } from "./counter";
 import { duty } from "./duty";
 import { hudTask } from "@/lib/world/open/campaign";
+import { focused } from "@/lib/world/open/legends";
+import { talePanel } from "./legends";
 import { pocket, files } from "./pocket";
 import { type Panel, type Option, visit, settings, pack, chart, journal, heading } from "./visits";
 
@@ -161,7 +163,7 @@ export function connect(el: HTMLElement, entries: PublicEntry[], en: boolean, ha
       c.time +
       "  ·  " +
       t(...(weather[c.sky] as [string, string]));
-    const destination = s.mail.shift ? undefined : game.b.lookup.get(s.goal);
+    const destination = s.mail.shift || quest?.id === "legend" ? undefined : game.b.lookup.get(s.goal);
     const goal = destination ? game.name(destination) + " · " + heading(game, destination) : "";
     const hint = game.line
       ? t("指针进金色区域时收线", "Reel in when the needle hits gold")
@@ -209,6 +211,8 @@ export function connect(el: HTMLElement, entries: PublicEntry[], en: boolean, ha
       return;
     }
     if (kind === "quest") {
+      const tale = focused(game);
+      if (tale) return renderPanel(talePanel(game,tale));
       renderPanel(
         game.s.mail.shift ? duty(game) : hudTask(game)?.id === "post" ? postOffice(game) : ledger(game),
       );

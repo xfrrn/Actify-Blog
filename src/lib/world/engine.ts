@@ -1,6 +1,7 @@
 // Shared by the local simulator and the published reader.
 // No CMS calls, clock, wall-time ordering, random global state or Markdown parsing.
 import type { ContentRecord, ProjectData, Translation } from "../cms-types.ts";
+import type { Legend } from "../lake-ai/contract.ts";
 
 type Edition = Pick<Translation, "title" | "tags" | "category" | "note" | "series" | "chapter" | "project">;
 type Work = Pick<ProjectData, "name" | "technologies" | "status">;
@@ -97,6 +98,7 @@ export const phases = ["营地", "村落", "小镇", "繁镇", "城邦"];
 export type Slot = { id: string; zone: Zone; index: number };
 export type Ledger = { version: 1; seed: number; slots: Slot[] };
 export type Entry = {
+  legend?: Legend;
   district?: { key: string; name: string; order: number };
   imprint?: string;
   id: string;
@@ -281,6 +283,7 @@ export function generate(
 // Only the fields used by the player and occupied public berths cross to the browser.
 export type PublicEntry = Pick<
   Entry,
+  | "legend"
   | "district"
   | "imprint"
   | "id"

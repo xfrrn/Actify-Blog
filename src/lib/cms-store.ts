@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { database, transaction } from "./cms-db.ts";
 import { reservePublished } from "./world/published.ts";
+import { syncStory } from "./lake-ai/source.ts";
 import {
   postSchema,
   projectSchema,
@@ -286,6 +287,8 @@ export async function updateContent<K extends Kind>(
       );
       if (published && ["publish", "unpublish"].includes(input.action))
         await reservePublished(db, id);
+      if (["publish", "unpublish", "trash"].includes(input.action))
+        await syncStory(db, id, input.action === "publish" ? "publish" : "remove");
       return record<K>(result.rows[0]);
     });
   } catch (error) {
@@ -342,6 +345,7 @@ export async function publishDue() {
           [id, locale],
         );
         await reservePublished(db, id);
+        await syncStory(db, id, "publish");
         count++;
       }
     }

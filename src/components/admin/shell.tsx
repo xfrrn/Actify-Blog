@@ -27,6 +27,7 @@ import {
   Command,
   Archive,
   FlaskConical,
+  Ship,
 } from "lucide-react";
 import { Scenery, IconTile, Published } from "./scenery";
 import { Pixel } from "@/components/lake/frame";
@@ -39,6 +40,7 @@ const pages = [
   ["media", "素材库", Images, -1],
   ["feedback", "反馈", MessagesSquare, 3],
   ["home", "首页定制", PanelsTopLeft, -1],
+  ["lake", "星落湖", Ship, -1],
   ["settings", "网站设置", Settings2, -1],
   ["transfer", "导入导出", Archive, -1],
   ["insights", "实验室", FlaskConical, -1],

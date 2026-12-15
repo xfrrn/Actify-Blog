@@ -1,6 +1,7 @@
 import type { PoolClient } from "pg";
 import { categoryOf, defaultCategories, type Category } from "../categories.ts";
 import { normalize, type PublicEntry, type Snapshot } from "./engine.ts";
+import type { Legend } from "../lake-ai/contract.ts";
 
 // This module is server-only. Publication, not a visitor's GET, reserves a berth.
 // Never select data, revision snapshots, schedules, full Markdown or admin settings.
@@ -19,7 +20,7 @@ const snapshotSQL = `
     ELSE jsonb_strip_nulls(jsonb_build_object('zh',${post("zh")},'en',${post("en")})) END AS published,
     (SELECT jsonb_object_agg(b.zone,b.slot) FROM lake_berths b WHERE b.content_id=c.id) AS berths
     FROM content c WHERE c.published IS NOT NULL AND c.deleted_at IS NULL`;
-type Row = Snapshot & { berths: Record<string, number> | null; imprint?: string };
+type Row = Snapshot & { berths: Record<string, number> | null; imprint?: string; legend?: Legend; locale?: string };
 type Query = Pick<PoolClient, "query">;
 function place(row: Row, categories: Category[], english = false) {
   if (row.kind === "projects") return normalize(row);
@@ -99,7 +100,10 @@ export async function publishedLake(db: Query, english = false): Promise<PublicE
   } = await db.query<{
     published: Row[] | null;
     catalog: Category[] | null;
-  }>(`WITH visible AS (${snapshotSQL})
+  }>(`WITH sources AS (${snapshotSQL}), visible AS (
+      SELECT s.*, j.locale, j.result || jsonb_build_object('ref',j.ref) AS legend
+      FROM sources s LEFT JOIN lake_stories j ON j.content_id=s.id AND j.active AND j.status='live'
+    )
     SELECT json_agg(visible ORDER BY kind,slug) AS published,
       (SELECT settings->'categories' FROM site_config WHERE id=1) catalog
       FROM visible`);
@@ -112,6 +116,7 @@ export async function publishedLake(db: Query, english = false): Promise<PublicE
     if (slot === undefined) continue;
     if (e.kind === "project") projects.add(e.slug);
     entries.push({
+      ...(row.legend && row.locale && e.languages.includes(row.locale) ? { legend: row.legend } : {}),
       ...(e.district ? { district: e.district } : {}),
       ...(e.kind === "project" && row.imprint ? { imprint: row.imprint } : {}),
       slug: e.slug,
@@ -128,6 +133,10 @@ export async function publishedLake(db: Query, english = false): Promise<PublicE
       index: slot,
     });
   }
-  for (const e of entries) if (!projects.has(e.project)) e.project = "";
+  const stories = new Set(entries.flatMap(e => e.legend ? [e.legend.ref] : []));
+  for (const e of entries) {
+    if (!projects.has(e.project)) e.project = "";
+    if (e.legend?.previous && !stories.has(e.legend.previous)) e.legend.previous = null;
+  }
   return entries;
 }

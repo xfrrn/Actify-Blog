@@ -33,6 +33,8 @@ import { type Speaker } from "@/lib/world/open/script";
 import { dayLength } from "@/lib/world/open/climate";
 import { cabin, almanac, fairGame } from "./local-life";
 import { vignette, scrapbook } from "./street";
+import { taleBook, talePanel } from "./legends";
+import { focused, lines, progress } from "@/lib/world/open/legends";
 import { today } from "@/lib/world/open/calendar";
 import { add, point } from "@/lib/world/open/geography";
 
@@ -89,6 +91,13 @@ function manuscript(g: Lake, e: Entry) {
     [{ ...link(e, g), label: t("在新标签页阅读", "Read in new tab") }],
   );
   a.overline = g.name(g.land);
+  const tale = e.legend && g.legends.get(e.legend.ref);
+  if (tale) {
+    const w = lines(g,tale);
+    a.options?.unshift({label: "✦ " + w.npc, detail:w.title, do:()=>talePanel(g,tale)});
+  }
+  if (fresh && e.kind === "post" && s.flags["gift.lens"])
+    a.tags = [t("译读 · 额外获得一枚铜币", "Reading bonus · One coin")];
   issued(g, e, a);
   return a;
 }
@@ -162,6 +171,8 @@ export function pack(g: Lake) {
     .map((k) => t(...goods[k as Good]) + " × " + s.bag[k]);
   for (const k of Object.keys(ability) as (keyof typeof ability)[])
     if (s.flags[k]) tags.push(t(...ability[k]));
+  for (const a of g.legends.values())
+    if (progress(s,a.story)>=2) tags.push("✦ "+lines(g,a).item);
   return panel(
     t("随身行囊", "Backpack"),
     (s.buff > s.age ? t("健步 · 剩余 ", "Speed boost · ") + Math.ceil(s.buff - s.age) + " s\n" : "") +
@@ -443,6 +454,11 @@ export function journal(g: Lake): Panel {
     });
   opts.unshift(
     { label: t("最后一班夜邮", "Last Night Post"), do: () => ledger(g) },
+    ...(g.legends.size ? [{
+      label: t("湖上奇遇", "Lake tales") + " · " + g.legends.size,
+      detail: t("找蓝衣居民，沿着文章里的线索出航。", "Find visitors in blue and follow the stories behind the blog."),
+      do: () => taleBook(g),
+    }] : []),
     ...(s.mail.pages.sunday ? [{ label: t("老余的明信片", "Postcards from Yu"), do: () => album(g) }] : []),
     ...(s.mail.pages.office && !atSea(s)
       ? [{ label: t("湖畔邮局", "Lake post"), do: () => postOffice(g) }]
@@ -466,10 +482,11 @@ export function chart(g: Lake): Panel {
   const { s, t, b } = g;
   if (s.mail.shift) return { ...duty(g), kind: "chart" };
   const opts: Option[] = [];
-  if (s.goal)
+  if (s.goal || s.mail.errand)
     opts.push({
       label: t("取消方向标", "Clear bearing"),
       do() {
+        delete s.mail.errand;
         s.goal = "";
       },
     });
@@ -480,6 +497,7 @@ export function chart(g: Lake): Panel {
       label: (visited ? "✦ " : "◇ ") + g.name(l) + (l.items.length ? " · " + l.items.length : ""),
       detail: heading(g, l),
       do() {
+        delete s.mail.errand;
         s.goal = l.key;
         g.say(t("方向已标记 · ", "Bearing · ") + g.name(l));
       },
@@ -610,6 +628,11 @@ function drift(g: Lake, f: Find): Panel {
 export function visit(g: Lake, a: Near): Panel | void {
   const { s, c, land: l, t } = g;
   const o = a.spot;
+  if (a.id === "legend") {
+    const tale = focused(g);
+    if (tale) return talePanel(g,tale);
+    return;
+  }
   if (a.id === "postbox") return postOffice(g, true);
   if (a.id === "service") return duty(g);
   if (a.id === "shift") return checkIn(g);

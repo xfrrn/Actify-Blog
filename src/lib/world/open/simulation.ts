@@ -35,6 +35,7 @@ import { atSea, cruise, servicesFor } from "./shipping.ts";
 import { fairPoint, today } from "./calendar.ts";
 import { line } from "./script.ts";
 import { deal, eventPoint } from "./director.ts";
+import { tales, focused, waypoint, lines, actions } from "./legends.ts";
 import { shiftPoint } from "./pilot.ts";
 import { onShore } from "./sunday.ts";
 
@@ -108,6 +109,7 @@ export function fixLocation(b: Basin, s: Save, c: Sky) {
   return was !== s.at;
 }
 export class Lake {
+  legends: ReturnType<typeof tales>;
   b: Basin;
   s: Save;
   c: Sky;
@@ -140,6 +142,11 @@ export class Lake {
   }
   constructor(b: Basin, s: Save, english = false, now = s.stamp) {
     this.b = b;
+    this.legends = tales(b);
+    if (s.mail.errand && !this.legends.has(s.mail.errand)) {
+      delete s.mail.errand;
+      s.goal = "";
+    }
     this.s = s;
     this.english = english;
     this.t = text(english);
@@ -329,6 +336,7 @@ export class Lake {
     s.port = l.key;
     const fresh = remember(s.seen, l.key);
     if (fresh) {
+      if (s.flags["gift.compass"]) count(s.bag, "shell");
       log(s, this.c.day, l.key + ".shore");
       this.say(this.t("初次登岸 · ", "Discovered · ") + this.name(l));
     }
@@ -438,6 +446,13 @@ export class Lake {
         ? [{ id: "shift", label: shift.prompt, pos: shift.place }]
         : [{ id: "service", label: t("查看值班记录", "Duty log"), pos: s.at }];
     const missions = nearby(this);
+    const tale = focused(this);
+    if (tale && !s.sailing && !s.room) {
+      const { n, pos, l: island } = waypoint(this, tale);
+      if (island === l && distance(s.at, pos) <= 21)
+        out.push({ id: "legend", pos, label: n === 1 ? t("制作", "Craft ") + lines(this, tale).item :
+          n === 2 ? t(...actions[tale.story.tool]) : t("交谈 · ", "Talk · ") + lines(this, tale).npc });
+    }
     const finish = () => [
       ...missions.filter((a) => a.priority),
       ...out,
@@ -510,7 +525,7 @@ export class Lake {
       const yieldId = harvest(s, l, o, c);
       let label = "";
       if (yieldId) label = t("采集 · ", "Pick · ") + t(...goods[yieldId]);
-      else if (o.entry) label = o.entry.title;
+      else if (o.entry) label = o.entry.legend ? "✦ " + o.entry.title : o.entry.title;
       else if (o.kind === "door") label = t("进入", "Enter ") + t(...building[l.zone]);
       else if (o.kind in interactionLabels) {
         const [cn, en] = interactionLabels[o.kind as keyof typeof interactionLabels];
