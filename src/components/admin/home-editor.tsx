@@ -616,6 +616,7 @@ export function HomeEditor({
             {toggle("badge")}
             {toggle("clock")}
             {toggle("fishing")}
+            {toggle("voyage")}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {art("logo", "导航图标")}

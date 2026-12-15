@@ -228,6 +228,48 @@
   font: 14px var(--mono);
   letter-spacing: 1px;
 }
+.lake .world .voyage-link {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #241b36eb;
+  color: #ffe4b6;
+  font-weight: 600;
+  border-color: #ffd6998c;
+  white-space: nowrap;
+}
+.lake .world .voyage-link:hover {
+  background: #47304c;
+  border-color: #ffda94;
+}
+.lake .world .ctrl:has(.voyage-link) button {
+  max-width: calc(50% - 88px);
+}
+@media (max-width: 760px) {
+  .lake .ctrl:has(.voyage-link) .time {
+    display: none;
+  }
+  .lake .world .voyage-link {
+    padding: 6px 9px;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .lake .world .ctrl:has(.voyage-link) button {
+    max-width: calc(50% - 61px);
+  }
+}
+@media (max-width: 450px) {
+  .lake .world .ctrl:has(.voyage-link) button {
+    font-size: 0;
+    gap: 0;
+    min-width: 40px;
+    min-height: 34px;
+    justify-content: center;
+  }
+  .lake .world .ctrl:has(.voyage-link) button .ico {
+    width: 18px;
+  }
+}
 .lake #spot-home.spot {
   left: 75.7%;
   top: 60.6%;

@@ -47,5 +47,5 @@ export async function proxy(req: NextRequest) {
   return NextResponse.rewrite(url, { request: { headers } });
 }
 export const config = {
-  matcher: ["/lab", "/zh/lab", "/zh/blog/:path*", "/blog/:slug"],
+  matcher: ["/lab", "/zh/lab", "/zh/blog/:path*", "/blog/:slug", "/zh/world"],
 };

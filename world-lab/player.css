@@ -1,0 +1,540 @@
+/* The reader and creator never share interactive controls. */
+body.playing > header,
+body.playing > main {
+  display: none;
+}
+#player {
+  --gutter: clamp(18px, 3.1vw, 64px);
+  min-height: 560px;
+  height: 100dvh;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff2d9;
+  background: #101329;
+}
+#stage {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -2;
+}
+#player::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: linear-gradient(180deg, #0c0f26a8, transparent 19%, transparent 60%, #060a20bb);
+}
+:where(#player) .story-bar,
+:where(#player) .wordmark,
+:where(#player) .tools,
+:where(#player) .speaker,
+:where(#player) .responses,
+:where(#player) .place-tag,
+:where(#player) .letter,
+#passage {
+  display: flex;
+  align-items: center;
+}
+:where(#player) .story-bar {
+  position: relative;
+  justify-content: space-between;
+  padding: 23px var(--gutter) 0;
+}
+:where(#player) .wordmark {
+  gap: 10px;
+  text-shadow: 0 3px 12px #070a1d;
+}
+:where(#player) .wordmark em {
+  font:
+    italic bold 31px Georgia,
+    serif;
+}
+:where(#player) .wordmark span {
+  font-weight: 600;
+  font-size: 16px;
+  letter-spacing: 3px;
+  border-left: 1px solid #ffffff47;
+  padding-left: 17px;
+  margin-left: 7px;
+}
+:where(#player) .tools {
+  gap: 6px;
+}
+:where(#player) .tools button {
+  background: #10162bbd;
+  border: 1px solid #a5a8dc49;
+  color: #e3e1ef;
+  min-height: 39px;
+}
+:where(#player) .tools button:hover:enabled {
+  background: #262949;
+}
+#studio {
+  margin-left: 5px;
+}
+:where(#player) .place-tag {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 15px;
+  letter-spacing: 2px;
+  color: #fff4d6;
+  gap: 8px;
+  white-space: nowrap;
+  font-weight: 600;
+  text-shadow: 0 2px 6px #11122d;
+  padding: 6px 18px;
+}
+:where(#player) .place-tag:before,
+:where(#player) .place-tag:after {
+  content: "";
+  display: block;
+  width: 32px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #edd8b68f);
+  margin: 0 5px;
+}
+:where(#player) .place-tag:after {
+  transform: rotate(180deg);
+}
+:where(#player) .place-tag svg {
+  color: #ffd290;
+}
+:where(#player) .dialogue {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: clamp(22px, 5.2dvh, 65px);
+  width: min(740px, calc(100% - 44px));
+  border-radius: 16px;
+  box-shadow:
+    0 6px 0 #070a1e80,
+    0 18px 55px #070a1e61,
+    inset 0 0 0 4px #121426;
+  border: 1px solid #9e8067;
+  background: linear-gradient(135deg, #242039f7 0%, #16182dfc 50%, #17192efa);
+  padding: 21px 26px 22px;
+  max-height: 46%;
+  overflow-y: auto;
+  scrollbar-color: #544764 transparent;
+  scrollbar-width: thin;
+  animation: lakeDialogueEnter 0.29s ease-out;
+}
+:where(#player) .speaker {
+  gap: 15px;
+  align-items: center;
+}
+:where(#player) .portrait {
+  height: 53px;
+  width: 53px;
+  border: 1px solid #e3ac78;
+  box-shadow: 0 0 0 3px #342944;
+  overflow: hidden;
+  border-radius: 10px;
+  flex: none;
+}
+:where(#player) .portrait canvas {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  display: block;
+}
+:where(#player) .speaker-name {
+  color: #ffcb8a;
+  font-size: 13px;
+  letter-spacing: 0.7px;
+  line-height: 1.5;
+}
+:where(#player) .line-title {
+  min-width: 0;
+}
+:where(#player) .line-title h2 {
+  font-size: 21px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  margin: 3px 0 0;
+  letter-spacing: 0.5px;
+}
+:where(#player) .chapter {
+  font-size: 12px;
+  color: #b8bbd9;
+  margin-left: auto;
+  letter-spacing: 0.6px;
+  white-space: nowrap;
+  align-self: flex-start;
+  margin-top: 2px;
+}
+:where(#player) .chapter span::after {
+  content: " · ";
+}
+:where(#player) .speech {
+  font-size: 16px;
+  line-height: 1.8;
+  margin: 14px 0 0;
+  color: #e7e3eb;
+  overflow-wrap: anywhere;
+}
+:where(#player) .letter {
+  margin: 11px 0 0;
+  background: #0d1025b8;
+  border: 1px solid #3a384e;
+  border-radius: 7px;
+  padding: 8px 13px;
+  gap: 10px;
+  color: #ffdcab;
+  font-size: 14px;
+  line-height: 1.6;
+}
+:where(#player) .letter[lang="en"] span {
+  font:
+    italic 17px/1.4 Georgia,
+    serif;
+}
+#player[data-scene="tool"] .letter span {
+  background: #b197582f;
+  box-shadow: 0 1px #e5b56f;
+}
+:where(#player) .responses {
+  gap: 12px;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+:where(#player) .responses button {
+  font-weight: 600;
+  gap: 14px;
+  max-width: 100%;
+  font-size: 15px;
+  min-height: 43px;
+  padding: 10px 18px;
+}
+:where(#player) .responses button span {
+  overflow-wrap: anywhere;
+}
+:where(#player) .responses .answer {
+  background: #30293b;
+  border: 1px solid #775b51;
+  color: #ffdaa2;
+  flex: 1;
+  justify-content: space-between;
+}
+:where(#player) .responses .answer:hover:enabled {
+  background: #49354a;
+  border-color: #d4996c;
+  color: #ffe6bd;
+}
+:where(#player) .responses button[aria-invalid="true"] {
+  color: #ecb6b8;
+  border-color: #bd7989;
+}
+#try-again {
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: #ffbdac;
+}
+#passage,
+:where(#player) .dialogue {
+  z-index: 1;
+}
+#passage {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 15%;
+  gap: 14px;
+  width: max-content;
+  max-width: 90%;
+  background: #10132bcb;
+  padding: 12px 22px;
+  color: #ffe1aa;
+  border: 1px solid #b4a3a05c;
+  border-radius: 10px;
+  font-size: 16px;
+  letter-spacing: 1px;
+  animation: lakeDialogueEnter 0.2s ease-out;
+}
+@keyframes lakeDialogueEnter {
+  from {
+    opacity: 0;
+    translate: 0 5px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+#passage svg {
+  width: 21px;
+  height: 21px;
+}
+#player.still * {
+  animation: none !important;
+}
+#unsaved {
+  position: absolute;
+  left: 50%;
+  top: 80px;
+  transform: translateX(-50%);
+  color: #ffdfa2;
+  background: #15172e;
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+:where(#logbook) .log-entry {
+  overflow-wrap: anywhere;
+}
+:where(#logbook) .log-entry + .log-entry {
+  border-top: 1px dashed #434359;
+  padding-top: 15px;
+}
+#letters .log-entry + .log-entry {
+  margin-top: 15px;
+}
+#older {
+  margin-top: 10px;
+}
+:where(#player) .responses.ending .outline {
+  white-space: nowrap;
+}
+#player[data-scene="invite"] .chapter {
+  display: none;
+}
+:where(#logbook) .log-entry h3 {
+  margin: 0 0 5px;
+  color: #ffcd89;
+}
+:where(#logbook) .log-entry b {
+  font-weight: 500;
+}
+:where(#logbook) .log-entry p {
+  color: #a9b1ce;
+  margin: 6px 0;
+  font-size: 13px;
+}
+:where(#logbook) .log-entry summary {
+  cursor: pointer;
+  margin: 7px 0;
+  font-size: 13px;
+  color: #a1dccd;
+}
+:where(#logbook) .log-entry details p {
+  color: #d3d3e1;
+}
+@media (min-width: 621px) and (max-width: 1000px) {
+  :where(#player) .place-tag::before,
+  :where(#player) .place-tag::after {
+    display: none;
+  }
+  :where(#player) .place-tag {
+    font-size: 14px;
+    letter-spacing: 1px;
+  }
+}
+@media (max-width: 880px) {
+  :where(#player) .tools span {
+    display: none;
+  }
+  :where(#player) .tools #journal {
+    padding: 9px;
+  }
+  :where(#player) .wordmark span {
+    display: none;
+  }
+  :where(#player) .dialogue {
+    bottom: 23px;
+  }
+}
+@media (max-width: 620px) {
+  :where(#player) .story-bar {
+    padding: 14px 14px 0;
+  }
+  :where(#player) .wordmark {
+    gap: 6px;
+  }
+  :where(#player) .wordmark em {
+    font-size: 24px;
+  }
+  :where(#player) .tools {
+    gap: 5px;
+  }
+  :where(#player) .tools button,
+  :where(#player) .tools #journal {
+    font-size: 12px;
+    min-height: 35px;
+    padding: 7px 8px;
+  }
+  #studio {
+    margin-left: 0;
+  }
+  :where(#player) .place-tag {
+    top: 61px;
+    font-size: 13px;
+  }
+  :where(#player) .place-tag svg {
+    height: 15px;
+  }
+  :where(#player) .dialogue {
+    padding: 16px 17px 18px;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    width: calc(100% - 24px);
+    max-height: 51%;
+    border-radius: 13px;
+  }
+  :where(#player) .speaker {
+    gap: 11px;
+  }
+  :where(#player) .portrait {
+    width: 43px;
+    height: 43px;
+  }
+  :where(#player) .line-title h2 {
+    font-size: 17px;
+  }
+  :where(#player) .speaker-name {
+    font-size: 12px;
+  }
+  :where(#player) .chapter {
+    font-size: 11px;
+    line-height: 1.55;
+    align-self: center;
+    text-align: right;
+  }
+  :where(#player) .chapter span {
+    display: block;
+  }
+  :where(#player) .chapter span::after {
+    content: none;
+  }
+  :where(#player) .speech {
+    font-size: 14px;
+    line-height: 1.74;
+    margin: 11px 0 0;
+  }
+  :where(#player) .letter {
+    font-size: 13px;
+    margin-top: 8px;
+    padding: 7px 8px;
+  }
+  :where(#player) .letter[lang="en"] span {
+    font-size: 15px;
+  }
+  :where(#player) .responses {
+    margin-top: 12px;
+    gap: 8px;
+  }
+  :where(#player) .responses button {
+    font-size: 14px;
+    gap: 5px;
+    padding: 8px 11px;
+  }
+  :where(#player) .responses .primary {
+    width: 100%;
+  }
+  :where(#player) .responses.ending .primary {
+    flex: 1;
+  }
+  :where(#player) .responses.ending #finish-book.outline svg {
+    display: none;
+  }
+  :where(#player) .responses.ending button {
+    font-size: 13px;
+    padding: 8px;
+    gap: 5px;
+  }
+  :where(#player) .chapter {
+    white-space: normal;
+    max-width: 28%;
+  }
+  :where(#player) .line-title {
+    flex: 1;
+  }
+  :where(#player) .responses.chapters {
+    flex-direction: column;
+  }
+  :where(#player) .responses.chapters button {
+    width: 100%;
+    text-align: left;
+  }
+  :where(#player) .responses:not(.chapters) .answer {
+    justify-content: center;
+  }
+  :where(#player) .responses:not(.chapters) .answer svg {
+    display: none;
+  }
+  #passage {
+    font-size: 14px;
+    gap: 9px;
+    bottom: 20%;
+  }
+  #play {
+    font-size: 13px;
+  }
+  #play .icon-svg {
+    display: none;
+  }
+  body:not(.playing):has(> #player) header .fire,
+  body:not(.playing):has(> #player) header h1 em {
+    display: none;
+  }
+  body:not(.playing):has(> #player) header h1 span {
+    display: block;
+    border: none;
+    padding: 0;
+    margin: 0;
+    letter-spacing: 0;
+  }
+  body:not(.playing):has(> #player) header {
+    gap: 4px;
+  }
+}
+@media (max-width: 436px) {
+  body:not(.playing):has(> #player) header h1 {
+    display: none;
+  }
+  body:not(.playing):has(> #player) header .actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  #play {
+    margin-right: auto;
+  }
+}
+@media (max-width: 359px) {
+  :where(#player) .chapter {
+    display: none;
+  }
+  :where(#player) .dialogue {
+    padding: 14px;
+  }
+  :where(#player) .responses button {
+    font-size: 13px;
+    padding: 8px;
+  }
+}
+@media (max-height: 720px) and (min-width: 621px) {
+  :where(#player) .dialogue {
+    bottom: 14px;
+    padding: 15px 19px;
+  }
+  :where(#player) .speech,
+  :where(#player) .responses {
+    margin-top: 9px;
+  }
+  :where(#player) .line-title h2 {
+    font-size: 18px;
+  }
+  :where(#player) .speech {
+    line-height: 1.6;
+    font-size: 15px;
+  }
+  :where(#player) .portrait {
+    width: 44px;
+    height: 44px;
+  }
+}

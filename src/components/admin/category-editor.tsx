@@ -289,6 +289,25 @@ export function CategoryEditor({
                       )}
                     </label>
                   ))}
+                  <label className="admin-field min-w-0">
+                    星落湖 · 文章所在岛屿
+                    <select
+                      className="admin-input mt-1.5"
+                      value={c.island || ""}
+                      onChange={(event) =>
+                        update(i, { island: (event.target.value || undefined) as Category["island"] })
+                      }
+                    >
+                      <option value="">按分类和内容自动分配</option>
+                      <option value="seo">远灯港</option>
+                      <option value="indie">晶石工坊</option>
+                      <option value="study">藏书林</option>
+                      <option value="life">花信屿</option>
+                      <option value="ai">观星台</option>
+                      <option value="startup">风帆集市</option>
+                    </select>
+                    <small className="block mt-1 text-muted-foreground">保存后，同分类的公开文章一起移岛。换回原岛会保留原址。</small>
+                  </label>
                 </div>
               )}
             </section>

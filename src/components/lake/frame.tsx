@@ -25,6 +25,7 @@ import {
   Moon,
   Search,
   SlidersHorizontal,
+  Ship,
   Sun,
   Volume2,
   VolumeX,
@@ -519,7 +520,7 @@ export function LakeFrame({
               </button>
             </div>
             {panel === "map" && !hidden.includes("passport") && (
-              <Passport cn={cn} />
+              <Passport cn={cn} voyage={!hidden.includes("voyage")} />
             )}
             {panel === "map" && (
               <div className="lake-map">
@@ -667,6 +668,12 @@ export function LakeHero({
           <MapIcon className="ico" />
           {copy.map}
         </button>
+        {!hidden.includes("voyage") && (
+          <Link href={cn ? "/zh/world" : "/world"} prefetch={false} className="lake-button voyage-link">
+            <Ship className="ico" aria-hidden />
+            {cn ? "星落湖" : "Starfall Lake"}
+          </Link>
+        )}
         <button onClick={() => open("settings")}>
           {time === 3 ? <Moon className="ico" /> : <Sun className="ico" />}
           {image ? (
@@ -699,19 +706,21 @@ function award(key: string) {
     localStorage.setItem("lake-badge:" + key, "1");
   } catch {}
 }
-function Passport({ cn }: { cn: boolean }) {
-  const [awards, set] = useState<string[]>([]);
-  const badges = [
+const passportBadges = [
     ["fish", "湖畔渔夫", "Angler"],
     ["snow", "冬日旅人", "Snowfall"],
     ["reader", "图书馆常客", "Reader"],
     ["builder", "工坊访客", "Maker"],
-  ];
+    ["ferryman", "星落湖摆渡人", "Starfall ferryman"],
+];
+function Passport({ cn, voyage }: { cn: boolean; voyage: boolean }) {
+  const [awards, set] = useState<string[]>([]);
+  const badges = passportBadges.filter(([key]) => voyage || key !== "ferryman");
   useEffect(() => {
     const id = requestAnimationFrame(() => {
       try {
         set(
-          ["fish", "snow", "reader", "builder"].filter((k) =>
+          passportBadges.map(([key]) => key).filter((k) =>
             localStorage.getItem("lake-badge:" + k),
           ),
         );
@@ -722,7 +731,7 @@ function Passport({ cn }: { cn: boolean }) {
   return (
     <details className="my-3 text-sm">
       <summary>
-        {cn ? "湖畔护照 · 本机" : "Local passport"} {awards.length}/4
+        {cn ? "湖畔护照 · 本机" : "Local passport"} {badges.filter(([key]) => awards.includes(key)).length}/{badges.length}
       </summary>
       {badges.map(([k, zh, en]) => (
         <p key={k} className="my-2">

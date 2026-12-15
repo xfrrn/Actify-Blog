@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>星落湖 · Actify</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/lab.css" />
+    <link rel="stylesheet" href="/player.css" />
+    <script type="module" src="/ui.mjs"></script>
+  </head>
+  <body class="playing">
+    <section id="player" hidden aria-label="星落湖故事">
+      <canvas id="stage" role="img" aria-label="船上的视角"></canvas>
+      <div class="story-bar">
+        <div class="wordmark"><i class="fire"></i><em>Actify</em><span>星落湖</span></div>
+        <div class="tools">
+          <button class="icon" id="motion" aria-label="减少动态效果"></button>
+          <button id="journal" data-icon="NotebookText" title="旅途记录" aria-label="旅途记录">
+            <span>旅途记录</span>
+          </button>
+          <button id="studio" data-icon="Settings2">创作模式</button>
+        </div>
+      </div>
+      <div class="place-tag" id="location"></div>
+      <div class="dialogue" id="dialogue" aria-live="polite"></div>
+      <div id="passage" role="status" hidden></div>
+      <div id="unsaved" role="alert" hidden>存档不可写，当前进度仅在本次会话有效</div>
+    </section>
+    <dialog id="logbook" aria-labelledby="log-title">
+      <div class="dialog-head">
+        <h2 id="log-title">旅途记录</h2>
+        <button class="icon" data-close data-icon="X" aria-label="关闭"></button>
+      </div>
+      <div id="pages" class="body"></div>
+      <div class="foot">
+        <button id="replay" data-icon="RotateCcw">从头体验</button
+        ><button data-close class="primary">回到船上</button>
+      </div>
+    </dialog>
+    <header>
+      <h1><i class="fire"></i><em>Actify</em><span>世界生成实验室</span></h1>
+      <div class="actions">
+        <button class="outline" id="play" data-icon="Ship">返回故事</button>
+        <span id="saved" title="数据只保存在本机当前浏览器"></span>
+        <button
+          class="icon"
+          id="undo"
+          title="撤销上次内容修改"
+          aria-label="撤销上次内容修改"
+          disabled
+          data-icon="Undo2"
+        ></button>
+        <button
+          id="open-save"
+          class="outline"
+          aria-label="管理存档"
+          title="管理存档"
+          data-icon="FolderOpen"
+        >
+          <span>存档</span>
+        </button>
+        <button id="publish" class="primary" data-icon="Plus">模拟发布</button>
+      </div>
+    </header>
+    <main>
+      <section id="lake" aria-label="星落湖地图">
+        <canvas id="view" role="img" aria-label="星落湖"></canvas>
+        <div id="pins"></div>
+        <div class="place">
+          <h2>星落湖</h2>
+          <p id="count"></p>
+        </div>
+        <div class="top-tools glass">
+          <button id="day" aria-label="切换昼夜"></button>
+          <button id="pause" class="icon"></button>
+        </div>
+        <div class="zooms glass">
+          <button class="icon" aria-label="放大" title="放大" id="plus" data-icon="Plus"></button>
+          <button class="icon" aria-label="缩小" title="缩小" id="minus" data-icon="Minus"></button>
+          <button
+            class="icon"
+            aria-label="查看全图"
+            title="查看全图"
+            id="fit"
+            data-icon="Maximize"
+          ></button>
+          <button
+            class="icon"
+            aria-label="定位当前岛屿"
+            title="定位当前岛屿"
+            id="aim"
+            data-icon="Crosshair"
+          ></button>
+        </div>
+        <div id="levels" class="glass" role="group" aria-label="切换独立的模拟存档">
+          <span title="每档都是一个可独立修改的世界">初始规模</span>
+          <button data-size="0">空白</button><button data-size="10">10 条</button>
+          <button data-size="100">100 条</button><button data-size="1000">1,000 条</button>
+        </div>
+        <div id="toast" hidden role="status"></div>
+      </section>
+      <aside>
+        <nav aria-label="世界面板">
+          <button data-view="place" data-icon="Compass">探索</button>
+          <button data-view="book" data-icon="BookOpen">内容簿</button>
+          <button data-view="history" data-icon="History">变迁</button>
+        </nav>
+        <div class="scroll" id="panel">
+          <section id="place"></section>
+          <section id="book" hidden>
+            <div class="search">
+              <i data-icon="Search"></i
+              ><input type="search" id="query" placeholder="搜索标题、标签或系列" aria-label="搜索内容" />
+            </div>
+            <div id="filters" class="toggle">
+              <button data-filter="all">全部</button><button data-filter="post">文章</button
+              ><button data-filter="project">作品</button><button data-filter="note">短记</button
+              ><button data-filter="off">已撤回</button>
+            </div>
+            <div id="results"></div>
+          </section>
+          <section id="history" hidden></section>
+        </div>
+      </aside>
+    </main>
+    <dialog id="editor" aria-labelledby="editor-heading">
+      <form id="form">
+        <div class="dialog-head">
+          <h2 id="editor-heading">模拟发布</h2>
+          <button type="button" class="icon" data-close data-icon="X" aria-label="关闭"></button>
+        </div>
+        <div class="body">
+          <div id="types" class="toggle">
+            <button type="button" data-kind="post" data-icon="Feather">文章</button
+            ><button type="button" data-kind="project" data-icon="Box">作品</button
+            ><button type="button" data-kind="note" data-icon="Leaf">短记</button>
+          </div>
+          <label
+            ><span id="name-label">标题</span
+            ><input id="title" required maxlength="120" autocomplete="off" placeholder="这次你想记录什么？"
+          /></label>
+          <div class="inline">
+            <label data-post>分类<select id="category"></select></label>
+            <label data-project
+              >开发状态<select id="status">
+                <option value="Building">开发中</option>
+                <option value="Live">已上线</option>
+                <option value="Archived">已归档</option>
+              </select></label
+            >
+            <label
+              ><span id="tags-label">标签</span><input id="tags" maxlength="240" placeholder="用逗号分隔"
+            /></label>
+          </div>
+          <label data-post>关联作品<select id="project"></select></label>
+          <div class="inline" data-post>
+            <label>系列<input id="series" maxlength="100" placeholder="可选" /></label>
+            <label>章节<input type="number" min="0" max="9999" id="chapter" placeholder="可选" /></label>
+          </div>
+          <div class="preview" id="effect" role="status"></div>
+          <p class="note">仅在当前模拟存档生效，博客和正式后台不会收到这些内容。</p>
+        </div>
+        <div class="foot">
+          <button id="withdraw" type="button" class="danger" hidden>撤回</button>
+          <button type="button" data-close>取消</button>
+          <button class="primary" type="submit" id="apply">模拟发布</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="vault" aria-labelledby="vault-title">
+      <div class="dialog-head">
+        <h2 id="vault-title">世界存档</h2>
+        <button class="icon" data-close data-icon="X" aria-label="关闭"></button>
+      </div>
+      <div class="body">
+        <p id="meta"></p>
+        <p class="note">
+          四个样本世界独立保存。切换规模不会覆盖其他世界。数据只存于当前浏览器，可导出到本机备份。
+        </p>
+        <div class="inline">
+          <button id="export" class="outline" data-icon="Download">导出当前存档</button>
+          <button id="import" class="outline" data-icon="Upload">从文件恢复</button>
+          <input type="file" id="restore" accept="application/json,.json" hidden />
+        </div>
+        <hr />
+        <label>地形种子<input id="seed" type="number" min="1" max="4294967295" step="1" required /></label>
+        <p class="note">更换种子会重新生成当前世界的岛屿位置、植被与外观。内容和故事进度会保留。</p>
+        <div class="inline">
+          <button id="roll" class="outline" data-icon="Dices">随机种子</button>
+          <button id="reshape" class="primary">应用种子</button>
+        </div>
+        <p id="save-error" class="error" role="alert"></p>
+      </div>
+    </dialog>
+    <dialog id="question" aria-labelledby="question-title">
+      <div class="dialog-head"><h2 id="question-title">确认操作</h2></div>
+      <p class="body" id="confirm-text"></p>
+      <div class="foot">
+        <button data-close>取消</button><button id="confirm" class="primary">确定</button>
+      </div>
+    </dialog>
+  </body>
+</html>

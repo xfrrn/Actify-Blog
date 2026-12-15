@@ -1,0 +1,208 @@
+.lake-game {
+  color-scheme: dark;
+  color: #fff2d9;
+  background: #101329;
+  min-height: 100dvh;
+  font:
+    14px/1.6 "Segoe UI",
+    "Microsoft YaHei UI",
+    "PingFang SC",
+    sans-serif;
+}
+.lake-game [hidden],
+.lake-game #dialogue:empty {
+  display: none !important;
+}
+.lake-game h2 {
+  font-weight: 700;
+}
+.lake-game .fire {
+  display: block;
+  width: 31px;
+  height: 31px;
+  flex: none;
+  background: url("/lake-symbols.svg") 0 0/500% 100% no-repeat;
+  image-rendering: pixelated;
+}
+.lake-game .wordmark em {
+  max-width: 16vw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lake-game :where(button, .back-link) {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  min-width: 0;
+  line-height: 1.45;
+  padding: 8px 13px;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.lake-game svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.lake-game :is(button, a):focus-visible {
+  outline: 2px solid #ffe795;
+  outline-offset: 2px;
+}
+.lake-game button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.lake-game .primary {
+  background: #ffcf8c;
+  box-shadow: 0 2px 0 #ae684b;
+  color: #2d1b24;
+  font-weight: 650;
+}
+.lake-game .primary:hover {
+  background: #ffdda7;
+}
+.lake-game .outline,
+.lake-game .tools .back-link {
+  border-color: #a5a8dc49;
+  color: #e3e1ef;
+  background: #10162bbd;
+  min-height: 39px;
+}
+.lake-game .outline:hover,
+.lake-game .tools .back-link:hover {
+  background: #262949;
+}
+.lake-game dialog {
+  margin: auto;
+  width: min(500px, calc(100vw - 26px));
+  max-height: 90dvh;
+  color: inherit;
+  background: #171927;
+  border: 1px solid #41445e;
+  box-shadow: 0 20px 90px #04081db3;
+  border-radius: 17px;
+  scrollbar-width: thin;
+}
+.lake-game dialog::backdrop {
+  background: #08091da8;
+}
+.lake-game .body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 15px;
+  padding: 20px;
+}
+.lake-game .dialog-head,
+.lake-game .foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 20px;
+  gap: 6px;
+}
+.lake-game .dialog-head {
+  font-size: 19px;
+  border-bottom: 1px solid #34344c;
+}
+.lake-game .foot {
+  border-top: 1px solid #34344c;
+  flex-wrap: wrap;
+}
+.lake-game .collection {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.lake-game .collection span {
+  font-size: 13px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: #323044;
+  color: #ffcf8c;
+}
+.lake-game .log-entry a {
+  color: #a1dccd;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.lake-game .log-entry h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+.lake-game .chapter {
+  max-width: 32%;
+  white-space: normal;
+  text-align: right;
+  text-wrap: balance;
+}
+.lake-game .line-title {
+  flex: 1;
+}
+.lake-game #player[data-scene="invite"] .chapter {
+  display: none;
+}
+.lake-game #unsaved {
+  max-width: 90%;
+  width: max-content;
+}
+.lake-game .mail-status {
+  color: #b7b9d3;
+  margin-top: 8px;
+  font-size: 13px;
+}
+@media (max-width: 960px) {
+  .lake-game .wordmark span {
+    display: none;
+  }
+}
+@media (max-width: 730px) {
+  .lake-game .place-tag:before,
+  .lake-game .place-tag:after {
+    display: none;
+  }
+  .lake-game .tools button,
+  .lake-game .tools .back-link {
+    padding: 7px 8px;
+    min-height: 35px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 620px) {
+  .lake-game .wordmark em {
+    max-width: 23vw;
+  }
+  .lake-game .fire {
+    height: 23px;
+    width: 23px;
+  }
+  .lake-game .foot {
+    padding: 12px;
+  }
+  .lake-game .foot button {
+    padding: 8px;
+  }
+  .lake-game:lang(en) .chapter {
+    display: none;
+  }
+  .lake-game:lang(en) .responses:not(.chapters) .answer {
+    line-height: 1.2;
+  }
+  .lake-game:lang(en) .responses.ending svg {
+    display: none;
+  }
+  .lake-game .responses.ending .back-link {
+    flex: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lake-game * {
+    transition: none;
+    animation: none;
+  }
+}

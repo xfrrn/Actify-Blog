@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { database, transaction } from "./cms-db.ts";
+import { reservePublished } from "./world/published.ts";
 import {
   postSchema,
   projectSchema,
@@ -283,6 +284,8 @@ export async function updateContent<K extends Kind>(
           id,
         ],
       );
+      if (published && ["publish", "unpublish"].includes(input.action))
+        await reservePublished(db, id);
       return record<K>(result.rows[0]);
     });
   } catch (error) {
@@ -338,6 +341,7 @@ export async function publishDue() {
           "DELETE FROM schedule WHERE content_id=$1 AND locale=$2",
           [id, locale],
         );
+        await reservePublished(db, id);
         count++;
       }
     }

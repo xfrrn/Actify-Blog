@@ -7,6 +7,7 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY next.config.mjs postcss.config.mjs tsconfig.json ./
 COPY public ./public
 COPY src ./src
+COPY world-lab/art.mjs world-lab/stage.mjs world-lab/keepsakes.mjs world-lab/player.mjs world-lab/player.css ./world-lab/
 RUN pnpm build && rm -rf .next/cache
 
 FROM node:24.24.0-bookworm-slim

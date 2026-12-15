@@ -3,6 +3,7 @@ import { cache } from "react";
 import { z } from "zod";
 import { getSiteData, DATA } from "@/data/site";
 import { database, transaction } from "./cms-db";
+import { reservePublished } from "./world/published";
 import { CmsError, lockMediaReferences } from "./cms-store";
 import { slugSchema, translationSchema } from "./cms-types";
 import { nowPages, type UpdateItem } from "./now-links";
@@ -350,12 +351,15 @@ export async function saveConfig(value: unknown) {
     }
     const {
       rows: [saved],
-    } = await db.query<Config>(
-      "UPDATE site_config SET settings=$1,version=version+1 WHERE id=1 AND version=$2 RETURNING version,settings",
+    } = await db.query<Config & { remap: boolean }>(
+      `WITH previous AS (SELECT settings->'categories' AS catalog FROM site_config WHERE id=1)
+       UPDATE site_config SET settings=$1,version=version+1 WHERE id=1 AND version=$2
+       RETURNING version,settings,(settings->'categories' IS DISTINCT FROM (SELECT catalog FROM previous)) AS remap`,
       [settings, version],
     );
     if (!saved)
       throw new CmsError(409, "设置已在另一页面修改，请复制改动并刷新。");
-    return saved;
+    if (saved.remap) await reservePublished(db);
+    return { version: saved.version, settings: saved.settings };
   });
 }

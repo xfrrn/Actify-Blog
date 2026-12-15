@@ -21,6 +21,7 @@ const category = z.object({
   description: z.string().trim().max(240),
   descriptionEn: z.string().trim().max(240),
   visible: z.boolean(),
+  island: z.enum(["seo", "indie", "study", "life", "ai", "startup"]).optional(),
 });
 export type Category = z.infer<typeof category>;
 const normalize = (value: string) => value.trim().toLowerCase();

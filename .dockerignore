@@ -8,3 +8,10 @@
 !public/**
 !src/
 !src/**
+!world-lab/
+world-lab/*
+!world-lab/art.mjs
+!world-lab/player.mjs
+!world-lab/keepsakes.mjs
+!world-lab/stage.mjs
+!world-lab/player.css

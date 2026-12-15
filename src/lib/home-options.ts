@@ -22,6 +22,7 @@ export const switches = {
   hotWork: "电脑入口",
   hotPost: "邮箱入口",
   fishing: "钓鱼彩蛋",
+  voyage: "星落湖故事入口",
   sound: "湖浪声按钮",
   clock: "时钟",
   passport: "湖畔护照",

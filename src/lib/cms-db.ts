@@ -1,5 +1,6 @@
 import { Pool, type PoolClient } from "pg";
 import { resolve } from "node:path";
+import { initLake } from "./world/published.ts";
 
 export function dataDirectory() {
   return resolve(/* turbopackIgnore: true */ process.env.DATA_DIR || ".data");
@@ -52,6 +53,8 @@ export async function database() {
     CREATE INDEX IF NOT EXISTS schedule_due ON schedule(due) WHERE error IS NULL;
     CREATE TABLE IF NOT EXISTS readers(id serial PRIMARY KEY,email text NOT NULL UNIQUE,locale text NOT NULL,topic text NOT NULL DEFAULT '',subscribed boolean NOT NULL DEFAULT false);
     CREATE TABLE IF NOT EXISTS reader_keys(hash text PRIMARY KEY,reader_id int NOT NULL REFERENCES readers(id) ON DELETE CASCADE,purpose text NOT NULL,expires timestamptz NOT NULL);
+    CREATE TABLE IF NOT EXISTS reader_saves(reader_id int PRIMARY KEY REFERENCES readers(id) ON DELETE CASCADE,
+      revision integer NOT NULL DEFAULT 1, profile jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now());
     CREATE TABLE IF NOT EXISTS bookmarks(reader_id int NOT NULL REFERENCES readers(id) ON DELETE CASCADE,slug text NOT NULL,PRIMARY KEY(reader_id,slug));
     CREATE TABLE IF NOT EXISTS digests(reader_id int NOT NULL REFERENCES readers(id) ON DELETE CASCADE,week date NOT NULL,state text NOT NULL,PRIMARY KEY(reader_id,week));
     CREATE TABLE IF NOT EXISTS experiments(id serial PRIMARY KEY,version int NOT NULL DEFAULT 1,details jsonb NOT NULL);
@@ -74,6 +77,7 @@ export async function database() {
     CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, expires BIGINT NOT NULL, credential TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS rate_limits (key TEXT PRIMARY KEY, count INTEGER NOT NULL, expires BIGINT NOT NULL);
         `);
+        await initLake(client);
         await client.query("COMMIT");
       } catch (error) {
         await client.query("ROLLBACK");
