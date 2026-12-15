@@ -78,9 +78,24 @@
     transform 0.2s,
     color 0.2s;
 }
-.lake .journal a.story:hover h3,
+.lake .journal a.story:is(:hover, :focus-visible) h3,
 .home-rail a:hover {
   color: var(--peach);
+}
+.lake .journal a.story:hover {
+  transform: none;
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .lake[data-paused="false"] .journal a.story > :is(img, canvas),
+  .lake[data-paused="false"] .journal a.story .update-arrow {
+    transition: transform .22s ease-out;
+  }
+  .lake[data-paused="false"] .journal a.story:is(:hover, :focus-visible) > :is(img, canvas) {
+    transform: translateY(-3px);
+  }
+  .lake[data-paused="false"] .journal a.story:is(:hover, :focus-visible) .update-arrow {
+    transform: translateX(3px);
+  }
 }
 .lake .journal .byline {
   flex-wrap: wrap;

@@ -1,3 +1,5 @@
+import type { PoolClient } from "pg";
+import type { StorySource } from "./source.ts";
 import { transaction } from "../cms-db.ts";
 import { readSource, topics } from "./source.ts";
 import { budget, config, monthSQL } from "./service.ts";
@@ -10,6 +12,28 @@ import {
   requestEpisode,
   type Precedent,
 } from "./model.ts";
+
+export async function precedents(
+  db: PoolClient,
+  id: string,
+  source: StorySource,
+): Promise<Precedent[]> {
+  return (
+    await db.query(
+      `SELECT ref,title AS subject,result->'zh'->>'npc' AS npc,
+      result->'zh'->>'thread' AS thread, result->'zh'->>'ending' AS ending,
+      result->>'tool' AS tool, topics && $4::text[] AS "sameSeries" FROM lake_stories
+      WHERE active AND status='live' AND content_id<>$1 AND (zone=$2 OR topics && $3::text[])
+      ORDER BY "sameSeries" DESC,(topics && $3::text[]) DESC,(zone=$2) DESC,updated_at DESC,id DESC LIMIT 12`,
+      [
+        id,
+        source.zone,
+        topics(source),
+        "series" in source && source.series ? ["series/" + source.series.toLowerCase()] : [],
+      ],
+    )
+  ).rows;
+}
 
 async function claim() {
   return transaction(async (db) => {
@@ -46,21 +70,7 @@ async function claim() {
     } catch {
       return stop("密钥不可用，请检查密钥和服务商。");
     }
-    const prior: Precedent[] = (
-      await db.query(
-        `SELECT ref,title AS subject,result->'zh'->>'npc' AS npc,
-      result->'zh'->>'thread' AS thread, result->'zh'->>'ending' AS ending,
-      result->>'tool' AS tool, topics && $4::text[] AS "sameSeries" FROM lake_stories
-      WHERE active AND status='live' AND content_id<>$1 AND (zone=$2 OR topics && $3::text[])
-      ORDER BY "sameSeries" DESC,(topics && $3::text[]) DESC,(zone=$2) DESC,updated_at DESC,id DESC LIMIT 12`,
-        [
-          job.content_id,
-          source.zone,
-          topics(source),
-          "series" in source && source.series ? ["series/" + source.series.toLowerCase()] : [],
-        ],
-      )
-    ).rows;
+    const prior = await precedents(db, job.content_id, source);
     const body = compose(source, prior, p);
     const cap = local ? 0 : reserve(p, body);
     const bill = await budget(db);

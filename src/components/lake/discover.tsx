@@ -201,7 +201,7 @@ export function Discover({
   return (
     <>
       {saved && (
-        <Link href="/reader" className="lake-more" onClick={close}>
+        <Link href={cn ? "/zh/reader" : "/reader"} className="lake-more" onClick={close}>
           {cn ? "读者账户与订阅" : "Account and subscriptions"} ↗
         </Link>
       )}

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import type { Feedback, FeedbackStatus } from "@/lib/feedback";
 import { adminApi, jsonBody, message } from "./api";
 import { Pagination } from "./content-list";
+import { usePaneMotion } from "@/components/layout/motion";
 
 const readKey = "actify-studio:read-feedback";
 export function FeedbackList() {
@@ -38,6 +39,7 @@ export function FeedbackList() {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const request = useRef(0);
+  const messages = usePaneMotion<HTMLUListElement>(result);
   const cancelLoad = useCallback(() => {
     ++request.current;
   }, []);
@@ -128,7 +130,7 @@ export function FeedbackList() {
         result.items.every((m) => seen.includes(m.id)) && (
           <p className="studio-empty">本页已全部阅读。</p>
         )}
-      <ul className="divide-y">
+      <ul className="divide-y" ref={messages}>
         {result.items
           .filter((item) => !onlyUnread || !seen.includes(item.id))
           .map((item) => (

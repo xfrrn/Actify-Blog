@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { useUnsavedChanges } from "./shell";
@@ -9,6 +10,7 @@ import { LivePreview, type PreviewData } from "./live-preview";
 import { Undo2, Redo2 } from "lucide-react";
 import { HomeEditor, type HomePanel } from "./home-editor";
 import { MediaPicker } from "./media-library";
+import { swapLayout, usePaneMotion } from "@/components/layout/motion";
 export function SettingsEditor({
   initial,
   visual: initialMode,
@@ -41,6 +43,12 @@ export function SettingsEditor({
   const { setDirty } = useUnsavedChanges(),
     dirty = JSON.stringify(saved.settings) !== JSON.stringify(s),
     p = s[lang];
+  const fields = usePaneMotion<HTMLFieldSetElement>(
+    `${panel}-${lang}`,
+    visual && (panel === "profile" || panel === "site")
+      ? `:scope > .settings-${panel}`
+      : ".home-config > #home-targets ~ :not(dialog)",
+  );
   useEffect(() => {
     setDirty(dirty);
     return () => setDirty(false);
@@ -224,10 +232,10 @@ export function SettingsEditor({
         <h1 className="admin-title">{visual ? "首页定制" : "网站设置"}</h1>
         <button
           className="switch-edit"
-          onClick={() => {
+          onClick={() => swapLayout("settings", () => {
             mode(!visual);
             choose("layout");
-          }}
+          })}
         >
           {visual ? "表单模式" : "可视化编辑"}
         </button>
@@ -255,7 +263,7 @@ export function SettingsEditor({
         </Button>
       </div>
       <div className="settings-body">
-        <fieldset disabled={busy} className="settings-fields space-y-5 min-w-0">
+        <fieldset ref={fields} disabled={busy} className="settings-fields space-y-5 min-w-0">
           <HomeEditor
             selected={selection.key}
             highlight={select}
@@ -269,6 +277,7 @@ export function SettingsEditor({
           />
           <section className="sheet settings-site">
             <h2>身份与联系方式</h2>
+            <Link className="block underline my-3 text-sm" href="/admin/settings/email">读者登录与 QQ 邮箱发信设置 →</Link>
             <div className="grid gap-4 sm:grid-cols-2">
               {field("网站名称", s.name, (name) => change({ name }))}
               <div>

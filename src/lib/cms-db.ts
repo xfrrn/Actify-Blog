@@ -2,6 +2,7 @@ import { Pool, type PoolClient } from "pg";
 import { resolve } from "node:path";
 import { initLake } from "./world/published.ts";
 import { initStories } from "./lake-ai/source.ts";
+import { initBottles } from "./drift/schema.ts";
 
 export function dataDirectory() {
   return resolve(/* turbopackIgnore: true */ process.env.DATA_DIR || ".data");
@@ -53,6 +54,13 @@ export async function database() {
       due timestamptz NOT NULL,slug text NOT NULL,snapshot jsonb NOT NULL,error text, PRIMARY KEY(content_id,locale));
     CREATE INDEX IF NOT EXISTS schedule_due ON schedule(due) WHERE error IS NULL;
     CREATE TABLE IF NOT EXISTS readers(id serial PRIMARY KEY,email text NOT NULL UNIQUE,locale text NOT NULL,topic text NOT NULL DEFAULT '',subscribed boolean NOT NULL DEFAULT false);
+    CREATE TABLE IF NOT EXISTS reader_challenges(
+      ticket text PRIMARY KEY, proof text NOT NULL, tries int NOT NULL DEFAULT 0,
+      expires timestamptz NOT NULL, locale text NOT NULL);
+    CREATE INDEX IF NOT EXISTS reader_codes_expiry ON reader_challenges(expires);
+    CREATE TABLE IF NOT EXISTS reader_mail(
+      id integer PRIMARY KEY CHECK (id=1), version integer NOT NULL,
+      sender text NOT NULL, secret text NOT NULL, enabled boolean NOT NULL DEFAULT false);
     CREATE TABLE IF NOT EXISTS reader_keys(hash text PRIMARY KEY,reader_id int NOT NULL REFERENCES readers(id) ON DELETE CASCADE,purpose text NOT NULL,expires timestamptz NOT NULL);
     CREATE TABLE IF NOT EXISTS reader_saves(reader_id int PRIMARY KEY REFERENCES readers(id) ON DELETE CASCADE,
       revision integer NOT NULL DEFAULT 1, profile jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now());
@@ -80,6 +88,7 @@ export async function database() {
         `);
         await initLake(client);
         await initStories(client);
+        await initBottles(client);
         await client.query("COMMIT");
       } catch (error) {
         await client.query("ROLLBACK");

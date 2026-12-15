@@ -51,6 +51,7 @@ export function locate(g: Lake, a: Tale) {
   );
 }
 export function focus(g: Lake, a?: Tale) {
+  delete g.s.mail.find;
   g.s.mail.errand = a?.story.ref;
   g.s.goal = a ? waypoint(g, a).l.key : "";
 }

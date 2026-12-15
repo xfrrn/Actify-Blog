@@ -1,0 +1,185 @@
+/* Keep motion inside the reading and studio shells. The game's camera and
+   static admin preview have their own separate clocks. */
+:where(.lake, .cabin-studio) dialog:not([open]),
+:where(.lake, .cabin-studio) dialog:not([open])::backdrop {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.lake.sky[data-paused="false"]) {
+    scroll-behavior: smooth;
+  }
+  :where(.lake[data-paused="false"], .cabin-studio) {
+    --settle: cubic-bezier(0.2, 0.78, 0.22, 1);
+  }
+
+  /* Keep native Escape, focus restoration and top-layer stacking. */
+  :is(.lake[data-paused="false"], .cabin-studio) dialog,
+  :is(.lake[data-paused="false"], .cabin-studio) dialog::backdrop {
+    transition:
+      opacity 140ms ease-in,
+      transform 140ms ease-in;
+    transition:
+      opacity 140ms ease-in,
+      transform 140ms ease-in,
+      display 140ms allow-discrete,
+      overlay 140ms allow-discrete;
+    opacity: 0;
+  }
+  :is(.lake[data-paused="false"], .cabin-studio) dialog {
+    transform: translateY(8px) scale(0.985);
+  }
+  :is(.lake[data-paused="false"], .cabin-studio) dialog[open],
+  :is(.lake[data-paused="false"], .cabin-studio) dialog[open]::backdrop {
+    transition-duration: 205ms;
+    transition-timing-function: var(--settle);
+    opacity: 1;
+    transform: none;
+  }
+  @starting-style {
+    :is(.lake[data-paused="false"], .cabin-studio) dialog[open] {
+      opacity: 0;
+      transform: translateY(14px) scale(0.975);
+    }
+    :is(.lake[data-paused="false"], .cabin-studio) dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  :where(.lake[data-paused="false"], .cabin-studio) .nav-signal[data-pending] {
+    animation: nav-pulse 700ms ease-in-out infinite alternate;
+  }
+  .lake[data-paused="false"] .lake-nav button svg,
+  .lake[data-paused="false"] .tool svg,
+  .studio-nav :is(.lake-tile, nav svg),
+  .cabin-studio :is(.draft-icon, .preview-tools button, .home-tab, .bg-primary) {
+    transition:
+      translate 160ms var(--settle),
+      scale 160ms var(--settle),
+      rotate 180ms var(--settle),
+      background-color 150ms,
+      color 150ms;
+  }
+  .lake[data-paused="false"]:has(dialog[data-lake-panel="map"][open]) .lake-nav button svg {
+    rotate: 180deg;
+  }
+  .lake[data-paused="false"] .tool:active svg,
+  .cabin-studio :is(.draft-icon, .preview-tools button, .home-tab, .bg-primary):enabled:active {
+    scale: 0.96;
+    transition-duration: 70ms;
+  }
+  @media (hover: hover) {
+    .studio-nav nav a:is(:hover, :focus-visible) :is(.lake-tile, svg),
+    .lake[data-paused="false"] .tool:is(:hover, :focus-visible) svg {
+      translate: 0 -2px;
+    }
+  }
+
+  /* Native details keeps its usual keyboard and accessibility behaviour. */
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    .cabin-studio details::details-content {
+      interpolate-size: allow-keywords;
+      block-size: 0;
+      overflow: clip;
+      opacity: 0;
+      transition:
+        block-size 190ms var(--settle),
+        opacity 145ms,
+        content-visibility 190ms allow-discrete;
+    }
+    .cabin-studio details[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
+  }
+
+  /* Name only the pieces that change position. Don't duplicate the editor
+     or render every card in a long collection into its own layer. */
+  :root[data-actify-swap="library"] :is(.library-cards, .library-list) > :nth-child(-n + 9) .shelf-art {
+    view-transition-name: match-element;
+  }
+  :root[data-actify-swap="editor"] .draft-side {
+    view-transition-name: inspector;
+  }
+  :root[data-actify-swap="settings"] .lake-form {
+    view-transition-name: inspector;
+  }
+  :root[data-actify-swap="editor"] .draft-preview {
+    view-transition-name: manuscript;
+  }
+  :root[data-actify-swap="editor"] .studio-nav {
+    view-transition-name: workspace-nav;
+  }
+  :root[data-actify-swap="preview"] .preview-viewport iframe {
+    view-transition-name: device;
+  }
+  :root[data-actify-swap="settings"] .live-preview {
+    view-transition-name: device;
+  }
+  :root[data-actify-swap="panel"] dialog[open] {
+    view-transition-name: lake-panel;
+  }
+  :root[data-actify-swap]::view-transition {
+    pointer-events: none;
+  }
+  :root[data-actify-swap]::view-transition-group(*) {
+    animation-duration: 225ms;
+    animation-timing-function: cubic-bezier(0.22, 0.78, 0.24, 1);
+  }
+  :root[data-actify-swap]::view-transition-old(root),
+  :root[data-actify-swap]::view-transition-new(root) {
+    animation-duration: 180ms;
+    animation-timing-function: ease-out;
+  }
+  :root[data-actify-swap="theme"]::view-transition-group(root) {
+    animation-duration: 255ms;
+  }
+  :root[data-actify-swap="theme"]::view-transition-old(root),
+  :root[data-actify-swap="theme"]::view-transition-new(root) {
+    animation-duration: 255ms;
+    animation-timing-function: ease-in-out;
+  }
+  :root[data-actify-swap]::view-transition-new(inspector):only-child,
+  :root[data-actify-swap="editor"]::view-transition-new(manuscript):only-child,
+  :root[data-actify-swap="settings"]::view-transition-new(device):only-child {
+    animation: panel-arrive 215ms cubic-bezier(0.2, 0.78, 0.22, 1) both;
+  }
+  :root[data-actify-swap]::view-transition-old(inspector):only-child,
+  :root[data-actify-swap="editor"]::view-transition-old(manuscript):only-child,
+  :root[data-actify-swap="settings"]::view-transition-old(device):only-child {
+    animation: panel-arrive 155ms ease-in reverse both;
+  }
+
+  @supports not (view-transition-name: device) {
+    :where(.cabin-studio, .lake[data-paused="false"]),
+    .cabin-studio :is(.studio-nav, .sheet, .draft-paper, .draft-side),
+    .lake[data-paused="false"] :is(.profile, dialog[open]) {
+      transition:
+        color 190ms,
+        background-color 210ms,
+        border-color 190ms;
+    }
+    .cabin-studio :is(.draft-side, .draft-preview, .live-preview) {
+      animation: panel-arrive 185ms var(--settle);
+    }
+  }
+}
+
+@keyframes nav-pulse {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes panel-arrive {
+  from {
+    opacity: 0;
+    translate: 18px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}

@@ -1,5 +1,9 @@
 import { postCategory } from "@/lib/categories";
 import { desk, editStories } from "@/lib/lake-ai/service";
+import { impact } from "@/lib/world/impact";
+import { moderate, reviewItem, reviewQueue } from "@/lib/drift/store";
+import { bottleDesk, saveRules, testNote } from "@/lib/drift/rules";
+import { editMail, mailSettings } from "@/lib/reader-mail";
 import { searchMetrics } from "@/lib/search-metrics";
 import { siteConfig, saveConfig } from "@/lib/site-config";
 import { z } from "zod";
@@ -97,6 +101,30 @@ async function handle(request: Request, context: Context) {
       return response;
     }
     if (method !== "GET") await consumeLimit("admin:write", 120, 60);
+    if (section === "reader-mail" && !id) {
+      if (method === "GET") return json(await mailSettings());
+      if (method === "POST") {
+        const data = await readJson(request, 2048);
+        if (data?.action === "verify") await consumeLimit("admin:qq-verify", 5, 300);
+        return json(await editMail(data));
+      }
+    }
+    if (section === "lake" && id === "bottle-rules") {
+      if (method === "GET") return json(await bottleDesk());
+      if (method === "PATCH") return json(await saveRules(await readJson(request, 64 * 1024)));
+      if (method === "POST") return json(await testNote(await readJson(request, 64 * 1024)));
+    }
+    if (section === "lake" && id === "bottles") {
+      if (method === "GET") {
+        const q = new URL(request.url).searchParams;
+        if (q.has("id")) return json(await reviewItem(q.get("id")));
+        return json(await reviewQueue(q.get("status") || "live", pageNumber(q)));
+      }
+      if (method === "POST") return json(await moderate(await readJson(request, 1024)));
+    }
+    if (section === "lake" && id === "impact" && method === "POST") {
+      return json(await impact(await readJson(request)));
+    }
     if (section === "lake" && !id) {
       if (method === "GET") return json(await desk(pageNumber(new URL(request.url).searchParams)));
       if (method === "POST") {

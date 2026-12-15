@@ -433,6 +433,10 @@
 .o-cycle {
   min-height: 46px;
 }
+.o-cycle span {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
 .o-gauge {
   position: relative;
   width: min(300px, 70vw);
@@ -536,14 +540,6 @@
   padding: 6px 10px;
   border-radius: 8px;
   font-size: 13px;
-}
-.o-world .o-atlas {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: 43vh;
-  background: #10162c;
-  border-radius: 10px;
 }
 @media (max-width: 960px) {
   .o-head nav span {

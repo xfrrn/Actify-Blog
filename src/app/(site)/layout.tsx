@@ -26,7 +26,7 @@ export default async function SiteLayout({
           id="plausible-analytics"
           src={`${origin.replace(/\/$/, "")}/js/script.exclusions.js`}
           data-domain={domain}
-          data-exclude="/admin,/admin/**,/reader"
+          data-exclude="/admin,/admin/**,/reader,/zh/reader"
           strategy="afterInteractive"
           defer
         />

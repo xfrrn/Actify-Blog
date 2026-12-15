@@ -11,8 +11,10 @@ import { duty } from "./duty";
 import { hudTask } from "@/lib/world/open/campaign";
 import { focused } from "@/lib/world/open/legends";
 import { talePanel } from "./legends";
+import { neighborhoodBook } from "./lake-life";
 import { pocket, files } from "./pocket";
-import { type Panel, type Option, visit, settings, pack, chart, journal, heading } from "./visits";
+import { leg } from "@/lib/world/open/bearing";
+import { type Panel, type Option, visit, settings, pack, chart, journal } from "./visits";
 
 export type Action =
   "interact" | "cycle" | "chart" | "journal" | "pack" | "settings" | "save" | "fish" | "close" | "quest";
@@ -24,6 +26,7 @@ export type HUD = {
   hint: string;
   label: string;
   count: number;
+  index: number;
   goal: string;
   message: string;
   line: boolean;
@@ -78,6 +81,7 @@ export function connect(el: HTMLElement, entries: PublicEntry[], en: boolean, ha
     hidden = 0;
   let targets: Near[] = [],
     selected = 0,
+    manual: Near | undefined,
     signature = "",
     hadInput = !!game.s.stats.sailed;
   let catalog = JSON.stringify(entries),
@@ -95,6 +99,7 @@ export function connect(el: HTMLElement, entries: PublicEntry[], en: boolean, ha
     store.commit(game.s);
   }
   function renderPanel(p?: Panel | void) {
+    manual = undefined;
     modal = p || null;
     release();
     game.stop();
@@ -142,7 +147,18 @@ export function connect(el: HTMLElement, entries: PublicEntry[], en: boolean, ha
   function sync() {
     const { s, c, land: l } = game;
     targets = game.targets();
-    if (selected >= targets.length) selected = 0;
+    // Keep the player's explicit Q selection while distances reorder the list.
+    const keep = manual;
+    selected = keep
+      ? targets.findIndex(
+          (a) => a.id === keep.id && a.spot?.key === keep.spot?.key &&
+            a.find?.id === keep.find?.id && a.label === keep.label,
+        )
+      : 0;
+    if (selected < 0) {
+      manual = undefined;
+      selected = 0;
+    }
     const target = targets[selected];
     const arrival = game.scene.startsWith("call.") && game.cinematic > 2.8 && !game.moving;
     const quest = arrival ? undefined : hudTask(game);
@@ -163,13 +179,15 @@ export function connect(el: HTMLElement, entries: PublicEntry[], en: boolean, ha
       c.time +
       "  ·  " +
       t(...(weather[c.sky] as [string, string]));
-    const destination = s.mail.shift || quest?.id === "legend" ? undefined : game.b.lookup.get(s.goal);
-    const goal = destination ? game.name(destination) + " · " + heading(game, destination) : "";
+    const destination = s.mail.shift || s.mail.ride || quest?.id === "legend" || quest?.id === "visitor"
+      ? undefined
+      : game.b.lookup.get(s.goal);
+    const goal = destination ? game.name(destination) + " · " + leg(game, destination).hint : "";
     const hint = game.line
       ? t("指针进金色区域时收线", "Reel in when the needle hits gold")
       : s.mail.ride
         ? t("正在搭乘班船 · 到站后可以下船", "Ferry under way · Land on arrival")
-        : quest && !s.goal
+        : goal || (quest && !s.goal)
           ? ""
           : !hadInput && !s.room && !s.sailing && s.port === "home" && !target
             ? t("沿石路向下走，到栈桥登船", "Follow the path south to board")
@@ -187,6 +205,7 @@ export function connect(el: HTMLElement, entries: PublicEntry[], en: boolean, ha
       hint,
       label,
       count: targets.length,
+      index: selected + 1,
       goal,
       message,
       line: !!game.line,
@@ -202,6 +221,7 @@ export function connect(el: HTMLElement, entries: PublicEntry[], en: boolean, ha
   }
   function toggle() {
     reduced = !reduced;
+    el.toggleAttribute("data-still", reduced);
   }
   function action(kind: Action) {
     if (modal && kind !== "close") return;
@@ -213,6 +233,7 @@ export function connect(el: HTMLElement, entries: PublicEntry[], en: boolean, ha
     if (kind === "quest") {
       const tale = focused(game);
       if (tale) return renderPanel(talePanel(game,tale));
+      if (hudTask(game)?.id==="visitor")return renderPanel(neighborhoodBook(game));
       renderPanel(
         game.s.mail.shift ? duty(game) : hudTask(game)?.id === "post" ? postOffice(game) : ledger(game),
       );
@@ -270,6 +291,7 @@ export function connect(el: HTMLElement, entries: PublicEntry[], en: boolean, ha
     sync();
     if (kind === "cycle") {
       selected = (selected + 1) % Math.max(1, targets.length);
+      manual = targets[selected];
       sync();
       return;
     }
@@ -286,6 +308,7 @@ export function connect(el: HTMLElement, entries: PublicEntry[], en: boolean, ha
       return;
     }
     const p = visit(game, a);
+    manual = undefined;
     selected = 0;
     if (p) renderPanel(p);
     else {
@@ -301,6 +324,11 @@ export function connect(el: HTMLElement, entries: PublicEntry[], en: boolean, ha
   function key(e: KeyboardEvent) {
     if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
     if (modal) {
+      if (modal.kind === "chart" && e.key.toLowerCase() === "m" && !e.repeat) {
+        e.preventDefault();
+        action("close");
+        return;
+      }
       if (modal.kind === "tale" && !e.repeat && /^[1-9]$/.test(e.key)) {
         const opt = modal.options?.[Number(e.key) - 1];
         if (opt) {

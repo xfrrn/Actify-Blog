@@ -1,0 +1,123 @@
+.bottle-desk .bottle-banner > div:last-child {
+  position: relative;
+  padding: 22px 26px;
+  background: linear-gradient(95deg, #211d3b 7%, #211d3bd9 43%, transparent 85%);
+}
+.bottle-banner small {
+  color: #ffd096;
+  letter-spacing: 1px;
+}
+.bottle-banner h2 {
+  font-size: 23px;
+  font-weight: 700;
+  margin: 3px 0;
+}
+.bottle-banner p {
+  max-width: 60%;
+  color: #e7dff4;
+  text-shadow: 0 1px 4px #171326;
+}
+.bottle-metrics,
+.bottle-workspace,
+.bottle-sidebar {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+.bottle-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 16px 0;
+}
+.bottle-metrics > * {
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 14px 20px;
+  text-align: left;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.bottle-metrics > *:hover {
+  border-color: var(--ink);
+}
+.bottle-metrics strong {
+  display: block;
+  color: var(--foreground);
+  font-size: 25px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.bottle-metrics > :first-child strong {
+  color: var(--ink);
+}
+.bottle-workspace {
+  grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr);
+}
+.bottle-workspace h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bottle-sidebar {
+  min-width: 0;
+}
+.bottle-sidebar h2 small {
+  margin-left: auto;
+  font-weight: 400;
+}
+.bottle-sidebar small {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.bottle-sidebar textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  line-height: 1.65;
+  font-size: 14px;
+}
+.bottle-sidebar section {
+  scroll-margin-top: 64px;
+}
+.bottle-sidebar table {
+  width: 100%;
+  font-size: 13px;
+  margin-top: 12px;
+  text-align: right;
+}
+.bottle-sidebar :is(td, th) {
+  padding: 7px;
+  border-bottom: 1px solid var(--border);
+}
+.bottle-sidebar :is(td, th):first-child {
+  text-align: left;
+  width: 60%;
+}
+@media (max-width: 1040px) {
+  .bottle-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bottle-sidebar {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .bottle-desk .bottle-banner > div:last-child {
+    padding: 16px;
+    background: linear-gradient(90deg, #211d3b 0%, #211d3bd9 35%, #211d3b55);
+  }
+  .bottle-banner p {
+    max-width: 85%;
+    font-size: 13px;
+  }
+  .bottle-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .bottle-metrics > * {
+    padding: 9px 14px;
+  }
+  .bottle-workspace .sheet {
+    padding: 16px;
+  }
+}

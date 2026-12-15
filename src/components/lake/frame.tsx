@@ -23,6 +23,9 @@ import {
   Map as MapIcon,
   Menu,
   Moon,
+  Music2,
+  Pause,
+  Play,
   Search,
   SlidersHorizontal,
   Ship,
@@ -36,21 +39,35 @@ import {
   useLanguage,
 } from "@/components/layout/language-provider";
 import { World } from "./world";
-import { createLakeSound } from "./sound";
+import { useLakeAudio } from "./use-lake-audio";
+import type { LakeCue } from "./sound";
 import { Discover } from "./discover";
+import { afterDialogClose, NavSignal, swapLayout, useRouteMotion } from "@/components/layout/motion";
 
-const initial = { time: 2, season: 2, weather: 0, paused: false, light: false };
+const initial = {
+  time: 2,
+  season: 2,
+  weather: 0,
+  paused: false,
+  light: false,
+  volume: 0.28,
+  melody: false,
+};
 type Settings = typeof initial;
 type Panel = "map" | "settings" | "search" | "saved" | "resources";
 type LakeState = {
   settings: Settings;
   clock: string;
   open: (name: Panel) => void;
+  cue: (event: LakeCue, pan?: number) => void;
+  view: (visible: boolean) => void;
 };
 const LakeContext = createContext<LakeState>({
   settings: initial,
   clock: "",
   open: () => {},
+  cue: () => {},
+  view: () => {},
 });
 const key = "actify:lake:v1";
 function useLabels() {
@@ -92,8 +109,11 @@ function readPrefs(scene: SiteSettings["scene"]) {
         v[k] <= (k === "weather" ? 3 : 4)
       )
         result[k] = v[k];
-    for (const k of ["paused", "light"] as const)
+    if (Number.isFinite(v.volume) && v.volume >= 0 && v.volume <= 1)
+      result.volume = v.volume;
+    for (const k of ["light", "melody"] as const)
       if (typeof v[k] === "boolean") result[k] = v[k];
+    if (v.paused === true) result.paused = true;
   } catch {}
   return result;
 }
@@ -117,8 +137,7 @@ function Controls({
   change,
   sound,
   toggle,
-  volume,
-  setVolume,
+  unavailable,
   showSound,
   interactive,
 }: {
@@ -126,8 +145,7 @@ function Controls({
   change: (v: Partial<Settings>) => void;
   sound: boolean;
   toggle: () => void;
-  volume: number;
-  setVolume: (v: number) => void;
+  unavailable: boolean;
   showSound: boolean;
   interactive: boolean;
 }) {
@@ -166,30 +184,61 @@ function Controls({
           ))}
         </>
       )}
-      <div className="audio">
-        {showSound && (
-          <>
+      {showSound && (
+        <div className="lake-mix">
+          <div className="mix-row">
             <button onClick={toggle} aria-pressed={sound}>
-              {sound
-                ? cn
-                  ? "关闭湖浪声"
-                  : "Mute waves"
-                : cn
-                  ? "打开湖浪声"
-                  : "Play waves"}
+              {sound ? <Volume2 size={17} /> : <VolumeX size={17} />}
+              {cn ? "环境声" : "Ambience"}
             </button>
             <input
               aria-label={cn ? "音量" : "Volume"}
               type="range"
-              max=".8"
+              max="100"
               min="0"
-              step=".02"
-              value={volume}
-              onChange={(e) => setVolume(+e.target.value)}
+              step="1"
+              value={Math.round(settings.volume * 100)}
+              onChange={(e) => change({ volume: Number(e.target.value) / 100 })}
             />
-          </>
-        )}
-        <button onClick={() => change({ paused: !settings.paused })}>
+            <output>{Math.round(settings.volume * 100)}%</output>
+          </div>
+          <div className="mix-row">
+            <button
+              aria-pressed={sound && settings.melody}
+              onClick={() => {
+                change({ melody: !sound || !settings.melody });
+                if (!sound) toggle();
+              }}
+            >
+              <Music2 size={17} />
+              {cn ? "湖畔旋律" : "Lake music"}
+            </button>
+            <small>
+              {unavailable
+                ? cn
+                  ? "无法播放声音，请重试"
+                  : "Audio unavailable. Try again."
+                : !sound
+                  ? cn
+                    ? "声音已关闭"
+                    : "Sound off"
+                  : !settings.volume
+                    ? cn
+                      ? "音量为零"
+                      : "Volume at zero"
+                    : cn
+                      ? "声音随天气变化"
+                      : "Sound follows the weather"}
+            </small>
+          </div>
+        </div>
+      )}
+      <div className="audio">
+        <button
+          className="flex items-center gap-2"
+          onClick={() => change({ paused: !settings.paused })}
+        >
+          {settings.paused ? <Play size={16} /> : <Pause size={16} />}
           {settings.paused
             ? cn
               ? "播放动画"
@@ -198,11 +247,11 @@ function Controls({
               ? "暂停动画"
               : "Pause scene"}
         </button>
-      </div>
-      <div className="audio">
         <button
           className="flex items-center gap-2"
-          onClick={() => change({ light: !settings.light })}
+          onClick={() =>
+            swapLayout("theme", () => change({ light: !settings.light }), settings.paused)
+          }
           aria-label={t.toggleTheme}
         >
           {settings.light ? <Moon size={17} /> : <Sun size={17} />}
@@ -245,10 +294,19 @@ export function LakeFrame({
     [now, setNow] = useState<Date | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null),
     dlg = useRef<HTMLDialogElement>(null);
-  const audio = useRef<ReturnType<typeof createLakeSound> | null>(null);
-  const [sound, setSound] = useState(false),
-    [volume, setVolume] = useState(0.28);
+  const [searchSession, resetSearch] = useState(0);
   const open = useCallback((name: Panel) => {
+    if (dlg.current?.open) {
+      if (dlg.current.dataset.lakePanel !== name) {
+        swapLayout("panel", () => setPanel(name), !!dlg.current.closest('[data-paused="true"]'));
+      } else if (name === "search") {
+        dlg.current.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
+      }
+      return;
+    }
+    // Escape followed immediately by Ctrl+K can reuse the outgoing search.
+    // Mount a fresh input so focus and its query start in the right place.
+    if (name === "search") resetSearch((id) => id + 1);
     setPanel(name);
     dlg.current?.showModal();
   }, []);
@@ -260,7 +318,15 @@ export function LakeFrame({
         open("search");
       }
     }
-    if (!preview) document.addEventListener("keydown", shortcuts);
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const refreshMotion = () => {
+      const { paused } = readPrefs(scene);
+      setPrefs((previous) => ({ ...previous, paused }));
+    };
+    if (!preview) {
+      document.addEventListener("keydown", shortcuts);
+      motion.addEventListener("change", refreshMotion);
+    }
     const init = requestAnimationFrame(() => {
       setPrefs(
         preview ? { ...initial, ...scene, paused: true } : readPrefs(scene),
@@ -271,9 +337,8 @@ export function LakeFrame({
     return () => {
       cancelAnimationFrame(init);
       clearInterval(id);
+      motion.removeEventListener("change", refreshMotion);
       document.removeEventListener("keydown", shortcuts);
-      void audio.current?.close();
-      audio.current = null;
     };
   }, [open, scene, preview]);
   function change(values: Partial<Settings>) {
@@ -283,19 +348,6 @@ export function LakeFrame({
     try {
       localStorage.setItem(key, JSON.stringify(next));
     } catch {}
-  }
-  function toggle() {
-    if (audio.current) {
-      void audio.current.close();
-      audio.current = null;
-      setSound(false);
-      return;
-    }
-    const a = createLakeSound();
-    audio.current = a;
-    void a.start();
-    a.set(volume);
-    setSound(true);
   }
   const hour = now?.getHours() ?? 18;
   const settings = {
@@ -324,6 +376,11 @@ export function LakeFrame({
     item.visible && siteHref(item.href, lang, hidden);
   const links = navigation.menu.filter(visible);
   const home = path === "/";
+  const content = useRouteMotion<HTMLDivElement>(`${lang}:${path}`, preview || prefs.paused);
+  const { sound, error, toggle, cue, view } = useLakeAudio(
+    settings,
+    !preview && !hidden.includes("sound"),
+  );
   const renderLink = (
     { href, icon, newTab, ...label }: SiteLink,
     index: number,
@@ -365,14 +422,25 @@ export function LakeFrame({
         onClick={mode === "map" ? close : undefined}
       >
         {body}
+        {mode === "bar" && <NavSignal />}
       </Link>
     );
   };
   return (
-    <LakeContext.Provider value={{ settings, clock, open }}>
+    <LakeContext.Provider value={{ settings, clock, open, cue, view }}>
       <div
         data-paused={prefs.paused}
         className={`lake ${prefs.light ? "day" : "dark"} ${home ? "sky" : ""}`}
+        onClickCapture={(event) => {
+          // Cancel a running anchor scroll before Next changes pages. Let the
+          // router handle the new scroll position and back/forward restoration.
+          if (!home || preview || prefs.paused || !location.hash || event.button ||
+              event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+          const link = (event.target as Element).closest<HTMLAnchorElement>("a[href]");
+          if (link && !link.target && link.origin === location.origin && link.pathname !== path) {
+            window.scrollTo({ top: window.scrollY, behavior: "instant" });
+          }
+        }}
       >
         <header
           className={home && hidden.includes("hero") ? "bar plain" : "bar"}
@@ -431,6 +499,15 @@ export function LakeFrame({
               <button
                 className="tool"
                 aria-label={cn ? "湖浪声" : "Lake waves"}
+                title={
+                  cn
+                    ? sound
+                      ? "关闭环境声"
+                      : "打开环境声"
+                    : sound
+                      ? "Mute ambience"
+                      : "Play ambience"
+                }
                 aria-pressed={sound}
                 onClick={toggle}
               >
@@ -459,8 +536,16 @@ export function LakeFrame({
             )}
           </div>
         </header>
+        {error && !panel && (
+          <div className="toast" role="status">
+            {cn
+              ? "此浏览器暂时无法播放声音"
+              : "Audio is unavailable in this browser"}
+          </div>
+        )}
         <div
           id="main-content"
+          ref={content}
           className={
             home
               ? ""
@@ -488,6 +573,7 @@ export function LakeFrame({
         )}
         {!preview && (
           <dialog
+            data-lake-panel={panel}
             aria-labelledby="lake-panel-title"
             ref={dlg}
             onClick={(e) => {
@@ -504,7 +590,7 @@ export function LakeFrame({
             }}
             onClose={(event) => {
               // A queued close event can arrive after Ctrl+K has reopened the dialog.
-              if (!event.currentTarget.open) setPanel(null);
+              afterDialogClose(event.currentTarget, () => setPanel(null));
             }}
           >
             <div className="lake-row">
@@ -525,6 +611,13 @@ export function LakeFrame({
             {panel === "map" && (
               <div className="lake-map">
                 {links.map((item, i) => renderLink(item, i, "map"))}
+                <Link
+                  prefetch={false}
+                  href={cn ? "/zh/reader" : "/reader"}
+                  onClick={close}
+                >
+                  {cn ? "读者账号 · 登录 / 注册" : "Reader account · Sign in"}
+                </Link>
               </div>
             )}
             {panel === "settings" && (
@@ -535,11 +628,7 @@ export function LakeFrame({
                 change={change}
                 sound={sound}
                 toggle={toggle}
-                volume={volume}
-                setVolume={(v) => {
-                  setVolume(v);
-                  audio.current?.set(v);
-                }}
+                unavailable={error}
               />
             )}
             {panel === "resources" &&
@@ -560,7 +649,7 @@ export function LakeFrame({
                 </a>
               ))}
             {(panel === "search" || panel === "saved") && (
-              <Discover key={panel} saved={panel === "saved"} close={close} />
+              <Discover key={panel + searchSession} saved={panel === "saved"} close={close} />
             )}
           </dialog>
         )}
@@ -581,7 +670,7 @@ export function LakeHero({
   hidden: HomeKey[];
   visual: Pick<HomeConfig, "heroImage" | "tone" | "spots">;
 }) {
-  const { settings, clock, open } = useContext(LakeContext),
+  const { settings, clock, open, cue, view } = useContext(LakeContext),
     { time, season, weather, paused } = settings;
   const { cn, t, times, weathers } = useLabels();
   const canvas = useRef<HTMLCanvasElement>(null),
@@ -596,18 +685,17 @@ export function LakeHero({
   }, [time, season, weather, paused]);
   useEffect(() => {
     if (image || !canvas.current) return;
-    const instance = World.mount(canvas.current, mountSettings.current);
+    const instance = World.mount(canvas.current, mountSettings.current, {
+      cue,
+      view,
+      onCatch: setCaught,
+    });
     scene.current = instance;
     return () => {
       instance.destroy();
       scene.current = null;
     };
-  }, [image]);
-  useEffect(() => {
-    if (!caught) return;
-    const id = setTimeout(() => setCaught(false), 3700);
-    return () => clearTimeout(id);
-  }, [caught]);
+  }, [image, cue, view]);
   return (
     <section
       className="world"
@@ -657,7 +745,6 @@ export function LakeHero({
           onClick={() => {
             award("fish");
             scene.current?.catch();
-            setCaught(true);
           }}
         >
           <span>{copy.fish}</span>
@@ -669,7 +756,12 @@ export function LakeHero({
           {copy.map}
         </button>
         {!hidden.includes("voyage") && (
-          <Link href={cn ? "/zh/world" : "/world"} prefetch={false} className="lake-button voyage-link">
+          <Link
+            href={cn ? "/zh/world" : "/world"}
+            prefetch={false}
+            className="lake-button voyage-link"
+            onClick={() => cue("voyage")}
+          >
             <Ship className="ico" aria-hidden />
             {cn ? "星落湖" : "Starfall Lake"}
           </Link>

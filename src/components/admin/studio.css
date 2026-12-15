@@ -191,6 +191,7 @@
   color: var(--muted-foreground);
 }
 .studio-nav nav a {
+  position: relative;
   gap: 15px;
   padding: 11px 15px;
   margin: 3px 0;
@@ -217,8 +218,18 @@
   color: var(--ink);
   font-weight: 600;
 }
-.studio-nav nav a[aria-current] {
-  box-shadow: inset 3px 0 var(--ink);
+.studio-nav .nav-signal {
+  position: absolute;
+  pointer-events: none;
+  inset: 4px auto 4px 0;
+  width: 3px;
+  background: var(--ink);
+  border-radius: 2px;
+  opacity: 0;
+}
+.studio-nav a[aria-current] .nav-signal,
+.studio-nav .nav-signal[data-pending] {
+  opacity: 1;
 }
 .studio-nav nav b,
 .studio-k kbd {

@@ -1,4 +1,5 @@
 "use client";
+import { swapLayout } from "@/components/layout/motion";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
@@ -8,6 +9,7 @@ import { LanguageProvider } from "@/components/layout/language-provider";
 import type { ContentRecord, ProjectData } from "@/lib/cms-types";
 import { useEditor } from "./use-editor";
 import { EditorError } from "./editor-error";
+import { ImpactButton } from "./impact-button";
 import { MediaPicker } from "./media-library";
 import { TagsInput } from "./fields";
 
@@ -40,6 +42,7 @@ export function ProjectEditor({
                 ? "有未保存的修改"
                 : "已保存"}
           </span>
+          <ImpactButton disabled={editor.acting||!!editor.server.deletedAt} input={{kind:"projects",id:initial.id,version:editor.server.version,slug:editor.draft.slug,draft:project}}/>
           <Button
             size="sm"
             variant="outline"
@@ -266,7 +269,7 @@ export function ProjectEditor({
                       ? "underline underline-offset-4"
                       : "text-muted-foreground"
                   }
-                  onClick={() => setLocale(lang)}
+                  onClick={() => locale !== lang && swapLayout("preview", () => setLocale(lang))}
                 >
                   {lang === "zh" ? "中文" : "EN"}
                 </button>

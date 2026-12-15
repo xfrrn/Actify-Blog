@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import { GeistSans as geist } from "geist/font/sans";
 import localFont from "next/font/local";
 import "./globals.css";
+import "@/components/layout/motion.css";
 // Keep the existing Geist face, but fetch the monospace file only on pages
 // that actually use it. The lake navigation uses system fonts.
 const geistMono = localFont({

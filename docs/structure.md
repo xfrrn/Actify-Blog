@@ -5,9 +5,14 @@
 | 文章、作品、反馈、图片 | /admin |
 | 个人资料、首页近况、联系方式 | src/data/site.tsx |
 | 前台首页、博客、作品 | src/app/(site)/ |
+| 前后台路由、菜单和工作室过渡 | [交互和验证](interface-motion.md) · src/components/layout/motion.tsx · src/components/layout/motion.css · scripts/check-motion.mjs |
+| 湖畔首页音景、天气与钓鱼动画 | [设置与复测](lake-home.md) · src/components/lake/frame.tsx · src/components/lake/use-lake-audio.ts · src/components/lake/sound.ts · src/components/lake/world.js · scripts/check-lake-home.mjs |
+| 读者邮箱登录注册与 QQ SMTP | [设置和验收](reader-login.md) · src/lib/reader-mail.ts · src/lib/readers.ts · src/app/api/reader/ · src/app/admin/settings/email/ |
+| 星落湖旅人漂流瓶、回信、关键词机审与 MCP | [玩法、隐私与验证](lake-bottles.md) · src/lib/drift/ · src/app/world/bottle-post.tsx · src/app/admin/lake/bottles/ · scripts/bottle-tools.mjs |
+| 星落湖内容成长、居民口信、工坊状态与发布预览 | [玩法与验收](lake-growth.md) · src/lib/world/impact.ts · src/lib/world/open/growth.ts · src/app/world/lake-life.ts |
 | 星落湖 AI 故事工坊、生成队列与审核 | [配置、预算与验证](lake-ai.md) · src/lib/lake-ai/ · src/app/admin/lake/ · src/lib/world/open/legends.ts |
 | 星落湖《最后一班夜邮》主线、分支和尾声 | [剧情、邮局和验证](last-night-post.md) · src/lib/world/open/ · src/app/world/ · scripts/check-world-night*.mjs · scripts/check-world-route.mjs |
-| 星落湖自由探索、海图、居民、物品与存档 | [探索引擎与验收](lake-open-world.md) · src/app/world/ · src/lib/world/open/ · src/app/api/world/ · src/app/api/reader/voyage/ |
+| 星落湖自由探索、海图、居民、物品与存档 | [探索引擎与验收](lake-open-world.md) · [海图与岸边导航](lake-open-world.md#海图与岸边导航) · src/app/world/ · src/lib/world/open/ · src/app/api/world/ · src/app/api/reader/voyage/ |
 | 星落湖故事绘本、公开内容映射与本机创作地图 | [使用与验证](world-lab.md) · src/app/world/ · src/lib/world/ · world-lab/ |
 | 后台页面和交互 | src/app/admin/、src/components/admin/ |
 | 字体、主题、样式 | src/app/layout.tsx、src/app/globals.css |

@@ -1,6 +1,7 @@
 import { script, clues, chapters, evidence, census, routes, line, type Beat } from "./script.ts";
 import { friendships, visitor } from "./friends.ts";
 import { taleTask } from "./legends.ts";
+import { destination as selectedEntry } from "./neighbors.ts";
 import { atSea, calls, ring, personal } from "./shipping.ts";
 import { solves } from "./puzzles.ts";
 import { type Save, count } from "./save.ts";
@@ -182,6 +183,8 @@ export function hudTask(g: Lake) {
   if (run) return run.task;
   const tale = taleTask(g,t);
   if (tale) return tale;
+  const pin=selectedEntry(g);
+  if(pin)return {id:"visitor",chapter:s.mail.relay?.to===pin.id?t("捎口信","Carry a message"):t("湖畔新事","Lake life"),title:pin.title,hint:g.name(g.b.lookup.get(pin.island)!)+t(" · 走近亮点互动"," · Examine the marked spot")};
   if (s.mail.quiet && !atSea(s)) return;
   const q = tracked(g);
   if (!q) return;
@@ -261,6 +264,7 @@ export function chooseBearing(g: Lake, q: Beat) {
   if (available(g.s).includes(q) || callBeat(g.s)?.id === q.id) {
     g.s.mail.quiet = false;
     g.s.mail.track = q.id;
+    delete g.s.mail.find;
     if (g.s.mail.packet) g.s.mail.packet.guide = false;
     g.s.goal = "";
     return true;

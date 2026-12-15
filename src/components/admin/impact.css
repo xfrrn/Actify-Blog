@@ -1,0 +1,221 @@
+.cabin-studio .impact-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  min-height: 34px;
+  padding: 0 10px;
+  color: var(--ink);
+  font-size: 13px;
+  border: 1px solid color-mix(in srgb, var(--ink) 30%, var(--border));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ink) 6%, var(--background));
+  cursor: pointer;
+}
+.impact-open:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.cabin-studio .impact-open:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 16%, var(--background));
+}
+.impact-wait {
+  position: fixed;
+  top: 12px;
+  right: 16px;
+  padding: 8px;
+  background: var(--background);
+  color: var(--ink);
+}
+.cabin-studio .lake-impact {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(586px, calc(100vw - 24px));
+  max-width: 100vw;
+  max-height: min(880px, 92dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--input);
+  border-radius: 18px;
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: 0 24px 90px #06041880;
+  font-size: 14px;
+  text-align: left;
+  line-height: 1.65;
+  word-break: normal;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.lake-impact::backdrop {
+  background: rgb(6 5 20 / 72%);
+}
+.lake-impact .impact-inner > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--background);
+  border-bottom: 1px solid var(--border);
+  padding: 9px 14px 9px 23px;
+}
+.lake-impact h2,
+.lake-impact h4 {
+  font-size: 15px;
+  font-weight: 650;
+}
+.lake-impact button {
+  padding: 8px;
+  cursor: pointer;
+  color: var(--ink);
+  border-radius: 6px;
+}
+.lake-impact button:hover {
+  background: var(--muted);
+}
+.lake-impact canvas {
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+.lake-impact .impact-details {
+  padding: 20px 25px 26px;
+}
+.lake-impact .impact-eyebrow {
+  font-size: 12px;
+  color: var(--ink);
+  letter-spacing: 0.05em;
+}
+.lake-impact h3 {
+  font-size: 22px;
+  font-weight: 700;
+  margin-top: 4px;
+  line-height: 1.45;
+}
+.lake-impact h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.lake-impact h4 svg {
+  color: var(--ink);
+  width: 17px;
+  height: 17px;
+}
+.lake-impact section {
+  margin: 17px 0 0;
+  padding-top: 15px;
+  border-top: 1px dashed var(--input);
+}
+.lake-impact p,
+.lake-impact blockquote {
+  margin: 5px 0 0;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.lake-impact blockquote {
+  border-left: 2px solid var(--ink);
+  color: var(--foreground);
+  padding: 4px 12px;
+  margin: 9px 0 12px;
+}
+.lake-impact small,
+.impact-diff span {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  display: block;
+}
+.impact-details > small {
+  margin-top: 16px;
+}
+.impact-diff {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 16px;
+  border-radius: 10px;
+  background: var(--mist);
+}
+.impact-diff > div {
+  min-width: 0;
+  padding: 12px 16px;
+  position: relative;
+}
+.impact-diff > div:last-child strong,
+.impact-route small,
+.lake-impact .impact-warn {
+  color: var(--ink);
+}
+.impact-diff svg {
+  position: absolute;
+  top: 42%;
+  right: -8px;
+  color: var(--ink);
+}
+.impact-route {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 12px 0 0;
+}
+.impact-route small {
+  flex: none;
+  font-size: 11px;
+}
+.impact-route p {
+  font-size: 13px;
+  margin-top: 0;
+}
+.project-cabin .sticky > div {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+@media (max-width: 900px) {
+  .draft-top .impact-open span span,
+  .project-cabin .impact-open span span {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .draft-top .impact-open span {
+    display: none;
+  }
+  .cabin-studio .draft-top .impact-open {
+    padding: 0 7px;
+  }
+  .lake-impact .impact-details {
+    padding: 16px;
+  }
+  .impact-diff > div {
+    padding: 10px 12px;
+  }
+  .lake-impact h3 {
+    font-size: 19px;
+  }
+}
+@media (max-width: 535px) {
+  .draft-top:has(.impact-open) {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .draft-top:has(.impact-open) .draft-save {
+    order: 5;
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .draft-top:has(.impact-open) .draft-settings {
+    margin-left: auto;
+  }
+}
+@media (max-width: 390px) {
+  .draft-top:has(.impact-open) .draft-settings {
+    padding: 0 2px;
+    font-size: 12px;
+  }
+}

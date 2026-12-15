@@ -32,6 +32,7 @@ import {
 import { Scenery, IconTile, Published } from "./scenery";
 import { Pixel } from "@/components/lake/frame";
 import { NewPost } from "./new-post";
+import { NavSignal, swapLayout, useRouteMotion } from "@/components/layout/motion";
 const pages = [
   ["", "工作台", LayoutDashboard, 2],
   ["posts", "文章", BookOpen, 1],
@@ -56,6 +57,7 @@ const DirtyContext = createContext({
 export const useUnsavedChanges = () => useContext(DirtyContext);
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const content = useRouteMotion<HTMLElement>(pathname);
   const router = useRouter();
   const [dirty, setDirty] = useState(false);
   const [pending, setPending] = useState(0);
@@ -185,6 +187,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   >
                     {i >= 0 ? <IconTile i={i} /> : <Icon size={18} />} {n}
                     {k === "feedback" && pending > 0 && <b>{pending}</b>}
+                    <NavSignal />
                   </Link>
                 </div>
               ))}
@@ -220,7 +223,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               aria-label={"切换主题 · " + themes[theme]}
               onClick={() => {
                 const value = (theme + 1) % 3;
-                mode(value);
+                swapLayout("theme", () => mode(value));
                 try {
                   localStorage.setItem("actify-studio-theme", String(value));
                 } catch {}
@@ -309,7 +312,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               {error}
             </p>
           )}
-          <main id="main-content" className="min-w-0">
+          <main id="main-content" ref={content} className="min-w-0">
             {children}
           </main>
         </div>

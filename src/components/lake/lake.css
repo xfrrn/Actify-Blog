@@ -95,8 +95,7 @@
 .lake .lake-nav .here {
   color: #ffda96;
 }
-.lake .lake-nav .here:after {
-  content: "";
+.lake .lake-nav .nav-signal {
   position: absolute;
   bottom: -9px;
   left: 50%;
@@ -104,6 +103,12 @@
   width: 4px;
   height: 4px;
   transform: rotate(45deg);
+  opacity: 0;
+  pointer-events: none;
+}
+.lake .lake-nav .here .nav-signal,
+.lake .lake-nav .nav-signal[data-pending] {
+  opacity: 1;
 }
 .lake .actions {
   gap: 16px;
@@ -587,11 +592,6 @@
   padding-top: 16px;
   border-top: 1px solid var(--line);
 }
-.lake .audio input {
-  width: 95px;
-  padding: 0;
-  accent-color: var(--peach);
-}
 .lake .audio button {
   font-size: 14px;
 }
@@ -810,9 +810,6 @@
   }
   .lake .audio {
     gap: 8px;
-  }
-  .lake .audio input {
-    width: 69px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1190,6 +1187,113 @@
 }
 .lake .world[data-custom="true"]:before {
   background: linear-gradient(#100f237a, #100f2338 65%, var(--bg));
+}
+
+/* Keep the scenery visible when adjusting the weather. */
+.lake dialog[data-lake-panel="settings"]::backdrop {
+  background: #09082266;
+  backdrop-filter: none;
+}
+.lake .lake-mix {
+  display: grid;
+  gap: 10px;
+  margin-top: 19px;
+  padding: 14px;
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+.lake .mix-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.lake .lake-mix button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex: none;
+  min-height: 38px;
+  min-width: 118px;
+  padding: 6px 10px;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.lake .lake-mix button[aria-pressed="true"] {
+  background: #ffcf97;
+  border-color: #ffdaaa;
+  color: #42273b;
+}
+.lake .tool[aria-pressed="true"] {
+  color: var(--peach);
+}
+.lake .lake-mix input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0;
+  cursor: pointer;
+  accent-color: var(--peach);
+}
+.lake .lake-mix output {
+  min-width: 4ch;
+  text-align: right;
+  font: 13px var(--mono);
+}
+.lake .lake-mix small {
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.lake .lake-mix + .audio {
+  margin-top: 14px;
+  padding-top: 0;
+  border: 0;
+}
+.lake .world .toast {
+  position: absolute;
+  bottom: 36%;
+  left: 43%;
+  padding: 6px 13px;
+  border-radius: 10px;
+  max-width: min(80%, 360px);
+  color: #fff1c9;
+  text-align: center;
+  background: #1a152df2;
+  border: 1px solid #fcc67a9e;
+}
+.lake .world .spot span { color: #fff1de; }
+.lake #spot-fish[data-fishing] span,
+.lake #spot-fish[data-fishing]::after {
+  visibility: hidden;
+}
+.lake #spot-work::after { animation-delay: -1.3s; }
+.lake #spot-post::after { animation-delay: -2.4s; }
+.lake #spot-fish::after { animation-delay: -.7s; }
+.lake[data-paused="true"] .spot::after { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .lake[data-paused="false"] .world .toast:not(:empty) {
+    animation: lake-reward .28s ease-out both;
+  }
+  .lake[data-paused="false"] .world .voyage-link:is(:hover,:focus-visible) svg {
+    animation: lake-skiff 1.7s ease-in-out infinite;
+  }
+}
+@keyframes lake-reward {
+  from { opacity: 0; transform: translateY(7px) scale(.97); }
+}
+@keyframes lake-skiff {
+  0%,100% { transform: translateY(1px) rotate(-5deg); }
+  50% { transform: translateY(-2px) rotate(6deg); }
+}
+@media (max-width: 490px) {
+  .lake dialog[data-lake-panel="settings"] { padding: 17px; }
+  .lake .lake-mix { padding: 10px; }
+  .lake .mix-row { gap: 8px; }
+  .lake .lake-mix button { min-width: 98px; padding-inline: 6px; }
+  .lake .world .toast { left: 50%; font-size: 12px; }
 }
 .lake .scene-links {
   position: absolute;

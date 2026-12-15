@@ -1,12 +1,12 @@
 import type { Lake } from "@/lib/world/open/simulation";
+import { leg } from "@/lib/world/open/bearing";
 import { guide } from "@/lib/world/open/legends";
+import { directions } from "@/lib/world/open/neighbors";
 import {
   add,
   point,
   afloat,
   distance,
-  launch,
-  dock,
   lerp,
   type Point,
   type Land,
@@ -84,6 +84,7 @@ export function trail(game: Lake) {
       s.sailing,
       s.goal,
       s.mail.errand,
+      s.mail.find,
       s.room,
       s.mail.lights.length,
       game.scene,
@@ -99,20 +100,12 @@ export function trail(game: Lake) {
         shiftPoint(game)?.place ??
         deliveryGuide(game)?.pos ??
         guide(game) ??
+        directions(game) ??
         (q && !s.mail.quiet && !s.goal ? breadcrumb(game, q).pos : undefined);
       const land = s.goal ? b.lookup.get(s.goal) : undefined;
-      aim =
-        spot ||
-        (land
-          ? s.room
-            ? point(0, 61)
-            : s.sailing
-              ? launch(land)
-              : land.key === s.port
-                ? land
-                : dock(game.land)
-          : undefined);
-      if (changed) path = [];
+      const bearing = !spot && land ? leg(game, land) : undefined;
+      aim = spot || (bearing?.ready ? undefined : bearing?.pos);
+      if (changed || !aim) path = [];
       if (
         aim &&
         s.sailing &&

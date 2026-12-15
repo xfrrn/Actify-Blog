@@ -1,0 +1,289 @@
+.o-world dialog[data-kind="chart"] {
+  width: min(1050px, calc(100vw - 28px));
+  max-height: 94dvh;
+  scrollbar-gutter: auto;
+  background: #191c30;
+}
+.o-dialog[data-kind="chart"] > div > header {
+  padding-block: 9px;
+  z-index: 2;
+}
+.o-dialog[data-kind="chart"] .o-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(238px, 27vw, 294px);
+  gap: 18px;
+  padding: 16px;
+}
+.o-chart-left {
+  min-width: 0;
+  border: 1px solid #3d526d;
+  border-radius: 13px;
+  overflow: hidden;
+  background: #17223b;
+}
+.o-chart-frame {
+  height: clamp(320px, 94dvh - 258px, 524px);
+  position: relative;
+  background: #111c39;
+  user-select: none;
+}
+.o-world .o-atlas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+.o-atlas:not([data-zoom="0"]) {
+  cursor: grab;
+  touch-action: none;
+}
+.o-atlas:not([data-zoom="0"]):active {
+  cursor: grabbing;
+}
+.o-chart-island[role="button"] {
+  cursor: pointer;
+  outline: 0;
+}
+.o-chart-ring {
+  stroke: transparent;
+}
+.o-chart-island[aria-pressed="true"] .o-chart-ring {
+  stroke: #ffda91;
+}
+.o-chart-island:is(:hover, :focus-visible)[role="button"] .o-chart-ring {
+  stroke: #fff7cd;
+  stroke-dasharray: none;
+}
+.o-chart-controls,
+.o-chart-legend,
+.o-chart-tools,
+.o-chart-foot,
+.o-chart-list h3 {
+  display: flex;
+  align-items: center;
+}
+.o-chart-controls,
+.o-chart-foot {
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 13px;
+}
+.o-chart-controls {
+  background: #12203a;
+  border-top: 1px solid #375271;
+}
+.o-chart-legend {
+  flex-wrap: wrap;
+  column-gap: 14px;
+  color: #ccdae8;
+  font-size: 12px;
+}
+.o-chart-legend span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.o-chart-legend span::before {
+  content: "";
+  width: 19px;
+  border-top: 2px solid #dfab80;
+}
+.o-chart-legend span:first-child::before {
+  width: 10px;
+  height: 10px;
+  border: 2px solid #fff5bd;
+  background: #ff7859;
+  border-radius: 50%;
+}
+.o-chart-legend span:nth-child(2)::before {
+  border-top: 2px dashed #79d9d3;
+}
+.o-chart-tools {
+  gap: 5px;
+}
+.o-chart-tools button {
+  width: 36px;
+  height: 34px;
+  padding: 0;
+  background: #243652;
+  border: 1px solid #425573;
+  color: #e6e5f3;
+}
+.o-chart-tools button:not(:disabled):hover {
+  background: #354966;
+}
+.o-chart-tools button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.o-chart-foot {
+  min-height: 80px;
+  padding: 12px 17px;
+  background: #242841;
+  overflow-wrap: anywhere;
+}
+.o-chart-foot strong {
+  color: #ffe3aa;
+  font-size: 16px;
+}
+.o-chart-foot small {
+  color: #b5d8db;
+  margin-left: 12px;
+  font-size: 12px;
+}
+.o-dialog .o-chart-foot p {
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 4px 0 0;
+  color: #dedced;
+}
+.o-world button.o-chart-pin {
+  flex: none;
+  min-height: 42px;
+  background: #ffd597;
+  color: #362343;
+  font-weight: 700;
+}
+.o-world button.o-chart-pin:hover {
+  background: #ffe4af;
+}
+.o-chart-list {
+  display: flex;
+  flex-direction: column;
+  height: 0;
+  min-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  gap: 7px;
+  padding-right: 4px;
+}
+.o-chart-list h3 {
+  position: sticky;
+  top: 0;
+  background: #191c30;
+  padding: 5px 4px 10px;
+  gap: 8px;
+  font-size: 14px;
+  color: #e0e2f0;
+}
+.o-world .o-chart-list .o-choice {
+  flex: none;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  width: 100%;
+  gap: 14px;
+  padding: 11px 13px;
+  scroll-margin-top: 43px;
+  color: #f7ead8;
+  font-size: 14px;
+}
+.o-world .o-chart-list .o-choice > svg {
+  width: 34px;
+  height: 34px;
+}
+.o-world .o-chart-list .o-choice > span {
+  min-width: 0;
+}
+.o-world .o-chart-list .o-choice small {
+  display: block;
+  color: #b7c4da;
+  font-size: 12px;
+  margin-top: 4px;
+}
+.o-world .o-chart-list .o-choice i {
+  margin-left: auto;
+  color: #eec991;
+  font-size: 15px;
+  font-style: normal;
+}
+.o-world .o-chart-list .o-choice em {
+  font-size: 12px;
+  color: #aac8cd;
+  font-style: normal;
+}
+.o-world .o-chart-list .o-choice:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.o-world .o-chart-list .o-choice[data-selected="true"] {
+  border-color: #d19c62;
+  background: #393247;
+}
+.o-world .o-chart-list .o-choice[data-selected="true"] small {
+  color: #ffe0a5;
+}
+@media (max-width: 780px) {
+  .o-world dialog[data-kind="chart"] {
+    width: calc(100vw - 16px);
+    max-width: 100vw;
+    max-height: 96dvh;
+  }
+  .o-dialog[data-kind="chart"] .o-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 9px;
+    gap: 10px;
+  }
+  .o-dialog[data-kind="chart"] > div > header {
+    padding: 6px 10px 6px 15px;
+  }
+  .o-dialog[data-kind="chart"] h2 {
+    font-size: 16px;
+  }
+  .o-chart-frame {
+    height: clamp(276px, 41dvh, 410px);
+  }
+  .o-chart-controls {
+    padding: 5px 8px;
+  }
+  .o-chart-tools button {
+    width: 38px;
+    height: 38px;
+  }
+  .o-chart-legend {
+    column-gap: 8px;
+  }
+  .o-chart-legend span {
+    gap: 3px;
+  }
+  .o-chart-legend span::before {
+    width: 12px;
+  }
+  .o-chart-foot {
+    padding: 10px;
+    min-height: 78px;
+    flex-wrap: wrap;
+  }
+  .o-chart-foot > div {
+    flex: 1 1 160px;
+  }
+  .o-chart-foot strong {
+    font-size: 14px;
+  }
+  .o-chart-foot small {
+    display: block;
+    margin: 1px 0;
+  }
+  .o-world button.o-chart-pin {
+    padding: 7px 10px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .o-chart-list {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    padding: 0;
+  }
+  .o-chart-list h3 {
+    position: static;
+    padding: 4px;
+  }
+  .o-world .o-chart-list .o-choice {
+    padding: 8px 13px;
+    scroll-margin-top: 60px;
+  }
+}

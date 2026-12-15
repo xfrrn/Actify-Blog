@@ -1,34 +1,90 @@
 import { categoryOf, defaultCategories } from "./categories.ts";
-import { randomBytes, createHash } from "node:crypto";
-import nodemailer from "nodemailer";
+import { randomBytes, createHash, randomInt, timingSafeEqual } from "node:crypto";
+import { deliver } from "./reader-mail.ts";
+export { deliver, mailEnabled } from "./reader-mail.ts";
 import { database, transaction } from "./cms-db.ts";
 import { CmsError } from "./cms-store.ts";
 const hash = (v: string) => createHash("sha256").update(v).digest("hex");
 const key = () => randomBytes(32).toString("hex");
-export function mailEnabled() {
-  return Boolean(
-    process.env.ACTIFY_MAIL_ENABLED === "1" &&
-    process.env.SMTP_URL?.startsWith("smtps://") &&
-    process.env.MAIL_FROM &&
-    process.env.SITE_ORIGIN?.startsWith("https://"),
+function maskEmail(email: string) {
+  const [local, domain] = email.split("@");
+  return local.slice(0, Math.min(2, Math.max(1, local.length - 1))) + "***@" + domain;
+}
+export async function readerIdentity(session: string) {
+  if (!/^[a-f0-9]{64}$/.test(session)) return null;
+  const user = (
+    await (
+      await database()
+    ).query<{ id: number; email: string }>(
+      "SELECT r.id,r.email FROM readers r JOIN reader_keys k ON k.reader_id=r.id WHERE k.hash=$1 AND k.purpose='session' AND expires>now()",
+      [hash(session)],
+    )
+  ).rows[0];
+  return user ? { id: user.id, email: maskEmail(user.email) } : null;
+}
+export async function requestCode(email: string, locale: string, send = deliver) {
+  const db = await database();
+  const ticket = key();
+  const code = randomInt(1000000).toString().padStart(6, "0");
+  // Only a digest reaches the database. The random ticket remains in the requesting browser.
+  await db.query("DELETE FROM reader_challenges WHERE expires<=now()");
+  await db.query(
+    "INSERT INTO reader_challenges(ticket,proof,expires,locale) VALUES($1,$2,now()+interval '10 minutes',$3)",
+    [hash(ticket), hash(ticket + "/" + email + "/" + code), locale],
   );
+  try {
+    const zh = locale === "zh";
+    await send(
+      email,
+      zh ? "Actify 邮箱验证码" : "Your Actify sign-in code",
+      zh
+        ? "你正在登录或注册 Actify，验证码为 " +
+            code +
+            "。\n\n请在 10 分钟内回到申请验证码的浏览器完成验证。请勿转发。如非本人操作，请忽略此邮件。"
+        : "Your Actify code is " +
+            code +
+            ".\n\nEnter it in the browser where you requested it within 10 minutes. Do not share this code. Ignore this email if you did not request it.",
+    );
+    return ticket;
+  } catch {
+    await db.query("DELETE FROM reader_challenges WHERE ticket=$1", [hash(ticket)]);
+    throw new CmsError(503, "邮件未送达，请稍后再试。");
+  }
 }
-export async function deliver(to: string, subject: string, text: string) {
-  if (!mailEnabled()) throw new CmsError(503, "Email is disabled");
-  await nodemailer.createTransport(process.env.SMTP_URL!).sendMail({
-    from: process.env.MAIL_FROM,
-    to,
-    subject,
-    text,
-    disableFileAccess: true,
-    disableUrlAccess: true,
+export async function verifyCode(ticket: string, email: string, code: string) {
+  const session = await transaction(async (db) => {
+    const token = hash(ticket);
+    const r = (
+      await db.query(
+        "SELECT proof,locale FROM reader_challenges WHERE ticket=$1 AND expires>now() AND tries<5 FOR UPDATE",
+        [token],
+      )
+    ).rows[0];
+    if (!r) return null;
+    if (!timingSafeEqual(Buffer.from(r.proof), Buffer.from(hash(ticket + "/" + email + "/" + code)))) {
+      // Commit failed attempts before returning an error to the caller.
+      await db.query("UPDATE reader_challenges SET tries=tries+1 WHERE ticket=$1", [token]);
+      return null;
+    }
+    await db.query("DELETE FROM reader_challenges WHERE ticket=$1", [token]);
+    const user = (
+      await db.query(
+        "INSERT INTO readers(email,locale) VALUES($1,$2) ON CONFLICT(email) DO UPDATE SET email=excluded.email RETURNING id",
+        [email, r.locale],
+      )
+    ).rows[0];
+    const value = key();
+    await db.query(
+      "INSERT INTO reader_keys(hash,reader_id,purpose,expires) VALUES($1,$2,'session',now()+interval '30 days')",
+      [hash(value), user.id],
+    );
+    await db.query("DELETE FROM reader_keys WHERE expires<=now()");
+    return value;
   });
+  if (!session) throw new CmsError(400, "验证码错误或已失效，请重新确认。");
+  return session;
 }
-export async function issueLogin(
-  email: string,
-  locale: string,
-  send = deliver,
-) {
+export async function issueLogin(email: string, locale: string, send = deliver) {
   const db = await database(),
     token = key();
   const id = (
@@ -38,10 +94,10 @@ export async function issueLogin(
     )
   ).rows[0].id;
   await db.query("DELETE FROM reader_keys WHERE expires<=now()");
-  await db.query(
-    "INSERT INTO reader_keys VALUES($1,$2,'login',now()+interval '15 min')",
-    [hash(token), id],
-  );
+  await db.query("INSERT INTO reader_keys VALUES($1,$2,'login',now()+interval '15 min')", [
+    hash(token),
+    id,
+  ]);
   const zh = locale === "zh";
   await send(
     email,
@@ -65,10 +121,10 @@ export async function redeem(token: string) {
     ).rows[0];
     if (!row) throw new CmsError(400, "Invalid or expired link");
     const session = key();
-    await db.query(
-      "INSERT INTO reader_keys VALUES($1,$2,'session',now()+interval '30 days')",
-      [hash(session), row.reader_id],
-    );
+    await db.query("INSERT INTO reader_keys VALUES($1,$2,'session',now()+interval '30 days')", [
+      hash(session),
+      row.reader_id,
+    ]);
     return session;
   });
 }
@@ -76,22 +132,21 @@ export async function reader(session: string) {
   const db = await database();
   const row = (
     await db.query(
-      "SELECT r.id,r.locale,r.topic,r.subscribed FROM readers r JOIN reader_keys k ON k.reader_id=r.id WHERE k.hash=$1 AND k.purpose='session' AND expires>now()",
+      "SELECT r.id,r.locale,r.topic,r.subscribed,r.email FROM readers r JOIN reader_keys k ON k.reader_id=r.id WHERE k.hash=$1 AND k.purpose='session' AND expires>now()",
       [hash(session)],
     )
   ).rows[0];
   if (!row) return null;
   return {
     ...row,
-    saved: (
-      await db.query("SELECT slug FROM bookmarks WHERE reader_id=$1", [row.id])
-    ).rows.map((v) => v.slug),
+    email: maskEmail(row.email),
+    saved: (await db.query("SELECT slug FROM bookmarks WHERE reader_id=$1", [row.id])).rows.map(
+      (v) => v.slug,
+    ),
   };
 }
 export async function revoke(session: string) {
-  await (
-    await database()
-  ).query("DELETE FROM reader_keys WHERE hash=$1", [hash(session)]);
+  await (await database()).query("DELETE FROM reader_keys WHERE hash=$1", [hash(session)]);
 }
 export async function unsubscribe(token: string) {
   await transaction(async (db) => {
@@ -102,23 +157,17 @@ export async function unsubscribe(token: string) {
       )
     ).rows[0];
     if (!row) throw new CmsError(400, "Expired link");
-    await db.query("UPDATE readers SET subscribed=false WHERE id=$1", [
+    await db.query("UPDATE readers SET subscribed=false WHERE id=$1", [row.reader_id]);
+    await db.query("DELETE FROM reader_keys WHERE reader_id=$1 AND purpose='unsubscribe'", [
       row.reader_id,
     ]);
-    await db.query(
-      "DELETE FROM reader_keys WHERE reader_id=$1 AND purpose='unsubscribe'",
-      [row.reader_id],
-    );
   });
 }
 export async function digestPreview(locale: string, topic: string) {
   const db = await database();
   const catalog = topic
-    ? ((
-        await db.query(
-          "SELECT settings->'categories' categories FROM site_config WHERE id=1",
-        )
-      ).rows[0]?.categories ?? defaultCategories)
+    ? ((await db.query("SELECT settings->'categories' categories FROM site_config WHERE id=1")).rows[0]
+        ?.categories ?? defaultCategories)
     : [];
   const rows = await db.query(
     `SELECT slug,published->$1 AS post FROM content WHERE kind='posts' AND deleted_at IS NULL AND published ? $1 AND EXISTS(SELECT 1 FROM revisions WHERE content_id=content.id AND reason='publish' AND locale=$1 AND created_at>=now()-interval '7 days') ORDER BY updated_at DESC`,
@@ -184,16 +233,13 @@ export async function deliverDigests(send = deliver) {
           token,
       );
     } catch {
-      await db.query(
-        "UPDATE digests SET state='check_delivery' WHERE reader_id=$1 AND week=$2",
-        [r.id, week],
-      );
+      await db.query("UPDATE digests SET state='check_delivery' WHERE reader_id=$1 AND week=$2", [
+        r.id,
+        week,
+      ]);
       continue;
     }
-    await db.query(
-      "UPDATE digests SET state='sent' WHERE reader_id=$1 AND week=$2",
-      [r.id, week],
-    );
+    await db.query("UPDATE digests SET state='sent' WHERE reader_id=$1 AND week=$2", [r.id, week]);
     count++;
   }
   return count;

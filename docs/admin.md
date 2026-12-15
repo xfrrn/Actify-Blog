@@ -244,12 +244,12 @@ R2 图片域名单独匹配 `http.host eq "img.actify.cc"`，允许缓存并尊�
 
 ## 备份与恢复
 
+正式环境保留每天北京时间 04:20 的机内数据库备份，并于 09:15 单独执行异地备份。每天生成数据库与索引主档，素材按内容去重后增量上传。恢复工具会取齐指定日期引用的加密包。OVH 只签名上传，备份桶的管理与解密能力留在服务器外。遇到服务器故障或入侵，请先看[异地备份与灾难恢复](disaster-recovery.md)。下方为应用自带的手动导出与恢复命令。
+
 备份通过原生 `pg_dump` 导出 `actify.dump`，在同一个 PostgreSQL 快照下读取素材清单，包含全部引用图片和 SHA-256 清单；不备份登录会话和限流记录。R2 图片通过带签名的 S3 GET 下载进入备份，旧本地图片直接复制；任何下载失败都不会写出成功清单。可在线执行，R2 文件需保持不删除、不覆盖。备份输出必须为 DATA_DIR 外一个不存在的新目录，父目录先创建。[pg_dump 说明](https://www.postgresql.org/docs/current/app-pgdump.html)。
 
 ```sh
 cd /opt/actify
-正式环境保留每天北京时间 04:20 的机内数据库备份，并于 09:15 单独执行异地备份。每天生成数据库与索引主档，素材按内容去重后增量上传。恢复工具会取齐指定日期引用的加密包。OVH 只签名上传，备份桶的管理与解密能力留在服务器外。遇到服务器故障或入侵，请先看[异地备份与灾难恢复](disaster-recovery.md)。下方为应用自带的手动导出与恢复命令。
-
 sudo -u actify /usr/bin/node --env-file=/etc/actify.env scripts/admin.mjs backup /var/backups/actify/manual-2026-09-21
 ```
 

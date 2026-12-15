@@ -8,16 +8,22 @@ import {
   clamp,
   distance,
   ferry,
+  bottleSpot,
 } from "@/lib/world/open/geography";
 import { harvest, bloomAt, animal, resident } from "@/lib/world/open/climate";
 import { edition } from "@/lib/world/open/supplies";
 import { localJobs } from "@/lib/world/open/errands";
 import { focused, progress, waypoint } from "@/lib/world/open/legends";
-import { rng } from "@/lib/world/engine";
+import { regions, rng } from "@/lib/world/engine";
+import { aided, bondCount, workshopDay } from "@/lib/world/open/neighbors";
+import { hall,landmark } from "./settlement-art";
+import { hallSite } from "@/lib/world/open/growth";
+import { colors as lanternColors } from "@/lib/drift/contract";
 import type { Find } from "@/lib/world/open/tides";
 import { postalBoat, skiff } from "../../../world-lab/art.mjs";
 import { trail, castOnStage, streets, channels, salute } from "./lights";
 import { atSea } from "@/lib/world/open/shipping";
+import { portOfEntry } from "@/lib/world/open/bearing";
 import { parlour, festivities } from "./cabin-art";
 import {
   cream,
@@ -167,6 +173,39 @@ function glint(g: G, x: number, y: number, t: number) {
   ray(g, x, y + h, 11, "#ffc55b");
   twinkle(g, x, y + h, cream, 2);
 }
+function shoreBottle(g: G, t: number) {
+  const bob = R(sin(t * 1.9) * 1.6);
+  ribbon(g, point(), 13, t * 0.45, "#91f0dd");
+  g.translate(0, bob);
+  ray(g, 0, -6, 23, "#52ffe3", "83");
+  rect(g, -3, -17, 7, 10, ink);
+  rect(g, -2, -16, 5, 3, gold);
+  rect(g, -4, -13, 9, 3, "#8df4ec");
+  oval(g, 0, -4, 7, 7, ink);
+  oval(g, 0, -5, 6, 6, "#3caaa8");
+  rect(g, -4, -9, 8, 8, "#c08356");
+  rect(g, -3, -9, 7, 6, cream);
+  rect(g, -2, -6, 4, 2, "#de695a");
+  rect(g, -5, -8, 2, 5, "#c9fff1");
+  rect(g, -3, 0, 7, 1, "#93eee6");
+  glint(g, 7, -17, t);
+}
+// Lanterns remember the three seal colours, never the letter or its author.
+const lamps = Object.entries(lanternColors);
+function bottleLights(g: G, t: number, x: number, y: number, flags: Record<string, number>) {
+  for (const [i, [name, color]] of lamps.entries()) {
+    if (!flags["bottle." + name]) continue;
+    const px = x + 34 + i * 18 + R(sin(t * 0.7 + i) * 2);
+    const py = y + 9 + R(sin(t * 1.4 + i) * 2) + (i === 1 ? 6 : 0);
+    ray(g, px, py - 5, 15, color, "91");
+    rect(g, px - 5, py - 1, 11, 2, ink);
+    rect(g, px - 4, py - 8, 9, 7, color);
+    rect(g, px - 2, py - 7, 5, 5, cream);
+    rect(g, px - 3, py - 10, 7, 2, ink);
+    for (let k = 1; k < 5; k++)
+      rect(g, px - 3 + R(sin(t * 2 + k) * 2), py + k * 3, 8 - k, 1, color + "88");
+  }
+}
 function grounded(g: G, x: number, y: number, draw: () => void) {
   g.save();
   g.translate(R(x), R(y));
@@ -189,7 +228,7 @@ export function painting(canvas: HTMLCanvasElement, game: Lake) {
   let lastFlash = 0;
   let zoom = 1;
   const drawTrail = trail(game);
-  const wakes: { x: number; y: number; t: number }[] = [];
+  const wakes: (Point & { t: number; nx: number; ny: number })[] = [];
   function resize() {
     const width = canvas.clientWidth,
       height = canvas.clientHeight;
@@ -234,7 +273,7 @@ export function painting(canvas: HTMLCanvasElement, game: Lake) {
       wakes.length = 0;
     }
     const f = reduced ? 1 : 1 - Math.exp(-dt * 9);
-    const lead = s.room ? 0 : Math.min(0.22, Math.min(w, h) / 1450);
+    const lead = s.room || reduced ? 0 : Math.min(0.22, Math.min(w, h) / 1450);
     center.x = lerp(center.x, s.room ? clamp(s.at.x * 0.8, -55, 55) : s.at.x + v.x * lead, f);
     center.y = lerp(
       center.y,
@@ -343,6 +382,8 @@ export function painting(canvas: HTMLCanvasElement, game: Lake) {
           g.globalAlpha = 1;
         };
         if (!l.wild) {
+          const collection=game.growth.halls.get(l.key);
+          if(collection)layer(l.y+hallSite.y,()=>hall(g,l.x+hallSite.x,l.y+hallSite.y,collection.level,regions[l.zone].color,t));
           layer(l.y - 17, () => {
             oval(g, l.x, l.y - 17, 63, 10, "#16182f6e");
             drawProp(l.zone, l.x, l.y - 14, l.style);
@@ -425,6 +466,24 @@ export function painting(canvas: HTMLCanvasElement, game: Lake) {
         }
         const px = l.x,
           py = l.y + l.pierY;
+        const goal = b.lookup.get(s.goal);
+        if (goal && s.sailing && portOfEntry(game, goal) === l && inView({ x: px, y: py }, 50)) {
+          // The pennant on the chart has a counterpart at the actual landing pier.
+          const y = py - 39;
+          rect(g, px + 16, y, 2, 32, ink);
+          rect(g, px + 16, y, 1, 31, cream);
+          for (let j = 0; j < 13; j++) {
+            const flap = R(sin(t * 3 - j * 0.3) * j * 0.13);
+            rect(g, px + 17 + j, y + flap, 1, 9 - F(j / 3), "#f89159");
+            rect(g, px + 17 + j, y + flap, 1, 6 - F(j / 3), gold);
+          }
+          glint(g, px + 16, y - 2, t);
+        }
+        if (!l.wild) {
+          const at = bottleSpot(l);
+          if (inView(at, 32)) layer(at.y, () => grounded(g, at.x, at.y, () => shoreBottle(g, t)));
+          if (l.key === "home") bottleLights(g, t, px, py, s.flags);
+        }
         for (const a of [-1, 1]) {
           prop(g, "lamp", px + a * 14, py - 7, 1, season);
           ray(g, px + a * 14, py, 17, "#ffad39", "90");
@@ -455,22 +514,16 @@ export function painting(canvas: HTMLCanvasElement, game: Lake) {
           }
           const item = harvest(s, l, o, c);
           if (!item && ["wood", "ore", "shell", "herb", "berry", "bloom"].includes(o.kind)) continue;
-          const type =
-            item ||
-            (!o.entry
-              ? o.kind
-              : o.entry.status === "Archived"
-                ? "archived"
-                : o.entry.status === "Building"
-                  ? "building"
-                  : o.entry.kind);
+          const type = item || o.kind;
           layer(d, () => {
             grounded(g, a, d, () => {
               if (o.entry?.legend && progress(s, o.entry.legend) < 3) {
                 walker(g, o.x < 0 ? -10 : 10, -2, 1.5, sin(t * 2) * 0.22, "#66cbe4");
                 glint(g, o.x < 0 ? -10 : 10, -34, t);
               }
-              token(g, type, o.variant, t);
+              if(o.entry)landmark(g,o.entry,o.variant,t,aided(s,o.entry),bondCount(game,o.entry),
+                o.entry.status==="Live"&&s.taken[workshopDay(o.entry)]!==game.c.day);
+              else token(g, type, o.variant, t);
               if (o.kind === "pot" && bloomAt(s) !== "empty")
                 token(g, bloomAt(s) === "ripe" ? "glow" : "herb", 0, t);
               if (o.kind === "board" && (game.story.current.island === l.key || localJobs(s, l.key).length))
@@ -506,24 +559,36 @@ export function painting(canvas: HTMLCanvasElement, game: Lake) {
         if (key === "ducks") critter(g, s.at.x + 45, s.at.y, "marsh", 0);
         if (key === "paper") rect(g, s.at.x + 35, s.at.y, 10, 4, cream);
       }
+      if (reduced) wakes.length = 0;
+      while (wakes.length && t - wakes[0].t > 1) wakes.shift();
       if (s.sailing && game.moving && !reduced) {
-        if (!wakes.length || distance(wakes[wakes.length - 1], s.at) > 5) wakes.push({ ...s.at, t });
+        // Remember the normal of each stretch of the wake. Turning the helm
+        // must not turn foam that is already behind the boat.
+        const prev = wakes.at(-1);
+        const span = prev ? distance(prev, s.at) : 0;
+        if (!prev || span >= 5) {
+          const angle = prev && span < 36 ? Math.atan2(s.at.y - prev.y, s.at.x - prev.x) : s.heading;
+          wakes.push({ ...s.at, t, nx: sin(angle), ny: -cos(angle) });
+        }
       }
-      while (wakes.length && t - wakes[0].t > 0.92) wakes.shift();
       for (const mark of wakes) {
         const f = t - mark.t;
-        g.globalAlpha = Math.max(0, 0.8 - f);
-        for (const m of [-1, 1])
-          rect(
-            g,
-            mark.x + sin(s.heading) * (6 + f * 12) * m,
-            mark.y - cos(s.heading) * (6 + f * 12) * m,
-            5,
-            1,
-            "#b4eff3",
-          );
+        const spread = 6 + 15 * f;
+        g.globalAlpha = 0.85 * (1 - f);
+        for (const side of [-1, 1]) {
+          const x = mark.x + mark.nx * spread * side;
+          const y = mark.y + mark.ny * spread * side;
+          rect(g, x, y, 5 - f * 3, 1, "#b4eff3");
+          rect(g, x - mark.nx * side * 3, y - mark.ny * side * 3 + 1, 2, 1, "#79c6cf");
+        }
       }
       g.globalAlpha = 1;
+      if (inView(s.boat) && !reduced && (!s.sailing || !game.moving)) {
+        const phase = (t * 0.62) % 1;
+        g.globalAlpha = 0.48 * (1 - phase);
+        ribbon(g, s.boat, 16 + phase * 13, t * 0.3, "#c5f6ff");
+        g.globalAlpha = 1;
+      }
       if (inView(s.boat))
         layer(s.boat.y, () =>
           grounded(g, s.boat.x, s.boat.y + sin(t * 2), () => {
@@ -596,10 +661,12 @@ export function painting(canvas: HTMLCanvasElement, game: Lake) {
       });
     }
     layers.sort((a, d) => a.y - d.y).forEach((z) => z.draw());
-    if (target && !s.sailing && !game.line) {
+    if (target && !game.line && (!s.sailing || ["beach", "drift", "trade", "shift"].includes(target.id))) {
       const a = target.pos;
-      ribbon(g, a, 12, t * 0.5, "#ffdc8f");
-      const dy = a.y - 35 + sin(t * 3) * 2;
+      const beach = target.id === "beach";
+      ribbon(g, a, beach ? 15 : 12, t * 0.5, beach ? "#adffda" : "#ffdc8f");
+      const dy = a.y - (beach ? 18 : 35) + sin(t * 3) * 2;
+      if (beach) ray(g, a.x, dy + 2, 12, "#93ffbd");
       for (let i = 0; i < 4; i++) rect(g, a.x - 4 + i, dy + i, 9 - i * 2, 1, gold);
     }
     if (game.line) {

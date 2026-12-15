@@ -36,6 +36,8 @@ import {
 } from "../src/lib/world/open/supplies.ts";
 import { settle, greet, updateEvents, localJobs } from "../src/lib/world/open/errands.ts";
 import { claim, tide } from "../src/lib/world/open/tides.ts";
+import { leg, portOfEntry, restriction } from "../src/lib/world/open/bearing.ts";
+import { labels, projection, levels } from "../src/app/world/chart-layout.ts";
 
 const base = basin(generate(samples(10)));
 const fresh = (b = base, seed = 55) => new Lake(b, begin(b, seed, 1797300000000));
@@ -146,6 +148,60 @@ test("day, evening, seasonal harvest, indoor NPC, dormant garden and offline dea
   }
   assert.equal(skies.size, 5);
 });
+test("manual bearings guide through the door, pier, landing, and winter approach without moving the player", () => {
+  const g = fresh(),
+    { s, b } = g;
+  const home = b.lookup.get("home"),
+    light = b.lookup.get("seo"),
+    ai = b.lookup.get("ai"),
+    snow = b.lookup.get("snow");
+  s.room = true;
+  assert.deepEqual(leg(g, light).pos, point(0, 61));
+  s.room = false;
+  s.at = door(home);
+  assert.deepEqual(leg(g, light).pos, dock(home));
+  s.at = dock(home);
+  assert.equal(leg(g, light).ready, true);
+  assert.ok(g.board());
+  assert.deepEqual(leg(g, light).pos, launch(light));
+  assert.equal(portOfEntry(g, snow), ai);
+  assert.deepEqual(leg(g, snow).pos, launch(ai));
+  assert.ok(restriction(g, snow));
+  assert.ok(restriction(g, b.lookup.get("moon")));
+  assert.ok(restriction(g, b.lookup.get("haven")));
+  s.at = s.boat = launch(light);
+  s.goal = "seo";
+  const before = encode(s);
+  assert.ok(leg(g, light).ready);
+  assert.equal(encode(s), before);
+  assert.ok(g.beach());
+  assert.equal(s.goal, "");
+});
+test("a crowded chart preserves screen-sized, separated labels and includes the player's position", () => {
+  const b = basin(generate(samples(84))),
+    here = point(b.bounds - 18, 0);
+  for (const [w, h] of [
+    [280, 276],
+    [354, 340],
+    [695, 512],
+  ]) {
+    const { project, scale } = projection(b.lands, here, w, h, 0);
+    for (const p of [here, ...b.lands]) {
+      const { x, y } = project(p);
+      assert.ok(x > 10 && x < w - 10 && y > 10 && y < h - 10);
+    }
+    const boxes = [...labels(b.lands, (l) => l.name, here, project, scale, w, h).values()];
+    assert.ok(boxes.length > 0);
+    for (const [i, a] of boxes.entries()) {
+      assert.ok(a.x >= a.w / 2 && a.x <= w - a.w / 2 && a.y >= a.h / 2 && a.y <= h - a.h / 2);
+      for (const d of boxes.slice(i + 1))
+        assert.ok(Math.abs(a.x - d.x) * 2 >= a.w + d.w || Math.abs(a.y - d.y) * 2 >= a.h + d.h);
+    }
+    const local = projection(b.lands, here, w, h, levels.length - 1, here);
+    assert.ok(local.scale >= 0.6);
+    assert.deepEqual(local.project(here), point(Math.round(w / 2), Math.round(h / 2)));
+  }
+});
 test("winter walk to Whitehart, thaw rescue and unboardable rock wall", () => {
   const g = fresh(),
     s = g.s,
@@ -156,6 +212,8 @@ test("winter walk to Whitehart, thaw rescue and unboardable rock wall", () => {
   s.boat = launch(l);
   g.elapse(600 * 9);
   assert.ok(g.c.winter);
+  assert.equal(restriction(g,snow), undefined);
+  assert.equal(leg(g,snow).pos,snow);
   walk(g, 0, -1, 270);
   assert.ok(iceBridge(g.b, s.at));
   assert.equal(g.s.port, "snow");

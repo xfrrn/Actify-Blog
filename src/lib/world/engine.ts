@@ -98,6 +98,8 @@ export const phases = ["营地", "村落", "小镇", "繁镇", "城邦"];
 export type Slot = { id: string; zone: Zone; index: number };
 export type Ledger = { version: 1; seed: number; slots: Slot[] };
 export type Entry = {
+  workshop?: "shut" | "ivy" | "ruin" | "relit";
+  peer?: string;
   legend?: Legend;
   district?: { key: string; name: string; order: number };
   imprint?: string;
@@ -283,6 +285,8 @@ export function generate(
 // Only the fields used by the player and occupied public berths cross to the browser.
 export type PublicEntry = Pick<
   Entry,
+  | "workshop"
+  | "peer"
   | "legend"
   | "district"
   | "imprint"

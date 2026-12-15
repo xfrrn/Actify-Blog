@@ -1,0 +1,292 @@
+.o-dialog[data-kind="bottles"] .o-body {
+  padding: 0;
+}
+.o-dialog[data-kind="bottles"] {
+  background: #171a30;
+}
+.o-dialog[data-kind="bottles"] header {
+  background: #22203b;
+}
+.drift {
+  --mint: #96e7da;
+  --night: #10152b;
+  overflow-wrap: anywhere;
+}
+.drift .drift-stamp {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-bottom: 1px solid #67628c66;
+}
+.drift fieldset,
+.drift-write {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px;
+  min-width: 0;
+  border: none;
+}
+.drift fieldset,
+.drift > [role="status"] {
+  padding: 18px 22px 22px;
+}
+.drift small {
+  display: block;
+  color: #c7c4db;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.drift strong {
+  color: var(--gold);
+  font-weight: 640;
+}
+.drift :is(.drift-row, .drift-actions, .drift-nav, .drift-seals, .drift-confirm, .drift-tools) {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.drift .drift-row {
+  justify-content: space-between;
+}
+.drift button {
+  min-height: 40px;
+  padding: 8px 13px;
+  background: #303451;
+  color: #f7efdc;
+  border-color: #adafdd31;
+  font-weight: 600;
+}
+.drift button:hover:not(:disabled) {
+  background: #424766;
+}
+.drift .drift-primary {
+  background: #ffe0a6;
+  color: #352536;
+  border-color: #ffedc8;
+  box-shadow: 0 2px #c58761;
+}
+.drift .drift-primary:hover:not(:disabled) {
+  background: #ffebb8;
+}
+.drift-actions button {
+  flex: 1;
+  padding-inline: 7px;
+}
+.drift :is(.drift-nav, .drift-seals) button,
+.drift .drift-link {
+  background: transparent;
+  border-color: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 34px;
+  color: #cdcbe5;
+  padding: 5px 8px;
+}
+.drift-nav {
+  border-bottom: 1px solid var(--rim);
+}
+.drift-nav button[aria-pressed="true"] {
+  border-radius: 0;
+  border-bottom: 2px solid var(--mint);
+  color: var(--mint);
+  font-weight: 650;
+}
+.drift-nav button:last-child {
+  margin-left: auto;
+}
+.drift .drift-seals button[aria-pressed="true"] {
+  background: #343957;
+  border-color: #e2d9bc7a;
+  color: var(--gold);
+}
+.drift i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  box-shadow:
+    inset 2px 2px #fff5,
+    inset -2px -2px #2b213c3b;
+}
+.drift article {
+  border: 1px solid var(--rim);
+  border-radius: 12px;
+  padding: 13px 15px;
+  background: linear-gradient(120deg, #272943, #22243b);
+  display: grid;
+  gap: 8px;
+}
+.drift article.drift-fresh {
+  border-color: #8adacc80;
+}
+.drift article section {
+  border-top: 1px dashed #bfbed441;
+  padding-top: 10px;
+}
+.drift :is(blockquote, textarea) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+  letter-spacing: 0.02em;
+  font-size: 15px;
+  max-width: 100%;
+  margin: 0;
+  unicode-bidi: plaintext;
+}
+.drift blockquote {
+  color: #fff4db;
+}
+.drift textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 12px 15px;
+  min-height: 115px;
+  font-size: 16px;
+  background:
+    repeating-linear-gradient(transparent 0 28px, #83714c2b 28px 29px) left 0 top 7px / auto 29px,
+    #f9e9c9;
+  color: #362837;
+  line-height: 29px;
+  border: 3px solid #e7bb89;
+  border-radius: 9px;
+  outline-offset: 3px;
+}
+.drift textarea::placeholder {
+  color: #816958;
+}
+.drift textarea:focus-visible {
+  outline: 2px solid var(--mint);
+}
+.drift article section blockquote {
+  margin-top: 4px;
+  color: #c6ece9;
+}
+.drift-tools:empty {
+  display: none;
+}
+.drift article .drift-link {
+  margin-left: auto;
+  display: flex;
+}
+.drift .drift-confirm {
+  padding: 9px;
+  border-radius: 8px;
+  background: #18172f;
+  color: #ffceaa;
+}
+.drift-confirm span {
+  width: 100%;
+  font-size: 13px;
+}
+.drift-empty {
+  color: #acaac9;
+  text-align: center;
+  padding: 15px 6px 17px;
+}
+.drift [role="status"],
+.drift [role="alert"] {
+  color: var(--mint);
+  background: #79e3d40c;
+  padding: 9px 12px;
+  border-radius: 8px;
+}
+.drift [role="alert"] {
+  color: #ffbfad;
+  background: #ff916217;
+}
+@media (max-width: 480px) {
+  .drift fieldset {
+    padding: 13px;
+  }
+  .drift .drift-seals {
+    gap: 2px;
+  }
+  .drift .drift-seals button {
+    padding-inline: 6px;
+  }
+  .drift .drift-nav {
+    gap: 1px;
+  }
+  .drift .drift-actions {
+    font-size: 13px;
+  }
+  .drift article {
+    padding: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .o-world:not([data-still]) .drift-bob {
+    animation: driftBob 3s ease-in-out infinite;
+  }
+  .o-world:not([data-still]) .drift-away {
+    animation: driftAway 1.6s ease-in-out both;
+  }
+  .o-world:not([data-still]) .drift-fresh {
+    animation: driftLift 0.36s ease-out both;
+  }
+}
+@keyframes driftBob {
+  50% {
+    transform: translateY(2px);
+  }
+}
+@keyframes driftAway {
+  from {
+    transform: translate(-34px, 0);
+  }
+  45% {
+    transform: translate(0, 3px);
+  }
+  to {
+    transform: translate(50px, -2px);
+  }
+}
+@keyframes driftLift {
+  from {
+    opacity: 0.25;
+    transform: translateY(8px);
+  }
+}
+
+.drift article i {
+  margin-right: 6px;
+}
+.drift-lamps {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.drift-lamps i {
+  background-color: #454562;
+  flex: none;
+}
+.drift-lamps small {
+  margin-left: 4px;
+}
+.drift .drift-account {
+  padding: 6px 10px;
+  background: #10152b99;
+  border-radius: 9px;
+  flex-wrap: nowrap;
+}
+.drift .drift-account button {
+  flex: none;
+  color: var(--mint);
+}
+.drift-login {
+  display: grid;
+  gap: 13px;
+  min-width: 0;
+  padding: 18px 22px;
+}
+.drift-login .reader-signin fieldset {
+  padding: 0;
+}
+.drift-login .reader-signin button.reader-submit {
+  color: #352536;
+  background: #ffdaa2;
+}
+.drift-login .reader-signin .reader-row button {
+  background: transparent;
+  color: var(--mint);
+}

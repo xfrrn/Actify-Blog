@@ -138,7 +138,7 @@ zh 内依次是 title（简短故事名）, npc（生活化的居民名字）, r
     title: clean(source.title),
     type: source.type,
     tags: source.tags.slice(0, 10).map(clean),
-    series: "series" in source ? clean(source.series) : undefined,
+    series: source.series !== undefined ? clean(source.series) : undefined,
     excerpt,
     prior: prior.map((item) => ({ ...item, subject: clean(item.subject) })),
   });

@@ -540,10 +540,33 @@ export const World = (() => {
       box(x, y, 1, h - y, ink);
     }
     if (weather === 1 || weather === 3) box(0, 0, w, h, "#12153852");
+    // Cache the soft sprite once. Dozens of live fireflies share this texture.
+    const spark = layer(10, 10);
+    const context = g;
+    g = spark.getContext("2d");
+    glow(5, 5, 4, "#ffcc32", "ab");
+    dot(5, 5, warm);
+    g = context;
+    const rain = weather === 1 || weather === 3;
+    const flakes = [];
+    if (weather || season === 0 || season === 2) {
+      const random = roll(367),
+        snow = weather === 2;
+      for (let i = 0; i < (rain ? 365 : snow ? 225 : 33); i++)
+        flakes.push({
+          speed: (rain ? 183 : snow ? 18 : 10) * (0.55 + random()),
+          y: random() * h,
+          x: random() * w,
+          size: random() > 0.6 ? 2 : 1,
+        });
+    }
     return {
       w,
       h,
       lake,
+      edge,
+      spark,
+      flakes,
       sx,
       sy,
       stars,
@@ -561,7 +584,27 @@ export const World = (() => {
       season,
     };
   }
-  function character(x, y, t, pose = 0) {
+  function smooth(n) {
+    const u = min(1, max(0, n));
+    return u * u * (3 - 2 * u);
+  }
+  function ripple(x, y, u, size, color) {
+    if (u < 0 || u >= 1) return;
+    const radius = (0.2 + u * 0.8) * size;
+    g.globalAlpha = (1 - u) * 0.9;
+    for (let i = 0; i < 18; i++) {
+      const a = (i * PI) / 9;
+      box(
+        x + radius * cos(a),
+        y + radius * 0.23 * sin(a),
+        1 + radius * 0.1,
+        1,
+        color,
+      );
+    }
+    g.globalAlpha = 1;
+  }
+  function character(x, y, t, pose = 0, age = -1) {
     let bounce = R(sin(t * 2) * 0.6),
       a = y - 19 + bounce;
     // backpack, boots, jacket and scarf
@@ -585,13 +628,48 @@ export const World = (() => {
       let py = a + 10;
       box(x - 8, py, 6, 3, "#e06b3e");
       dot(x - 8, py, warm, 2);
-      line(x - 5, py + 2, x - 27, y - 20, "#29172b");
-      line(x - 27, y - 20, x - 36, y + 6, "#fff8d89f");
-      dot(x - 36, y + 7 + sin(t * 3), "#ffb54d", 2);
-      box(x - 39, y + 9, 9, 1, "#fff7aa7c");
+      const strike =
+        smooth((age - 0.15) / 0.28) * (1 - smooth((age - 0.74) / 0.55));
+      const arc = smooth((age - 0.32) / 0.66);
+      const tipX = x - 27 + strike * 14,
+        tipY = y - 20 - strike * 14;
+      const pull = arc * (1 - smooth((age - 1.04) / 0.4));
+      const bobX = x - 36 + pull * 36;
+      const bobY =
+        y +
+        7 +
+        sin(t * 3) +
+        4 * sin(PI * smooth(age / 0.3)) -
+        pull * 47 -
+        18 * sin(PI * arc);
+      line(x - 5, py + 2, tipX, tipY, "#29172b");
+      line(tipX, tipY, bobX, bobY, "#fff8d89f");
+      dot(bobX, bobY, "#ffb54d", 2);
+      ripple(x - 36, y + 9, (t * 0.86) % 1, 8, "#ffe8bc");
+      if (age >= 0.32) {
+        ripple(x - 36, y + 8, age - 0.32, 21, "#ffecd3");
+        ripple(x - 36, y + 8, age - 0.53, 12, "#fff8dc");
+        const jump = smooth((age - 0.32) / 0.5);
+        if (jump < 1)
+          for (let i = -3; i <= 3; i++)
+            dot(
+              x - 36 + i * jump * 5,
+              y + 6 - (10 + abs(i % 2) * 6) * 4 * jump * (1 - jump),
+              "#eaf7ff",
+              1.5,
+            );
+        const xx = x - 36 + 36 * arc,
+          yy = y + 6 - 47 * arc - 18 * sin(PI * arc) + sin(t * 3);
+        glow(xx, yy, 11, "#ffaa32", "99");
+        box(xx - 6, yy, 12, 6, "#ffbf5d");
+        box(xx - 4, yy - 1, 7, 1, warm);
+        dot(xx + 4, yy + 1, ink, 2);
+        dot(xx - 9, yy + 1 + sin(t * 12), gold, 4);
+        if (arc === 1) star(xx + 10, yy - 2, warm);
+      }
     }
   }
-  function animate(c, b, data, t, caught) {
+  function animate(c, b, data, t, age, waves, lit) {
     let {
       w,
       h,
@@ -636,16 +714,34 @@ export const World = (() => {
       );
     }
     g.globalAlpha = 1;
-    character(fx, fy, t);
-    if (caught) {
-      let yy = fy - 41 + sin(t * 3);
-      box(fx - 6, yy, 12, 6, "#ffbf5d");
-      dot(fx + 4, yy + 1, ink, 2);
-      dot(fx - 8, yy + 1, gold, 4);
-      star(fx + 10, yy - 2, warm);
+    for (const wave of waves) {
+      const u = (t - wave.at) / 1.3;
+      ripple(wave.x, wave.y, u, 26, "#ffe8be");
+      ripple(wave.x, wave.y, u - 0.16, 17, "#d3faff");
     }
+    const flicker = 0.6 + 0.13 * sin(t * 4) + 0.08 * sin(t * 2.1);
+    g.globalAlpha = min(1, flicker + lit.home * 0.35);
+    for (const dx of [-37, 17, 37])
+      glow(
+        hx + dx * scale,
+        hy - 21 * scale,
+        (18 + lit.home * 12) * scale,
+        "#ff9739",
+        "82",
+      );
+    g.globalAlpha = 1;
+    if (sin(t * 4) > 0 || lit.work > 0.2) box(lx - 6, ly - 5, 3, 1, "#bffaf0");
+    if (lit.work > 0) glow(lx, ly - 8, 21 * lit.work, "#adf5ff", "88");
+    if (lit.post > 0) {
+      const y = my - 19 - 10 * lit.post;
+      box(mx - 7, y, 10, 6, warm);
+      line(mx - 7, y, mx - 2, y + 3, wood);
+      line(mx - 2, y + 3, mx + 2, y, wood);
+    }
+    character(fx, fy, t, 0, age);
+    const caught = age > 0.42;
     let x = fx + 16,
-      y = fy - 6;
+      y = fy - 6 - (caught ? sin(PI * smooth((age - 0.42) / 0.56)) * 6 : 0);
     box(x - 4, y, 8, 6, "#f89b54");
     box(x - 4, y - 2, 2, 2, "#ffb070");
     box(x + 2, y - 2, 2, 2, "#ffb070");
@@ -663,8 +759,7 @@ export const World = (() => {
         let x = w * (0.03 + ((i * 0.371) % 1)) * 0.98 + sin(t * 0.6 + i) * 5,
           y = h * (0.821 + 0.116 * cos(i * 43)) + sin(t * 0.7 + i) * 5;
         g.globalAlpha = 0.46 + 0.46 * cos(t * 1.5 + i);
-        glow(x, y, 4, "#ffcc32", "ab");
-        dot(x, y, warm);
+        g.drawImage(data.spark, R(x) - 5, R(y) - 5);
       }
       g.globalAlpha = 1;
       let u = t % 16;
@@ -685,48 +780,98 @@ export const World = (() => {
         line(x, y, x + 3, y - v, "#432249");
       }
     }
-    if (weather || season === 0 || season === 2) {
-      let r = roll(367),
-        snow = weather === 2,
+    if (data.flakes.length) {
+      const snow = weather === 2,
         rain = weather === 1 || weather === 3;
-      for (let i = 0; i < (rain ? 365 : snow ? 225 : 33); i++) {
-        let speed = (rain ? 183 : snow ? 18 : 10) * (0.55 + r()),
-          y = (r() * h + speed * t) % h,
-          x = (r() * w + sin(t + i) * 4 - y * (rain ? 0.28 : 0.13) + w) % w;
-        if (rain) line(x, y, x - 1, y + 4, "#b4cef570");
-        else
-          box(
-            x,
-            y,
-            1 + r(),
-            snow ? 1 + r() : 1,
-            snow ? "#fffcf2cc" : season === 0 ? "#ffaecfdd" : "#ff975bce",
-          );
+      g.fillStyle = rain
+        ? "#b4cef570"
+        : snow
+          ? "#fffcf2cc"
+          : season === 0
+            ? "#ffaecfdd"
+            : "#ff975bce";
+      for (let i = 0; i < data.flakes.length; i++) {
+        const flake = data.flakes[i];
+        const y = (flake.y + flake.speed * t) % h;
+        const x = (flake.x + sin(t + i) * 4 - y * (rain ? 0.28 : 0.13) + w) % w;
+        if (rain) {
+          g.fillRect(R(x), R(y), 1, 3);
+          g.fillRect(R(x) - 1, R(y) + 3, 1, 2);
+        } else g.fillRect(R(x), R(y), flake.size, snow ? flake.size : 1);
       }
-      if (weather === 3 && t % 13 < 0.7)
-        box(
-          0,
-          0,
-          w,
-          h,
-          "rgba(196,195,255," + 0.23 * sin(((t % 13) / 0.7) * PI) + ")",
-        );
+      if (rain) {
+        for (let i = 0; i < 21; i++) {
+          const x = R(w * (0.14 + 0.45 * ((i * 0.371) % 1)));
+          const y = lake + 4 + ((i * 31) % R(h * 0.16));
+          if (y < data.edge[x] - 4)
+            ripple(
+              x,
+              y,
+              (t * (1.4 + (i % 3) * 0.17) + i * 0.32) % 1,
+              3 + (i % 4),
+              "#c6e1ff",
+            );
+        }
+        const flash = (t + 6) % 17;
+        if (weather === 3 && flash < 1)
+          box(0, 0, w, h, "rgba(196,195,255," + 0.15 * sin(flash * PI) + ")");
+      }
     }
   }
-  function mount(c, prefs) {
+  function mount(c, prefs, events = {}) {
     let catchTimer,
       resizeTimer,
       lastScene,
       b,
       scene,
+      transition,
       raf = 0,
       then = 0,
+      due = 0,
       frame = 0,
-      fish = false,
+      cast,
+      focus,
+      hover,
       visible = true,
-      locationData;
+      alive = true;
+    const waves = [];
+    const lit = { home: 0, work: 0, post: 0 };
+    const root = c.parentElement;
+    const fishSpot = root.querySelector("#spot-fish");
+    function finishCatch() {
+      cast = undefined;
+      fishSpot?.removeAttribute("data-fishing");
+      events.onCatch?.(false);
+    }
+    function showCatch() {
+      if (!cast || cast.shown) return;
+      cast.shown = true;
+      events.onCatch?.(true);
+      catchTimer = setTimeout(() => {
+        finishCatch();
+        if (alive && scene) draw();
+      }, 2800);
+    }
     function draw() {
-      animate(c, b, scene, frame, fish);
+      const age = cast ? frame - cast.at : -1;
+      if (cast && age >= 0.32 && !cast.splash) {
+        events.cue?.("splash");
+        cast.splash = true;
+      }
+      if (cast && age >= 0.98 && !cast.shown) {
+        events.cue?.("catch");
+        showCatch();
+      }
+      while (waves.length && frame - waves[0].at > 1.55) waves.shift();
+      animate(c, b, scene, frame, age, waves, lit);
+      if (transition) {
+        const progress = smooth((frame - transition.at) / 0.62);
+        if (progress < 1) {
+          g.globalAlpha = 1 - progress;
+          g.drawImage(transition.canvas, 0, 0);
+          g.globalAlpha = 1;
+        } else transition = undefined;
+      }
     }
     function resize() {
       let W = c.clientWidth,
@@ -734,15 +879,36 @@ export const World = (() => {
       if (!W || !H) return;
       const height = H / W > 1 ? 354 : 304;
       const width = R(min(930, max(240, (height * W) / H)));
-      const signature = [width, height, prefs.time, prefs.season, prefs.weather].join(":");
+      const signature = [
+        width,
+        height,
+        prefs.time,
+        prefs.season,
+        prefs.weather,
+      ].join(":");
       if (lastScene === signature) return;
       lastScene = signature;
+      // Blend from the frame that was actually visible, including an interrupted
+      // blend. Never stretch an old landscape across a new aspect ratio.
+      transition = undefined;
+      if (
+        scene &&
+        !prefs.paused &&
+        visible &&
+        !document.hidden &&
+        c.width === width &&
+        c.height === height
+      ) {
+        const snapshot = layer(width, height);
+        snapshot.getContext("2d").drawImage(c, 0, 0);
+        transition = { canvas: snapshot, at: frame };
+      } else waves.length = 0;
       if (c.width !== width) c.width = width;
       if (c.height !== height) c.height = height;
       b = layer(width, height);
       scene = build(b, prefs.time, prefs.season, prefs.weather);
       const { w, h, fx, fy, lx, ly, hx, hy, mx, my, scale } = scene;
-      locationData = {
+      const locationData = {
         home: [hx, hy - 43 * scale, 114 * scale, 86 * scale],
         work: [lx, ly - 8, 36, 30],
         post: [mx, my - 16, 24, 31],
@@ -766,57 +932,152 @@ export const World = (() => {
       if (prefs.paused) previewFrame(c);
     }
     function tick(t) {
-      if (!c.isConnected || !visible || prefs.paused) return;
+      if (
+        !alive ||
+        !c.isConnected ||
+        !visible ||
+        document.hidden ||
+        prefs.paused
+      )
+        return;
       raf = requestAnimationFrame(tick);
-      if (scene && !document.hidden && t - then > 53) {
-        frame += min((t - then) * 0.001, 0.1);
-        then = t;
-        draw();
+      if (!scene || t + 1 < due) return;
+      const dt = min(0.08, max(0, (t - then) / 1000));
+      then = t;
+      const old = frame;
+      frame += dt;
+      // Carry fractional frame time forward on 60, 90 and 120 Hz displays.
+      const interval =
+        1000 / (transition || (cast && !cast.shown) || waves.length ? 60 : 30);
+      due = due && t - due < interval ? due + interval : t + interval;
+      if (scene.weather === 3 && (frame + 6) % 17 < (old + 6) % 17)
+        events.cue?.("thunder");
+      for (const key in lit) {
+        const target = (hover || focus) === key ? 1 : 0;
+        lit[key] += (target - lit[key]) * (1 - Math.exp(-dt * 10));
+        if (Math.abs(lit[key] - target) < 0.006) lit[key] = target;
       }
+      draw();
     }
-    // The canvas and its percentage-based hit areas scale together while
-    // the window is moving. Rebuild the pixel layers at the final aspect ratio.
-    let size = new ResizeObserver(() => {
-        clearTimeout(resizeTimer);
-        if (!scene) resize();
-        else resizeTimer = setTimeout(resize, 90);
-      }),
-      vis = new IntersectionObserver((e) => {
-        visible = e[0].isIntersecting;
-        resume();
-      });
     function resume() {
       cancelAnimationFrame(raf);
-      if (visible && !prefs.paused) raf = requestAnimationFrame(tick);
+      then = performance.now();
+      due = 0;
+      if (alive && visible && !document.hidden && !prefs.paused)
+        raf = requestAnimationFrame(tick);
     }
+    const size = new ResizeObserver(() => {
+      clearTimeout(resizeTimer);
+      if (!scene) resize();
+      else resizeTimer = setTimeout(resize, 90);
+    });
+    const vis = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      events.view?.(visible);
+      resume();
+    });
+    const controller = new AbortController(),
+      options = { signal: controller.signal };
+    document.addEventListener("visibilitychange", resume, options);
+    for (const key in lit) {
+      const element = root.querySelector("#spot-" + key);
+      if (!element) continue;
+      element.addEventListener(
+        "pointerenter",
+        () => {
+          hover = key;
+        },
+        options,
+      );
+      element.addEventListener(
+        "pointerleave",
+        () => {
+          hover = undefined;
+        },
+        options,
+      );
+      element.addEventListener(
+        "focus",
+        () => {
+          focus = key;
+        },
+        options,
+      );
+      element.addEventListener(
+        "blur",
+        () => {
+          focus = undefined;
+        },
+        options,
+      );
+    }
+    c.addEventListener(
+      "click",
+      (e) => {
+        if (!scene || prefs.paused || e.button !== 0) return;
+        const x = R((e.offsetX * scene.w) / c.clientWidth),
+          y = R((e.offsetY * scene.h) / c.clientHeight);
+        if (
+          x < scene.w * 0.12 ||
+          x > scene.w * 0.64 ||
+          y < scene.lake + 4 ||
+          y > min(scene.edge[x] - 4, scene.fy + 16) ||
+          (x > scene.fx - 14 && y > scene.fy - 6)
+        )
+          return;
+        if (waves.length && frame - waves[waves.length - 1].at < 0.12) return;
+        if (waves.length >= 5) waves.shift();
+        waves.push({ x, y, at: frame });
+        events.cue?.("tap", (x / scene.w) * 2 - 1);
+      },
+      options,
+    );
     size.observe(c);
     vis.observe(c);
     resize();
     resume();
     return {
       destroy() {
+        alive = false;
         clearTimeout(catchTimer);
         clearTimeout(resizeTimer);
+        controller.abort();
         size.disconnect();
         vis.disconnect();
         cancelAnimationFrame(raf);
+        events.view?.(false);
       },
       update(next) {
-        const pauseChanged = next.paused !== prefs.paused;
+        const stopping = next.paused && !prefs.paused;
         prefs = next;
+        if (stopping) {
+          transition = undefined;
+          waves.length = 0;
+          if (cast) {
+            cast.at = frame - 1.5;
+            cast.splash = true;
+            showCatch();
+          }
+        }
         resize();
-        if (pauseChanged && next.paused && scene) previewFrame(c);
+        if (stopping && scene) {
+          draw();
+          previewFrame(c);
+        }
         resume();
       },
       catch() {
+        if (!scene || (cast && !cast.shown)) return;
         clearTimeout(catchTimer);
-        if (!scene) return;
-        fish = true;
+        if (cast) finishCatch();
+        fishSpot?.setAttribute("data-fishing", "true");
+        cast = {
+          at: prefs.paused ? frame - 1.5 : frame,
+          splash: prefs.paused,
+          shown: false,
+        };
+        if (!prefs.paused) events.cue?.("cast");
         draw();
-        catchTimer = setTimeout(() => {
-          fish = false;
-          draw();
-        }, 3800);
       },
     };
   }
@@ -926,7 +1187,8 @@ export const World = (() => {
   // The editor's script-free iframe displays canvas fallback content.
   function previewFrame(c) {
     if (c.ownerDocument !== document)
-      c.style.background = "url(" + c.toDataURL() + ") center/100% 100% no-repeat";
+      c.style.background =
+        "url(" + c.toDataURL() + ") center/100% 100% no-repeat";
   }
   return { mount, cover };
 })();

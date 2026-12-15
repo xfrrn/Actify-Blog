@@ -20,14 +20,13 @@ import type { PublicEntry } from "@/lib/world/engine";
 import { text } from "@/lib/world/open/climate";
 import { type Lake } from "@/lib/world/open/simulation";
 import { connect, type HUD, type Controls, type Action } from "./driver";
-import { type Panel, charted } from "./visits";
-import { servicesFor } from "@/lib/world/open/shipping";
-import { tracked, destination } from "@/lib/world/open/campaign";
-import { deliveryGuide } from "@/lib/world/open/postoffice";
-import { shiftPoint } from "@/lib/world/open/pilot";
+import { type Panel } from "./visits";
+import Atlas from "./atlas";
 import { type Speaker } from "@/lib/world/open/script";
 import { hash } from "@/lib/world/engine";
 import { Postcard } from "./postcard";
+import dynamic from "next/dynamic";
+const BottlePost = dynamic(() => import("./bottle-post"), { ssr: false });
 function Portrait({ person }: { person: Speaker }) {
   const n = hash(person);
   const hue = ["#df7050", "#79b8a2", "#7ca1e5", "#b990d8", "#dd9562", "#e194ad"][n % 6];
@@ -63,118 +62,9 @@ function Portrait({ person }: { person: Speaker }) {
   );
 }
 
-function Atlas({ game: g }: { game: Lake }) {
-  const { s, b, position: p } = g;
-  const q = tracked(g);
-  const shift = shiftPoint(g);
-  const objective = shift
-    ? shift.w.back
-      ? shift.r.from
-      : shift.r.to
-    : s.goal || deliveryGuide(g)?.land.key || (q && !s.mail.quiet ? destination(q) : "");
-  const radius = b.bounds,
-    halfY = Math.max(radius * 0.78, Math.abs(p.y) + 128, ...b.lands.map((i) => Math.abs(i.y) + 300));
-  return (
-    <svg
-      className="o-atlas"
-      viewBox={[-radius, -halfY, 2 * radius, 2 * halfY].join(" ")}
-      aria-label={g.t("探索记录", "Charted waters")}
-    >
-      <defs>
-        <mask id="visited">
-          {s.chart.map((id) => {
-            const [x, y] = id.split("/").map(Number);
-            return <circle key={id} cx={x * 128} cy={y * 128} r={s.flags.scope ? 468 : 340} fill="white" />;
-          })}
-        </mask>
-      </defs>
-      <rect
-        x={-radius}
-        y={-radius}
-        width={2 * radius}
-        height={2 * radius}
-        fill="#284962"
-        mask="url(#visited)"
-      />
-      {b.routes.map((l) => (
-        <polyline
-          key={l.from + "/" + l.to}
-          points={l.path.map((a) => a.x + "," + a.y).join(" ")}
-          fill="none"
-          stroke="#71cbca"
-          strokeWidth={radius * 0.008}
-          strokeDasharray={radius * 0.02}
-        />
-      ))}
-      {servicesFor(s, b).map(({ id, path }) => (
-        <polyline
-          key={id}
-          points={path.path.map((a) => a.x + "," + a.y).join(" ")}
-          fill="none"
-          stroke="#e4ab67"
-          strokeWidth={radius * 0.006}
-        />
-      ))}
-      {b.lands.map((l) => {
-        const seen = s.seen.includes(l.key),
-          known = seen || !l.wild || charted(g, l) || l.key === objective;
-        if (!known) return null;
-        return (
-          <g
-            key={l.key}
-            data-focus={l.key === objective ? l.key : undefined}
-            transform={`translate(${l.x} ${l.y})`}
-          >
-            <ellipse
-              rx={Math.max(l.rx, 0.036 * radius)}
-              ry={Math.max(l.ry, 0.025 * radius)}
-              fill={seen ? "#83ccb0" : "#56647d"}
-              stroke={l.key === objective ? "#ffd693" : seen ? "#c7dfbc" : "#777fa2"}
-              strokeWidth={radius * 0.009}
-            />
-            {(radius < 5200 || l.key === objective) && (
-              <text
-                fontSize={radius * (g.english ? 0.045 : 0.055)}
-                fill="#fff4d8"
-                stroke="#111832"
-                strokeWidth={radius * 0.013}
-                paintOrder="stroke"
-                y={l.ry + radius * 0.062}
-                textAnchor={l.x > radius * 0.67 ? "end" : l.x < -radius * 0.67 ? "start" : "middle"}
-              >
-                {g.name(l).length > 17 ? g.name(l).slice(0, 16) + "…" : g.name(l)}
-              </text>
-            )}
-          </g>
-        );
-      })}
-      {!s.sailing && <circle cx={s.boat.x} cy={s.boat.y} r={radius * 0.022} fill="#86eaff" />}
-      {shift && (
-        <circle
-          cx={shift.place.x}
-          cy={shift.place.y}
-          r={radius * 0.042}
-          fill="none"
-          stroke="#ffce72"
-          strokeWidth={radius * 0.017}
-        />
-      )}
-      <circle
-        cx={p.x}
-        cy={p.y}
-        r={radius * 0.035}
-        fill="#ff704e"
-        stroke="#ffedb6"
-        strokeWidth={radius * 0.013}
-      />
-      <text x={radius * 0.86} y={-radius * 0.66} fontSize={radius * 0.062} fill="#eedfb8">
-        ↑ N
-      </text>
-    </svg>
-  );
-}
 export function FreeWorld({ entries, english }: { entries: PublicEntry[]; english: boolean }) {
   const t = text(english);
+  const [draft] = useState<import("./bottle-post").Draft>(() => ({ body: "", seal: "moon" }));
   const root = useRef<HTMLElement>(null),
     ops = useRef<Controls | null>(null),
     dialog = useRef<HTMLDialogElement>(null);
@@ -287,6 +177,7 @@ export function FreeWorld({ entries, english }: { entries: PublicEntry[]; englis
               <button className="o-cycle" onClick={act("cycle")} aria-label={t("切换目标", "Next target")}>
                 <kbd>Q</kbd>
                 <ChevronsLeftRight />
+                <span>{hud.index}/{hud.count}</span>
               </button>
             )}
           </div>
@@ -348,17 +239,18 @@ export function FreeWorld({ entries, english }: { entries: PublicEntry[]; englis
               </button>
             </header>
             <div className="o-body">
-              {p.kind === "chart" && <Atlas game={sheet.game} />}
+              {p.kind === "chart" && <Atlas game={sheet.game} panel={p} choose={(a) => ops.current?.choose(a)} />}
+              {p.kind === "bottles" && <BottlePost game={sheet.game} draft={draft} />}
               {p.card && <Postcard {...p.card} />}
-              {p.body && <p>{p.body}</p>}
-              {!!p.tags?.length && (
+              {p.kind !== "chart" && p.body && <p>{p.body}</p>}
+              {p.kind !== "chart" && !!p.tags?.length && (
                 <div className="o-tags">
                   {p.tags.map((tag, i) => (
                     <span key={i}>{tag}</span>
                   ))}
                 </div>
               )}
-              {p.options?.map((a, i) =>
+              {p.kind !== "chart" && p.options?.map((a, i) =>
                 a.href ? (
                   <a
                     key={i}

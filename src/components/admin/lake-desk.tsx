@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, CircleHelp, RefreshCw, Settings2, Ship, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,8 @@ import {
 import { adminApi, jsonBody, message } from "./api";
 import { useUnsavedChanges } from "./shell";
 import { Scenery } from "./scenery";
+import { ImpactButton } from "./impact-button";
+import { swapLayout } from "@/components/layout/motion";
 
 type Job = Desk["jobs"][number];
 const stateText: Record<State, string> = {
@@ -67,7 +70,7 @@ function Preview({ job, edit, blocked }: { job: Job; edit: (r: Revision) => void
             {en ? "修订英文" : "修订中文"}
           </Button>
         )}
-        <button onClick={() => setEn(!en)}>{en ? "中文" : "English"}</button>
+        <button onClick={() => swapLayout("preview", () => setEn(!en))}>{en ? "中文" : "English"}</button>
       </div>
       <ol>
         <li>
@@ -222,6 +225,7 @@ export function LakeDesk({ initial }: { initial: Desk }) {
     <div className="admin-page lake-desk">
       <header className="studio-head">
         <h1 className="admin-title">星落湖</h1>
+        <Link href="/admin/lake/bottles">漂流瓶管理</Link>
         <a href="/zh/world" target="_blank" rel="noreferrer">
           进入游戏 <ArrowUpRight size={15} />
         </a>
@@ -255,7 +259,7 @@ export function LakeDesk({ initial }: { initial: Desk }) {
               (p.review ? "审核后入湖" : "验证通过后自动入湖")
             : "原有地图和主线照常运行。开启后，模型可以为公开文章和作品创作支线。"}
         </p>
-        <Button variant="outline" onClick={() => show(true)} disabled={form || !!revision}>
+        <Button variant="outline" onClick={() => swapLayout("settings", () => show(true))} disabled={form || !!revision}>
           <Settings2 size={15} />
           生成设置
         </Button>
@@ -317,7 +321,7 @@ export function LakeDesk({ initial }: { initial: Desk }) {
           <fieldset disabled={busy}>
             <div className="lake-row">
               <h2>生成设置</h2>
-              <button type="button" aria-label="取消设置" onClick={reset}>
+              <button type="button" aria-label="取消设置" onClick={() => swapLayout("settings", reset)}>
                 <X size={18} />
               </button>
             </div>
@@ -464,7 +468,7 @@ export function LakeDesk({ initial }: { initial: Desk }) {
               <Button type="submit" disabled={!dirty}>
                 保存设置
               </Button>
-              <Button variant="outline" type="button" onClick={reset}>
+              <Button variant="outline" type="button" onClick={() => swapLayout("settings", reset)}>
                 取消
               </Button>
             </div>
@@ -487,6 +491,7 @@ export function LakeDesk({ initial }: { initial: Desk }) {
               </option>
             ))}
           </select>
+          <ImpactButton input={{kind:"current",id:source}} disabled={busy||!selected}/>
           <Button
             disabled={busy || dirty || !p.enabled || !selected}
             onClick={() => {

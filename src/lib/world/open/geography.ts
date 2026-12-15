@@ -65,6 +65,7 @@ export const lerp = (x: number, y: number, a: number) => x + (y - x) * a;
 export const tau = Math.PI * 2;
 export const pixel = (p: Point) => point(Math.round(p.x), Math.round(p.y));
 export const dock = (l: Land) => point(l.x, l.y + l.pierY);
+export const bottleSpot = (l: Land) => point(l.x - 21, l.y + l.pierY - 26);
 export const launch = (l: Land) => point(l.x, l.y + l.pierY + 18);
 export const door = (l: Land) => point(l.x + l.doorX, l.y - 6);
 export const spawn = () => point(0, 50);

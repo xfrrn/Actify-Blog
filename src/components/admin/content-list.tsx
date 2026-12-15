@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 import { Pixel } from "@/components/lake/frame";
+import { swapLayout, usePaneMotion } from "@/components/layout/motion";
 import { LayoutGrid, List } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -65,6 +66,7 @@ export function ContentList({ kind }: { kind: Kind }) {
     categories: string[];
   }>({ items: [], total: 0, categories: [] });
   const [q, setQ] = useState("");
+  const collection = usePaneMotion<HTMLDivElement>(result);
   const [status, setStatus] = useState("all");
   const [category, setCategory] = useState("");
   const [locale, setLocale] = useState("");
@@ -231,7 +233,7 @@ export function ContentList({ kind }: { kind: Kind }) {
             title="列表视图"
             aria-label="列表视图"
             aria-pressed={!cards}
-            onClick={() => layout(false)}
+            onClick={() => cards && swapLayout("library", () => layout(false))}
           >
             <List size={17} />
           </button>
@@ -239,7 +241,7 @@ export function ContentList({ kind }: { kind: Kind }) {
             title="卡片视图"
             aria-label="卡片视图"
             aria-pressed={cards}
-            onClick={() => layout(true)}
+            onClick={() => !cards && swapLayout("library", () => layout(true))}
           >
             <LayoutGrid size={17} />
           </button>
@@ -262,6 +264,7 @@ export function ContentList({ kind }: { kind: Kind }) {
         </p>
       )}
       <div
+        ref={collection}
         aria-busy={loading}
         className={cards ? "library-cards" : "library-list"}
       >

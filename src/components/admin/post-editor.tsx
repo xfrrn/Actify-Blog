@@ -1,5 +1,7 @@
 "use client";
 import { Writer } from "./writer";
+import { swapLayout } from "@/components/layout/motion";
+import { ImpactButton } from "./impact-button";
 import { Revisions } from "./revisions";
 import { categoryOf, type Category } from "@/lib/categories";
 import Link from "next/link";
@@ -91,8 +93,8 @@ export function PostEditor({
         document.querySelector("dialog[open]")
       )
         return;
-      if (focus) toggle(false);
-      else if (panel === true) showPanel(false);
+      if (focus) swapLayout("editor", () => toggle(false));
+      else if (panel === true) swapLayout("editor", () => showPanel(false));
     }
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
@@ -154,10 +156,12 @@ export function PostEditor({
         return;
       }
     }
-    toggle(false);
-    setLocale(next);
-    warn(false);
-    setView("edit");
+    swapLayout("editor", () => {
+      toggle(false);
+      setLocale(next);
+      warn(false);
+      setView("edit");
+    });
   }
   async function publish() {
     if (!post) return;
@@ -245,12 +249,13 @@ export function PostEditor({
             type="button"
             className="draft-settings"
             aria-controls="post-settings"
-            onClick={togglePanel}
+            onClick={() => swapLayout("editor", togglePanel)}
           >
             <PanelRight size={16} />
             文章设置
           </button>
         )}
+        {post && <ImpactButton disabled={disabled} input={{ kind:"posts",id:initial.id,version:editor.server.version,slug:editor.draft.slug,locale,draft:post }}/>}
         <Button
           variant="outline"
           size="sm"
@@ -347,11 +352,13 @@ export function PostEditor({
                       key={id}
                       aria-pressed={view === id}
                       onClick={() => {
-                        setView(id);
-                        if (id !== "preview")
-                          requestAnimationFrame(() =>
-                            controllerRef.current?.focus(),
-                          );
+                        const select = () => {
+                          setView(id);
+                          if (id !== "preview")
+                            requestAnimationFrame(() => controllerRef.current?.focus());
+                        };
+                        if (id === view) select();
+                        else swapLayout("editor", select);
                       }}
                     >
                       <Icon />
@@ -364,7 +371,7 @@ export function PostEditor({
                   className="draft-icon"
                   title={focus ? "退出专注 (Esc)" : "专注写作"}
                   aria-label={focus ? "退出专注" : "专注写作"}
-                  onClick={() => toggle(!focus)}
+                  onClick={() => swapLayout("editor", () => toggle(!focus))}
                 >
                   {focus ? <Minimize2 /> : <Maximize2 />}
                 </button>
@@ -489,7 +496,7 @@ export function PostEditor({
                   type="button"
                   className="draft-icon"
                   aria-label="关闭文章设置"
-                  onClick={() => showPanel(false)}
+                  onClick={() => swapLayout("editor", () => showPanel(false))}
                 >
                   <X />
                 </button>

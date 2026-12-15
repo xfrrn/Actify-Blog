@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { database } from "@/lib/cms-db";
 import { Moderate } from "@/components/admin/lab";
 import { requireAdminPage } from "@/lib/admin-page";
@@ -14,6 +15,7 @@ export default async function FeedbackPage() {
   return (
     <>
       <div className="desk !pb-0">
+        <Link className="block mb-3 text-sm underline" href="/admin/lake/bottles">星落湖 · 漂流瓶管理与举报 →</Link>
         <section className="sheet">
           <h2>文章评论与举报</h2>
           {!rows.length && <p>暂无评论</p>}

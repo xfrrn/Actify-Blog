@@ -36,9 +36,12 @@ import { vignette, scrapbook } from "./street";
 import { taleBook, talePanel } from "./legends";
 import { focused, lines, progress } from "@/lib/world/open/legends";
 import { today } from "@/lib/world/open/calendar";
+import { direction, restriction } from "@/lib/world/open/bearing";
 import { add, point } from "@/lib/world/open/geography";
+import { enrich, neighborhoodBook, seriesHall } from "./lake-life";
 
 export type Option = {
+  landKey?: string;
   label: string;
   do?: () => Panel | void;
   href?: string;
@@ -50,7 +53,7 @@ export type Panel = {
   title: string;
   body?: string;
   options?: Option[];
-  kind?: "chart" | "settings" | "save" | "tale";
+  kind?: "chart" | "settings" | "save" | "tale" | "bottles";
   speaker?: Speaker;
   tags?: string[];
   overline?: string;
@@ -99,6 +102,7 @@ function manuscript(g: Lake, e: Entry) {
   if (fresh && e.kind === "post" && s.flags["gift.lens"])
     a.tags = [t("译读 · 额外获得一枚铜币", "Reading bonus · One coin")];
   issued(g, e, a);
+  enrich(g,e,a);
   return a;
 }
 function market(g: Lake) {
@@ -286,6 +290,7 @@ function board(g: Lake, talk: boolean) {
       },
     });
   if (!talk) opts.push({ label: t("本岛书目", "Local catalog"), do: () => catalog(g, l) });
+  if(l.items.length&&!l.district)opts.push({label:t("湖畔新事","Lake life"),do:()=>neighborhoodBook(g,0,l.key)});
   return panel(
     talk ? who(l.zone, t) + " · ♥ " + (s.bonds[l.zone] || 0) : g.name(l) + " · " + t("告示牌", "Board"),
     talk ? greeting(s, l.zone, t) : t("来信和委托都可以留到下次。", "Letters and requests are optional."),
@@ -336,6 +341,9 @@ function secret(g: Lake) {
     "两朵月光花、一枚彩贝。采夜花，回到屋里的工作台做一盏萤灯。",
     "Take two moonflowers and a shell to a workbench for a glow lamp.",
   );
+}
+function bottles(g: Lake): Panel {
+  return { kind: "bottles", title: g.t("旅人漂流瓶", "Bottle post"), overline: g.t("星落湖 · 水上邮路", "Starfall Lake · Water mail") };
 }
 export function journal(g: Lake): Panel {
   const { s, t, b } = g;
@@ -454,6 +462,8 @@ export function journal(g: Lake): Panel {
     });
   opts.unshift(
     { label: t("最后一班夜邮", "Last Night Post"), do: () => ledger(g) },
+    { label: t("旅人漂流瓶", "Bottle post"), detail: t("去栈桥或船上投捞，随时查看回信", "Cast or fish at a pier or aboard. Check replies here."), do: () => bottles(g) },
+    ...(b.world.items.length?[{label:t("湖畔新事","Lake life")+" · "+b.world.items.length,detail:s.mail.relay?t("口信在途，查看目的地","Message en route"):t("读书、帮忙、收取工坊出品","Help out, collect goods and read"),do:()=>neighborhoodBook(g)}]:[]),
     ...(g.legends.size ? [{
       label: t("湖上奇遇", "Lake tales") + " · " + g.legends.size,
       detail: t("找蓝衣居民，沿着文章里的线索出航。", "Find visitors in blue and follow the stories behind the blog."),
@@ -482,11 +492,12 @@ export function chart(g: Lake): Panel {
   const { s, t, b } = g;
   if (s.mail.shift) return { ...duty(g), kind: "chart" };
   const opts: Option[] = [];
-  if (s.goal || s.mail.errand)
+  if (s.goal || s.mail.errand || s.mail.find)
     opts.push({
       label: t("取消方向标", "Clear bearing"),
       do() {
         delete s.mail.errand;
+        delete s.mail.find;
         s.goal = "";
       },
     });
@@ -494,39 +505,25 @@ export function chart(g: Lake): Panel {
     const visited = s.seen.includes(l.key);
     if (l.wild && !visited && !charted(g, l) && s.goal !== l.key) continue;
     opts.push({
-      label: (visited ? "✦ " : "◇ ") + g.name(l) + (l.items.length ? " · " + l.items.length : ""),
-      detail: heading(g, l),
+      landKey: l.key,
+      label: g.name(l),
+      detail: !s.sailing && s.port === l.key
+        ? t("你在这里", "You are here")
+        : restriction(g, l) || direction(g, g.position, l) + " · " + Math.round(distance(g.position, l) / 4) + " m",
+      disabled: !s.sailing && s.port === l.key,
       do() {
         delete s.mail.errand;
+        delete s.mail.find;
         s.goal = l.key;
         g.say(t("方向已标记 · ", "Bearing · ") + g.name(l));
       },
     });
   }
   return {
-    ...panel(
-      t("航海图", "Lake chart") + "  " + s.seen.length + "/" + b.lands.length,
-      t(
-        "选择地名只标方向。沿金色箭头自己走或驾船。虚线是商路，顺流更快。",
-        "Choose a bearing and follow the gold arrow. Dotted lines are fast trade currents.",
-      ),
-      opts,
-    ),
+    ...panel(t("航海图", "Lake chart") + "  " + s.seen.length + "/" + b.lands.length,
+      t("点岛屿看航线，选列表直接标记方向。", "Tap an island to preview. Choose a row to set a bearing."), opts),
     kind: "chart",
   };
-}
-export function heading(g: Lake, l: Land) {
-  const p = g.position;
-  const dir = (Math.round((Math.atan2(l.y - p.y, l.x - p.x) * 4) / Math.PI) + 8) % 8;
-  return (
-    g.t(
-      ["东", "东南", "南", "西南", "西", "西北", "北", "东北"][dir],
-      ["E", "SE", "S", "SW", "W", "NW", "N", "NE"][dir],
-    ) +
-    " · " +
-    Math.round(distance(p, l) / 4) +
-    " m"
-  );
 }
 export function charted(g: Lake, l: Land) {
   const x = Math.round(l.x / 128),
@@ -617,6 +614,8 @@ function drift(g: Lake, f: Find): Panel {
       do: () => take("take"),
     },
   ];
+  if (f.type === "bottle")
+    opts.push({ label: t("捞一封旅人来信", "Look for a traveler's note"), detail: t("保留手稿线索，看看附近有没有人寄来的信。", "Keep this clue and check for bottle mail."), do: () => bottles(g) });
   if (f.type === "lost" || f.type === "crate")
     opts.push({
       label: f.type === "lost" ? t("帮忙修桨 · 松枝 × 1", "Repair · 1 pine") : t("留给米娅", "For Mia"),
@@ -634,6 +633,8 @@ export function visit(g: Lake, a: Near): Panel | void {
     return;
   }
   if (a.id === "postbox") return postOffice(g, true);
+  if (a.id === "bottles") return bottles(g);
+  if (a.id === "hall") return seriesHall(g);
   if (a.id === "service") return duty(g);
   if (a.id === "shift") return checkIn(g);
   if (a.id === "cabin") return cabin(g);

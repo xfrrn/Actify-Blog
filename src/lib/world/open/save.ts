@@ -20,6 +20,8 @@ const dictionary = z.record(key, integer);
 // Save identifiers and choices only. Story text, paths and CMS titles are resolved
 // in the current locale. Old v1 files did not have a mail bag.
 const mail = z.strictObject({
+  find: key.optional(),
+  relay: z.strictObject({id:key,from:key,to:key}).optional(),
   errand: z.string().uuid().optional(),
   pages: dictionary,
   track: z.union([key, z.literal("")]),

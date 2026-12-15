@@ -13,6 +13,7 @@ import type { SiteSettings } from "@/lib/site-config";
 import { HomeView, type HomeContent } from "@/components/home/home-view";
 import { LakeFrame } from "@/components/lake/frame";
 import { LanguageProvider } from "@/components/layout/language-provider";
+import { swapLayout } from "@/components/layout/motion";
 import "@/components/lake/lake.css";
 import "@/app/(site)/home.css";
 
@@ -164,7 +165,7 @@ export function LivePreview({
             title={label}
             aria-label={label}
             aria-pressed={w === width}
-            onClick={() => size(w)}
+            onClick={() => width !== w && swapLayout("preview", () => size(w))}
           >
             <Icon size={16} />
             <span>{label}</span>
@@ -180,7 +181,7 @@ export function LivePreview({
         </select>
         <button
           aria-label={full ? "退出大图" : "放大预览"}
-          onClick={() => expand(!full)}
+          onClick={() => swapLayout("preview", () => expand(!full))}
         >
           {full ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
         </button>

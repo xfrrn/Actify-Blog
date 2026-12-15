@@ -54,7 +54,7 @@ try {
   await probe.connect();
   await ready();
   const tables = await probe.query("SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename");
-  assert.deepEqual(tables.rows.map(({ tablename }) => tablename), ["article_stats","bookmarks","comments","content","digests","experiments","feedback","lake_ai_config","lake_ai_usage","lake_berths","lake_stories","media","rate_limits","reader_keys","reader_saves","readers","revisions","schedule","sessions","site_config"], "Startup creates all tables before any request");
+  assert.deepEqual(tables.rows.map(({ tablename }) => tablename), ["article_stats","bookmarks","comments","content","digests","experiments","feedback","lake_ai_config","lake_ai_usage","lake_berths","lake_bottle_hits","lake_bottle_rules","lake_catches","lake_flags","lake_letters","lake_stories","media","rate_limits","reader_challenges","reader_keys","reader_mail","reader_saves","readers","revisions","schedule","sessions","site_config"], "Startup creates all tables before any request");
   assert.equal((await request("/api/admin/posts", "GET", undefined, false)).status, 401);
   assert.match((await request("/admin/posts", "GET", undefined, false)).headers.get("location"), /\/admin\/login/);
   assert.match((await request("/admin/home","GET",undefined,false)).headers.get("location"),/\/admin\/login/);

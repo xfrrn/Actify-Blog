@@ -55,7 +55,11 @@ export async function readSource(db: PoolClient, id: string, list?: Category[]) 
     [id],
   );
   if (!row) return null;
-  let source;
+  return storySource(row, list ?? (row.kind === "projects" ? [] : await categories(db)));
+}
+export function storySource(row: Raw, catalog: Category[]) {
+  const {id}=row;
+  let source: {title:string;locale:string;zone:string;type:string;tags:string[];text:string;series?:string;project?:string}|undefined;
   if (row.kind === "projects") {
     const project = row.published as ProjectData;
     source = {
@@ -67,7 +71,6 @@ export async function readSource(db: PoolClient, id: string, list?: Category[]) 
       text: project.description.zh || project.description.en,
     };
   } else {
-    const catalog = list ?? (await categories(db));
     for (const locale of ["zh", "en"] as const) {
       const post = (row.published as PostData)[locale];
       if (!post?.title || post.hideFromBlog) continue;

@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import type { Media } from "@/lib/cms-types";
 import { adminApi, jsonBody, message } from "./api";
 import { Pagination } from "./content-list";
+import { afterDialogClose, usePaneMotion } from "@/components/layout/motion";
 
 export async function uploadFile(file: File) {
   if (file.size > 10 * 1024 * 1024) throw new Error("图片不能超过 10MB。");
@@ -48,6 +49,7 @@ export function MediaLibrary({
   const [deleting, setDeleting] = useState(false);
   const [notice, setNotice] = useState("");
   const confirmation = useRef<HTMLDialogElement>(null);
+  const gallery = usePaneMotion<HTMLDivElement>(items);
   useEffect(() => {
     if (pending) confirmation.current?.showModal();
   }, [pending]);
@@ -248,7 +250,7 @@ export function MediaLibrary({
           未引用
         </label>
       </div>
-      <div className="mt-6 media-masonry">
+      <div className="mt-6 media-masonry" ref={gallery}>
         {items.map((item) => (
           <div
             key={item.id}
@@ -387,7 +389,7 @@ export function MediaLibrary({
           onCancel={(e) => {
             if (deleting) e.preventDefault();
           }}
-          onClose={() => setPending(null)}
+          onClose={(e) => afterDialogClose(e.currentTarget, () => setPending(null))}
           className="w-[min(420px,92vw)] rounded-xl p-6 shadow-xl"
         >
           <h2 id="delete-media-title" className="text-lg font-semibold">
@@ -459,7 +461,7 @@ export function MediaPicker({
   return (
     <dialog
       ref={dialog}
-      onClose={onClose}
+      onClose={(e) => afterDialogClose(e.currentTarget, onClose)}
       className="m-auto max-h-[90dvh] w-[min(960px,94vw)] overflow-y-auto rounded-xl border bg-background p-5 text-foreground backdrop:bg-black/40 sm:p-7"
       aria-labelledby="media-picker-title"
     >
@@ -471,7 +473,7 @@ export function MediaPicker({
           variant="ghost"
           size="icon"
           aria-label="关闭素材库"
-          onClick={onClose}
+          onClick={() => dialog.current?.close()}
         >
           <X className="size-4" />
         </Button>

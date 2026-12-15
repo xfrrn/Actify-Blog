@@ -8,6 +8,8 @@ import {
   roomFloor,
   roomSpots,
   dock,
+  bottleSpot,
+  onPier,
   launch,
   canWalk,
   onLand,
@@ -38,6 +40,8 @@ import { deal, eventPoint } from "./director.ts";
 import { tales, focused, waypoint, lines, actions } from "./legends.ts";
 import { shiftPoint } from "./pilot.ts";
 import { onShore } from "./sunday.ts";
+import { neighborhood, hallSite, hallName } from "./growth.ts";
+import { destination, reconcile, atHall } from "./neighbors.ts";
 
 export type Near = { id: string; label: string; pos: Point; spot?: Spot; find?: Find };
 const interactionLabels = {
@@ -109,6 +113,7 @@ export function fixLocation(b: Basin, s: Save, c: Sky) {
   return was !== s.at;
 }
 export class Lake {
+  growth: ReturnType<typeof neighborhood>;
   legends: ReturnType<typeof tales>;
   b: Basin;
   s: Save;
@@ -142,12 +147,14 @@ export class Lake {
   }
   constructor(b: Basin, s: Save, english = false, now = s.stamp) {
     this.b = b;
+    this.growth = neighborhood(b.world);
     this.legends = tales(b);
     if (s.mail.errand && !this.legends.has(s.mail.errand)) {
       delete s.mail.errand;
       s.goal = "";
     }
     this.s = s;
+    reconcile(this);
     this.english = english;
     this.t = text(english);
     this.story = voyage(b.world, s.story, english);
@@ -486,6 +493,8 @@ export class Lake {
     }
     if (!s.room && l.wild !== "snow" && distance(s.at, s.boat) <= 48)
       addTarget("pier", t("登船", "Board"), s.boat);
+    if (!s.room && !l.wild && onPier(l, s.at) && distance(s.at, bottleSpot(l)) <= 35)
+      addTarget("bottles", t("旅人漂流瓶", "Bottle post"), bottleSpot(l));
     if (readyToPost(s) && !l.wild && distance(s.at, boxAt(l)) <= 22) {
       const dest = s.mail.packet?.packed && current(this)?.to === l;
       addTarget("postbox", dest ? t("投递邮包", "Post parcel") : t("湖畔邮局", "Lake post"), boxAt(l));
@@ -506,6 +515,8 @@ export class Lake {
       const a = deal(s, c, l.key);
       if (a) addTarget("incident", t(...a.title), eventPoint(l));
     }
+    const readingRoom=atHall(this);
+    if(readingRoom)addTarget("hall",hallName(readingRoom,t),add(l,hallSite));
     const npc = resident(l, c);
     if (npc && npc.inside === s.room && distance(s.at, npc.pos) <= 27)
       addTarget("npc", t("交谈 · ", "Talk · ") + who(l.zone, t), npc.pos);
@@ -549,6 +560,11 @@ export class Lake {
         packed ? a.id === "postbox" && l === order?.to : !!a.spot?.entry && a.spot.entry === order?.e,
       );
       if (i >= 0) return [...out.splice(i, 1), ...finish()];
+    }
+    const pin=destination(this);
+    if(pin){
+      const i=out.findIndex(a=>a.spot?.entry===pin);
+      if(i>=0)return [...out.splice(i,1),...finish()];
     }
     return finish();
   }

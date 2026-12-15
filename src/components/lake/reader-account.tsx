@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
+import { EmailSignIn, notifyReader, watchReader } from "./email-signin";
 import { useLanguage } from "@/components/layout/language-provider";
 type Profile = {
+  email: string;
   locale: string;
   topic: string;
   subscribed: boolean;
@@ -30,9 +32,7 @@ export function ReaderAccount() {
     [message, say] = useState(""),
     [busy, lock] = useState(false),
     [link, reset] = useState<{ action: string; token: string }>();
-  const failure = cn
-    ? "操作失败，请检查链接有效期或稍后重试。"
-    : "Check the link or try again later.";
+  const failure = cn ? "操作失败，请检查链接有效期或稍后重试。" : "Check the link or try again later.";
   useEffect(() => {
     const params = new URLSearchParams(location.hash.slice(1));
     const action = params.has("unsubscribe") ? "unsubscribe" : "login",
@@ -48,6 +48,14 @@ export function ReaderAccount() {
     });
     return () => cancelAnimationFrame(handle);
   }, [failure]);
+  useEffect(() => {
+    return watchReader(
+      () =>
+        void account()
+          .then(set)
+          .catch(() => say(failure)),
+    );
+  }, [failure]);
   async function submit(input: object, notice: string) {
     lock(true);
     try {
@@ -55,7 +63,7 @@ export function ReaderAccount() {
       reset(undefined);
       set(await account());
       say(notice);
-      window.dispatchEvent(new Event("reader-change"));
+      notifyReader();
     } catch {
       say(failure);
     } finally {
@@ -65,14 +73,9 @@ export function ReaderAccount() {
   const profile = current?.profile;
   return (
     <fieldset disabled={busy} className="space-y-4">
-      <h1 className="font-semibold text-3xl">
-        {cn ? "读者书架" : "Reading room"}
-      </h1>
+      <h1 className="font-semibold text-3xl">{cn ? "读者书架" : "Reading room"}</h1>
       {link ? (
-        <button
-          className="lake-button"
-          onClick={() => submit(link, cn ? "已确认" : "Confirmed")}
-        >
+        <button className="lake-button" onClick={() => submit(link, cn ? "已确认" : "Confirmed")}>
           {link.action === "login"
             ? cn
               ? "确认登录"
@@ -85,6 +88,24 @@ export function ReaderAccount() {
         "…"
       ) : profile ? (
         <>
+          <div className="reader-access">
+            <div className="reader-account-actions">
+              <strong>{profile.email}</strong>
+              <button
+                type="button"
+                className="underline"
+                onClick={() => void submit({ action: "logout" }, cn ? "已退出" : "Signed out")}
+              >
+                {cn ? "退出登录" : "Sign out"}
+              </button>
+            </div>
+            <a className="block mt-3 underline" href={cn ? "/zh/world" : "/world"}>
+              {cn
+                ? "进入星落湖 · 打开旅志查看回信"
+                : "Enter Starfall Lake · Check your journal for replies"}{" "}
+              ↗
+            </a>
+          </div>
           <form
             className="space-y-4"
             onSubmit={(e) => {
@@ -107,18 +128,10 @@ export function ReaderAccount() {
                 : "Signed-in bookmarks sync separately from guest bookmarks."}
             </p>
             <label>
-              <input
-                type="checkbox"
-                name="subscribe"
-                defaultChecked={profile.subscribed}
-              />{" "}
+              <input type="checkbox" name="subscribe" defaultChecked={profile.subscribed} />{" "}
               {cn ? "订阅每周文章摘要" : "Subscribe to weekly posts"}
             </label>
-            <select
-              className="admin-input"
-              name="lang"
-              defaultValue={profile.locale}
-            >
+            <select className="admin-input" name="lang" defaultValue={profile.locale}>
               <option value="en">English</option>
               <option value="zh">中文</option>
             </select>
@@ -127,25 +140,10 @@ export function ReaderAccount() {
               name="topic"
               defaultValue={profile.topic}
               maxLength={100}
-              placeholder={
-                cn
-                  ? "分类或标签，留空接收全部"
-                  : "Category or tag, blank for all"
-              }
+              placeholder={cn ? "分类或标签，留空接收全部" : "Category or tag, blank for all"}
             />
-            <button className="lake-button">
-              {cn ? "确认订阅偏好" : "Save preferences"}
-            </button>
+            <button className="lake-button">{cn ? "确认订阅偏好" : "Save preferences"}</button>
           </form>
-          <p>
-            <button
-              onClick={() =>
-                submit({ action: "logout" }, cn ? "已退出" : "Signed out")
-              }
-            >
-              {cn ? "退出登录" : "Sign out"}
-            </button>
-          </p>
           {profile.saved.map((slug) => (
             <a className="block underline" key={slug} href={"/blog/" + slug}>
               {slug}
@@ -153,33 +151,19 @@ export function ReaderAccount() {
           ))}
         </>
       ) : current.enabled ? (
-        <form
-          className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void submit(
-              {
-                action: "request",
-                email: new FormData(e.currentTarget).get("email"),
-                locale,
-              },
-              cn
-                ? "请在 15 分钟内用邮件链接确认。"
-                : "Confirm via email within 15 minutes.",
-            );
-          }}
-        >
-          <input
-            className="admin-input"
-            name="email"
-            type="email"
-            required
-            placeholder="Email"
+        <div className="reader-access">
+          <EmailSignIn
+            cn={cn}
+            done={() =>
+              void account()
+                .then((v) => {
+                  set(v);
+                  say(cn ? "已登录" : "Signed in");
+                })
+                .catch(() => say(failure))
+            }
           />
-          <button className="lake-button">
-            {cn ? "发送登录链接" : "Send sign-in link"}
-          </button>
-        </form>
+        </div>
       ) : (
         <p>
           {cn
