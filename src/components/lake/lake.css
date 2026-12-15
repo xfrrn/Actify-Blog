@@ -95,6 +95,7 @@
 .lake .lake-nav .here {
   color: #ffda96;
 }
+.lake.day .lake-nav .here {color:var(--peach);}
 .lake .lake-nav .nav-signal {
   position: absolute;
   bottom: -9px;
@@ -1094,21 +1095,13 @@
 .lake #blog article .katex-display {
   overflow: auto hidden;
 }
-@media (min-width: 1300px) {
-  .lake #blog .article-toc {
-    position: fixed;
-    top: 140px;
-    left: calc(50% + 414px);
-    width: min(214px, calc(50vw - 434px));
-    max-height: 62vh;
-    overflow-y: auto;
-    z-index: 2;
-    background: var(--background);
-  }
+.lake .lake-inner:has(.reading) {
+  max-width: 1096px;
 }
-.lake #blog .article-toc a:hover {
-  color: var(--peach);
-}
+.lake .note-entry {position:relative;}
+.lake .note-entry .story .byline {padding-right:80px;}
+.lake .note-talk {position:absolute;right:0;top:18px;display:flex;align-items:center;gap:5px;font-size:13px;padding:6px;color:var(--dim);}
+.lake .note-talk:hover {color:var(--peach);}
 .lake #blog p[id] {
   scroll-margin-top: 95px;
 }

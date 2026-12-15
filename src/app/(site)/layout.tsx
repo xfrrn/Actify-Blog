@@ -1,6 +1,7 @@
 import { getLanguage } from "@/lib/server-language";
 import { LakeFrame } from "@/components/lake/frame";
 import Script from "next/script";
+import { cookies } from "next/headers";
 import "@/components/lake/lake.css";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +34,7 @@ export default async function SiteLayout({
       )}
       <LakeFrame
         name={settings.name}
+        hasReader={(await cookies()).has("actify-reader")}
         navigation={{
           menu: settings.home.menu,
           footer: settings.home.footer,

@@ -1,3 +1,4 @@
+import { ownerReply } from "@/lib/discussion";
 import { postCategory } from "@/lib/categories";
 import { desk, editStories } from "@/lib/lake-ai/service";
 import { impact } from "@/lib/world/impact";
@@ -172,6 +173,14 @@ async function handle(request: Request, context: Context) {
         if (!query.rowCount) throw new CmsError(409, "实验已更新，请刷新。");
         return json(query.rows[0]);
       });
+    }
+    if (section === "comments" && !id && method === "POST") {
+      const { parent, body } = z.object({
+        parent: z.int().positive().max(2147483647),
+        body: z.string().trim().min(1).max(1500).refine((text) => !text.includes("\0")),
+      }).parse(await readJson(request, 10000));
+      await ownerReply(parent, body);
+      return json({ ok: true });
     }
     if (section === "comments" && method === "PATCH") {
       const { key, status } = z

@@ -10,7 +10,7 @@ export default async function Page() {
     experiments = await db.query("SELECT * FROM experiments ORDER BY id DESC");
   const results =
     await db.query(`WITH calendar AS (SELECT (now() AT TIME ZONE 'Asia/Shanghai')::date AS today)
- SELECT slug,event,sum(n) FILTER(WHERE day>today-28) recent,sum(n) FILTER(WHERE day<=today-28) previous FROM article_stats JOIN content ON content.id=content_id CROSS JOIN calendar WHERE day>today-56 GROUP BY slug,event ORDER BY slug,event`);
+ SELECT kind,slug,event,sum(n) FILTER(WHERE day>today-28) recent,sum(n) FILTER(WHERE day<=today-28) previous FROM article_stats JOIN content ON content.id=content_id CROSS JOIN calendar WHERE day>today-56 GROUP BY kind,slug,event ORDER BY kind,slug,event`);
   const { rows: trend } = await db.query(
     `SELECT (today-i)::text AS date,sum(n)::int AS reads FROM (SELECT (now() AT TIME ZONE 'Asia/Shanghai')::date today) t CROSS JOIN generate_series(0,27) i LEFT JOIN article_stats ON day=today-i AND event='read' GROUP BY today,i ORDER BY i DESC`,
   );
@@ -52,8 +52,8 @@ export default async function Page() {
         </p>
         {results.rows.length ? (
           results.rows.map((r) => (
-            <div key={r.slug + r.event} className="entry">
-              {r.slug} ·{" "}
+            <div key={r.kind + r.slug + r.event} className="entry">
+              {r.kind==="projects"?"作品 / ":""}{r.slug} ·{" "}
               {r.event === "read"
                 ? "阅读"
                 : r.event === "project"

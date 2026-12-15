@@ -21,6 +21,20 @@ export function ProjectEditor({
   const editor = useEditor(initial);
   const [locale, setLocale] = useState<"zh" | "en">("zh"),
     [picker, setPicker] = useState(false);
+  async function preview() {
+    const tab = window.open("", "_blank");
+    if (!tab) {
+      editor.setError("请允许打开新标签页后重试预览。");
+      return;
+    }
+    tab.opener = null;
+    try {
+      await editor.save();
+      tab.location.href = `/admin/projects/${initial.id}/preview?locale=${locale}`;
+    } catch {
+      tab.close();
+    }
+  }
   const project = editor.draft.data;
   const update = (patch: Partial<ProjectData>) =>
     editor.change({ ...editor.draft, data: { ...project, ...patch } });
@@ -276,6 +290,16 @@ export function ProjectEditor({
               ))}
             </div>
           </div>
+          <Button
+            type="button"
+            className="mb-4 w-full"
+            variant="outline"
+            size="sm"
+            disabled={editor.acting || !!editor.server.deletedAt}
+            onClick={preview}
+          >
+            完整预览 ↗
+          </Button>
           <LanguageProvider locale={locale}>
             <ProjectCard
               title={project.name || "作品名称"}

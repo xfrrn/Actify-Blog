@@ -75,7 +75,7 @@ export function FeedbackList() {
   }
   return (
     <div className="admin-page mail-desk">
-      <h1 className="admin-title">湖畔信箱</h1>
+      <h2 className="admin-title">湖畔信箱</h2>
       <p className="admin-muted mt-2">
         看看大家遇到了什么麻烦。确认没有隐私信息后，再选择公开。
       </p>

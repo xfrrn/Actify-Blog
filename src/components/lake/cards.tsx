@@ -5,7 +5,7 @@ import { formatDate } from "@/lib/utils";
 import type { Locale } from "@/lib/i18n";
 import type { Post } from "@/lib/posts";
 import { type ResolvedUpdate } from "@/lib/now-links";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, MessageCircle } from "lucide-react";
 
 export type Story = Pick<
   Post,
@@ -21,33 +21,52 @@ export type Story = Pick<
   | "wordCount"
   | "hideFromBlog"
 >;
-export function Stories({ posts, locale }: { posts: Story[]; locale: Locale }) {
-  return posts.map((post, i) => (
-    <Link
-      className="story"
-      key={post.slug}
-      href={(post.language === "zh" ? "/zh" : "") + "/blog/" + post.slug}
-    >
-      {post.cover ? (
-        <img
-          src={post.cover}
-          loading="lazy"
-          decoding="async"
-          alt={post.coverAlt || post.title}
-        />
-      ) : (
-        <Pixel kind={[0, 1, 2, 7][i % 4]} />
-      )}
-      <div lang={post.language}>
-        <div className="byline flex-wrap">
-          {post.category && <b>{post.category}</b>}
-          <time dateTime={post.date}>{formatDate(post.date, locale)}</time>
+export function Stories({
+  posts,
+  locale,
+  notes,
+}: {
+  posts: Story[];
+  locale: Locale;
+  notes?: boolean;
+}) {
+  return posts.map((post, i) => {
+    const card = (
+      <Link
+        key={post.slug}
+        className="story"
+        href={(post.language === "zh" ? "/zh" : "") + "/blog/" + post.slug}
+      >
+        {post.cover ? (
+          <img src={post.cover} loading="lazy" decoding="async" alt={post.coverAlt || post.title} />
+        ) : (
+          <Pixel kind={[0, 1, 2, 7][i % 4]} />
+        )}
+        <div lang={post.language}>
+          <div className="byline flex-wrap">
+            {post.category && <b>{post.category}</b>}
+            <time dateTime={post.date}>{formatDate(post.date, locale)}</time>
+          </div>
+          <h3>{post.title}</h3>
+          <p className="line-clamp-2">{post.description}</p>
         </div>
-        <h3>{post.title}</h3>
-        <p className="line-clamp-2">{post.description}</p>
+      </Link>
+    );
+    if (!notes) return card;
+    return (
+      <div key={post.slug} className="note-entry">
+        {card}
+        <Link
+          className="note-talk"
+          href={(post.language === "zh" ? "/zh" : "") + "/blog/" + post.slug + "#comments"}
+          aria-label={(locale === "zh" ? "评论 · " : "Discuss · ") + post.title}
+        >
+          <MessageCircle size={14} />
+          {locale === "zh" ? "评论" : "Discuss"}
+        </Link>
       </div>
-    </Link>
-  ));
+    );
+  });
 }
 export function Now({
   items,

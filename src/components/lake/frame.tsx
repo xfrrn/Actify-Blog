@@ -42,6 +42,8 @@ import { World } from "./world";
 import { useLakeAudio } from "./use-lake-audio";
 import type { LakeCue } from "./sound";
 import { Discover } from "./discover";
+import { ReaderProvider } from "./reader-session";
+import { ReaderAccount, ReaderEntry } from "./reader-account";
 import { afterDialogClose, NavSignal, swapLayout, useRouteMotion } from "@/components/layout/motion";
 
 const initial = {
@@ -54,7 +56,7 @@ const initial = {
   melody: false,
 };
 type Settings = typeof initial;
-type Panel = "map" | "settings" | "search" | "saved" | "resources";
+type Panel = "map" | "settings" | "search" | "saved" | "resources" | "reader";
 type LakeState = {
   settings: Settings;
   clock: string;
@@ -90,6 +92,7 @@ function useLabels() {
       settings: cn ? "湖畔场景" : "Lake settings",
       search: cn ? "站内搜索" : "Search",
       saved: cn ? "随身书架" : "Bookmarks",
+      reader: cn ? "读者账号" : "Reader account",
       resources: cn ? "资源补给" : "Resources",
     },
   };
@@ -275,8 +278,10 @@ export function LakeFrame({
   resources,
   navigation,
   preview = false,
+  hasReader = false,
 }: {
   preview?: boolean;
+  hasReader?: boolean;
   children: ReactNode;
   navigation: Pick<HomeConfig, "menu" | "footer" | "logo"> & {
     hidden: HomeKey[];
@@ -311,6 +316,12 @@ export function LakeFrame({
     dlg.current?.showModal();
   }, []);
   const close = () => dlg.current?.close();
+  const [signedIn, announceSignIn] = useState(false);
+  useEffect(() => {
+    if (!signedIn) return;
+    const timer = setTimeout(() => announceSignIn(false), 2400);
+    return () => clearTimeout(timer);
+  }, [signedIn]);
   useEffect(() => {
     function shortcuts(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -426,8 +437,12 @@ export function LakeFrame({
       </Link>
     );
   };
-  return (
-    <LakeContext.Provider value={{ settings, clock, open, cue, view }}>
+  const site = (
+    <ReaderProvider
+      open={open}
+      preview={preview}
+      required={hasReader || panel === "reader" || path.endsWith("/reader")}
+    >
       <div
         data-paused={prefs.paused}
         className={`lake ${prefs.light ? "day" : "dark"} ${home ? "sky" : ""}`}
@@ -525,6 +540,7 @@ export function LakeFrame({
             >
               <SlidersHorizontal className="ico" />
             </button>
+            <ReaderEntry mode="nav" />
             {!!links.length && (
               <button
                 className="tool mobile"
@@ -536,7 +552,11 @@ export function LakeFrame({
             )}
           </div>
         </header>
-        {error && !panel && (
+        {signedIn && !panel ? (
+          <div className="toast" role="status">
+            {cn ? "已登录读者账号" : "Signed in to your reader account"}
+          </div>
+        ) : error && !panel && (
           <div className="toast" role="status">
             {cn
               ? "此浏览器暂时无法播放声音"
@@ -605,19 +625,23 @@ export function LakeFrame({
                 <X className="ico" />
               </button>
             </div>
+            {panel === "reader" && (
+              <ReaderAccount
+                close={close}
+                art={<Pixel kind={2} />}
+                onVerified={() => {
+                  if (dlg.current?.dataset.lakePanel === "reader") close();
+                  announceSignIn(true);
+                }}
+              />
+            )}
+            {panel === "map" && <ReaderEntry mode="map" close={close} />}
             {panel === "map" && !hidden.includes("passport") && (
               <Passport cn={cn} voyage={!hidden.includes("voyage")} />
             )}
             {panel === "map" && (
               <div className="lake-map">
                 {links.map((item, i) => renderLink(item, i, "map"))}
-                <Link
-                  prefetch={false}
-                  href={cn ? "/zh/reader" : "/reader"}
-                  onClick={close}
-                >
-                  {cn ? "读者账号 · 登录 / 注册" : "Reader account · Sign in"}
-                </Link>
               </div>
             )}
             {panel === "settings" && (
@@ -654,6 +678,11 @@ export function LakeFrame({
           </dialog>
         )}
       </div>
+    </ReaderProvider>
+  );
+  return (
+    <LakeContext.Provider value={{ settings, clock, open, cue, view }}>
+      {site}
     </LakeContext.Provider>
   );
 }

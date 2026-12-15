@@ -27,6 +27,7 @@
     "test:lake-impact-ui": "node scripts/check-lake-impact-ui.mjs",
     "test:drift": "node scripts/check-drift.mjs",
     "test:drift-ui": "node scripts/check-drift-ui.mjs",
+    "test:reading": "node scripts/check-reading.mjs",
     "test:reader-login": "node scripts/check-reader-login.mjs",
     "lake:local": "node scripts/lake-local.mjs",
     "world:preview": "node scripts/check-world-cms.mjs --preview",

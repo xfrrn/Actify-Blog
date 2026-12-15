@@ -1,3 +1,4 @@
+import { isNote } from "@/lib/notes";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Pixel } from "./frame";
@@ -10,12 +11,8 @@ export { Stories };
 export async function Collection() {
   const { locale, t, data, settings } = await getLanguage(),
     cn = locale === "zh";
-  const matches = /^(短记|随笔|notes?|moments)$/i;
   const articles = await getPosts(locale);
-  const posts = articles.filter(
-    (p) =>
-      p.note || [p.category, ...p.tags].some((k) => matches.test(k.trim())),
-  );
+  const posts = articles.filter(isNote);
   return (
     <main>
       <header className="lake-banner mb-8">
@@ -26,15 +23,13 @@ export async function Collection() {
           </small>
           <h1 className="text-4xl font-bold py-3">{cn ? "短记" : "Notes"}</h1>
           <p className="text-muted-foreground">
-            {cn
-              ? "生活片段、学习笔记和开发近况。"
-              : "Small observations from life and work."}
+            {cn ? "生活片段、学习笔记和开发近况。" : "Small observations from life and work."}
           </p>
         </div>
         <Pixel kind={2} />
       </header>
       {posts.length ? (
-        <Stories posts={posts} locale={locale} />
+        <Stories posts={posts} locale={locale} notes />
       ) : (
         <Now
           locale={locale}

@@ -40,19 +40,43 @@ export async function signOut() {
   notifyReader();
 }
 
-export function EmailSignIn({ cn, done }: { cn: boolean; done: () => void }) {
-  const [email, address] = useState(""),
+export type MailStep = { email: string; sentAt: number };
+function remaining(step?: MailStep) {
+  return step ? Math.max(0, Math.ceil((step.sentAt + 60000 - Date.now()) / 1000)) : 0;
+}
+
+export function EmailSignIn({
+  cn,
+  done,
+  resume,
+  remember,
+  focusEmail,
+}: {
+  cn: boolean;
+  done: () => void;
+  resume?: MailStep;
+  remember?: (step?: MailStep) => void;
+  focusEmail?: boolean;
+}) {
+  const [draft, address] = useState(""),
     [code, digits] = useState(""),
-    [sent, step] = useState(false);
+    [local, setLocal] = useState<MailStep>();
+  const sent = remember ? resume : local;
+  const step = remember ?? setLocal;
+  const email = sent?.email ?? draft;
   const [busy, wait] = useState(false),
     [error, warn] = useState(""),
-    [seconds, tick] = useState(0);
+    [seconds, tick] = useState(() => remaining(sent));
   const t = (zh: string, en: string) => (cn ? zh : en);
   useEffect(() => {
-    if (!seconds) return;
-    const handle = setTimeout(() => tick((v) => v - 1), 1000);
-    return () => clearTimeout(handle);
-  }, [seconds]);
+    if (!sent) return;
+    const handle = setInterval(() => {
+      const left = remaining(sent);
+      tick(left);
+      if (!left) clearInterval(handle);
+    }, 1000);
+    return () => clearInterval(handle);
+  }, [sent]);
   async function submit(verify: boolean) {
     if (busy) return;
     const target = email.trim().toLowerCase();
@@ -93,12 +117,13 @@ export function EmailSignIn({ cn, done }: { cn: boolean; done: () => void }) {
         return;
       }
       if (verify) {
+        step(undefined);
         notifyReader();
         digits("");
         done();
       } else {
         address(target);
-        step(true);
+        step({ email: target, sentAt: Date.now() });
         tick(60);
         digits("");
       }
@@ -113,7 +138,7 @@ export function EmailSignIn({ cn, done }: { cn: boolean; done: () => void }) {
       className="reader-signin"
       onSubmit={(event) => {
         event.preventDefault();
-        void submit(sent);
+        void submit(!!sent);
       }}
     >
       <div className="reader-label">
@@ -140,6 +165,7 @@ export function EmailSignIn({ cn, done }: { cn: boolean; done: () => void }) {
             <input
               name="email"
               type="email"
+              autoFocus={focusEmail}
               autoComplete="email"
               spellCheck={false}
               required
@@ -183,7 +209,8 @@ export function EmailSignIn({ cn, done }: { cn: boolean; done: () => void }) {
             <button
               type="button"
               onClick={() => {
-                step(false);
+                address(email);
+                step(undefined);
                 warn("");
                 digits("");
               }}

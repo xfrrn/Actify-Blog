@@ -1,5 +1,5 @@
 "use client";
-import { account, readerAction } from "./reader-account";
+import { readerAction, useReader } from "./reader-session";
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { Bookmark } from "lucide-react";
@@ -29,22 +29,23 @@ function read() {
 export function ReaderActions({ slug }: { slug: string }) {
   const { locale } = useLanguage(),
     cn = locale === "zh";
+  const { current, pending, failed, sync: retry } = useReader();
   const [saved, setSaved] = useState(false),
     [error, setError] = useState(false);
   const [busy, lock] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    let active = true;
-    function sync() {
-      void account()
-        .then(({ profile }) => {
-          if (active)
-            setSaved(profile ? profile.saved.includes(slug) : read().has(slug));
-        })
-        .catch(() => {
-          if (active) setSaved(read().has(slug));
-        });
-    }
+    const profile = current?.profile;
+    const sync = () =>
+      setSaved(profile ? profile.saved.includes(slug) : read().has(slug));
+    const id = requestAnimationFrame(sync);
+    addEventListener("storage", sync);
+    return () => {
+      cancelAnimationFrame(id);
+      removeEventListener("storage", sync);
+    };
+  }, [slug, current]);
+  useEffect(() => {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const native = CSS.supports("animation-timeline: scroll(root block)");
     let frame = 0;
@@ -73,23 +74,17 @@ export function ReaderActions({ slug }: { slug: string }) {
     }
     reduced.addEventListener("change", configure);
     configure();
-    const id = requestAnimationFrame(sync);
-    addEventListener("storage", sync);
     return () => {
-      active = false;
-      cancelAnimationFrame(id);
       cancelAnimationFrame(frame);
       reduced.removeEventListener("change", configure);
       removeEventListener("scroll", scroll);
       removeEventListener("resize", scroll);
-      removeEventListener("storage", sync);
     };
   }, [slug]);
   async function toggle() {
     lock(true);
     try {
-      const { profile } = await account();
-      if (profile) {
+      if (current?.profile) {
         await readerAction({ action: "bookmark", slug, enabled: !saved });
         setSaved(!saved);
         setError(false);
@@ -113,21 +108,25 @@ export function ReaderActions({ slug }: { slug: string }) {
       <button
         className="lake-button ml-auto mb-6"
         aria-pressed={saved}
-        disabled={busy}
-        onClick={toggle}
+        disabled={busy || pending}
+        onClick={failed ? retry : toggle}
       >
         <Bookmark className="ico" fill={saved ? "currentColor" : "none"} />
-        {error
+        {failed
           ? cn
-            ? "浏览器存储不可用"
-            : "Storage unavailable"
-          : saved
+            ? "重试加载收藏"
+            : "Retry bookmarks"
+          : error
             ? cn
-              ? "已收藏"
-              : "Saved"
-            : cn
-              ? "收藏"
-              : "Save"}
+              ? "收藏暂不可用"
+              : "Bookmarks unavailable"
+            : saved
+              ? cn
+                ? "已收藏"
+                : "Saved"
+              : cn
+                ? "收藏"
+                : "Save"}
       </button>
     </>
   );
@@ -141,6 +140,8 @@ export function Discover({
 }) {
   const { locale, t } = useLanguage(),
     cn = locale === "zh";
+  const { current, pending, failed: accountFailed, sync } = useReader();
+  const profile = saved ? current?.profile : null;
   const [kind, filter] = useState(""),
     [date, after] = useState(""),
     [topic, tag] = useState("");
@@ -163,18 +164,13 @@ export function Discover({
         })
           .then(async (res) => {
             if (!res.ok) throw new Error();
-            const all: Item[] = await res.json(),
-              bookmarks = saved
-                ? await account()
-                    .then(({ profile }) =>
-                      profile ? new Set<string>(profile.saved) : read(),
-                    )
-                    .catch(() => read())
-                : read();
+            const all: Item[] = await res.json();
+            const bookmarks =
+              saved && (profile ? new Set(profile.saved) : read());
             if (controller.signal.aborted) return;
             setFailed(false);
             setItems(
-              saved
+              bookmarks
                 ? all.filter((i) => i.type === "blog" && bookmarks.has(i.slug))
                 : all,
             );
@@ -188,7 +184,15 @@ export function Discover({
       controller.abort();
       clearTimeout(timer);
     };
-  }, [saved, needle]);
+  }, [saved, needle, profile]);
+  if (saved && accountFailed)
+    return (
+      <button type="button" onClick={sync}>
+        {cn ? "书架暂不可用，点击重试" : "Bookmarks unavailable. Retry"}
+      </button>
+    );
+  if (saved && pending)
+    return <p role="status">{cn ? "正在读取书架…" : "Loading bookmarks…"}</p>;
   const matches = items?.filter(
     (i) =>
       (!kind || i.type === kind) &&
@@ -201,7 +205,11 @@ export function Discover({
   return (
     <>
       {saved && (
-        <Link href={cn ? "/zh/reader" : "/reader"} className="lake-more" onClick={close}>
+        <Link
+          href={cn ? "/zh/reader" : "/reader"}
+          className="lake-more"
+          onClick={close}
+        >
           {cn ? "读者账户与订阅" : "Account and subscriptions"} ↗
         </Link>
       )}
@@ -295,9 +303,13 @@ export function Discover({
         ) : (
           <p className="mt-4">
             {saved
-              ? cn
-                ? "在阅读页点击收藏，将文章保存在此浏览器。"
-                : "Save articles while reading to find them here in this browser."
+              ? profile
+                ? cn
+                  ? "在阅读页点击收藏，文章会同步到你的书架。"
+                  : "Save articles while reading to sync them to your account."
+                : cn
+                  ? "在阅读页点击收藏，将文章保存在此浏览器。"
+                  : "Save articles while reading to find them here in this browser."
               : cn
                 ? "没有匹配的内容"
                 : "No matches"}

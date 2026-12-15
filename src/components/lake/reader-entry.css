@@ -1,0 +1,298 @@
+/* Reader entry points on the lake, article and comment surfaces. */
+.lake .reader-entry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 7px;
+  min-height: 34px;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 13px;
+}
+.lake .bar .reader-entry-nav {
+  padding: 0 13px;
+  background: color-mix(in srgb, var(--peach) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--peach) 42%, transparent);
+  color: var(--peach);
+  border-radius: 18px;
+}
+.lake.sky .bar:not(.plain) .reader-entry-nav {
+  color: #fff1d7;
+  border-color: #ffecd680;
+  background: #19172f54;
+}
+.lake .bar .reader-entry-nav:hover {
+  color: var(--ink);
+  background: var(--accent);
+}
+.lake .bar .reader-entry-nav[data-signed="true"] svg {
+  color: var(--peach);
+}
+.reader-entry .reader-short {
+  display: none;
+}
+.lake dialog .reader-entry-map {
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  background: var(--accent);
+  border-radius: 12px;
+  padding: 11px 14px;
+  margin-bottom: 18px;
+  font-size: 14px;
+  color: var(--peach);
+}
+.reader-entry-map svg:last-child {
+  margin-left: auto;
+}
+.lake .reader-byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+}
+.lake .talk .reader-entry-comment {
+  color: var(--peach);
+  gap: 5px;
+}
+.lake .reader-entry-comment:hover {
+  text-decoration: underline;
+}
+.lake .reader-room {
+  width: min(520px, 92%);
+  margin: clamp(16px, 6vh, 72px) auto 0;
+  min-height: 64vh;
+}
+.lake .reader-room .reader-card {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+  padding: clamp(18px, 4vw, 32px);
+}
+.lake .reader-card {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  font-size: 14px;
+}
+.lake .reader-card :is(p, .reader-foot, .reader-retry) {
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+.lake .reader-card h1 {
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 24px;
+  margin: 0 0 6px;
+}
+.reader-welcome {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) 31%;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 19px;
+}
+.lake .reader-welcome canvas {
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  border-radius: 10px;
+}
+.lake .reader-card .reader-access {
+  padding: 0;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.lake .reader-card .reader-label {
+  color: var(--ink);
+  font-size: 17px;
+}
+.lake .reader-card :is(.reader-label svg, .reader-row button, [role="alert"], [role="status"]) {
+  color: var(--peach);
+}
+.lake .reader-card label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  margin: 0;
+  color: var(--ink);
+}
+.lake .reader-card :is(input:not([type="checkbox"]), select) {
+  display: block;
+  background: var(--bg);
+  border: 1px solid var(--input);
+  color: var(--ink);
+  border-radius: 10px;
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+  padding: 10px 12px;
+  min-height: 46px;
+}
+.lake .reader-card input.reader-otp {
+  letter-spacing: 0.48em;
+  font: 22px/1.5 var(--mono);
+}
+.lake .reader-card :is(input, select):focus-visible {
+  outline: 2px solid var(--peach);
+  outline-offset: 1px;
+}
+.lake .reader-card button:is(.reader-submit, .reader-primary) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-weight: 700;
+  min-height: 46px;
+  border-radius: 10px;
+  background: #ffcf99;
+  color: #351f31;
+  box-shadow: 0 2px #bf885d;
+}
+.lake .reader-card button:is(.reader-submit, .reader-primary):hover:not(:disabled) {
+  color: #351f31;
+  background: #ffdfb6;
+}
+.reader-retry,
+.reader-foot,
+.reader-account-actions button,
+.reader-foot :is(a, button),
+.reader-links :is(button, a) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.reader-retry,
+.reader-foot {
+  justify-content: space-between;
+}
+.reader-account-actions strong {
+  overflow-wrap: anywhere;
+  font-size: 16px;
+}
+.lake .reader-account-actions button,
+.lake .reader-foot {
+  font-size: 13px;
+  color: var(--dim);
+}
+.lake .reader-card button:not(:disabled) {
+  cursor: pointer;
+}
+.lake .reader-card :is(a, button):hover,
+.lake .reader-card .reader-retry button {
+  color: var(--peach);
+}
+.reader-links {
+  display: grid;
+  gap: 10px;
+}
+.lake .reader-card .reader-links :is(a, button) {
+  background: var(--accent);
+  gap: 12px;
+  text-align: left;
+  padding: 13px 15px;
+  border-radius: 11px;
+  line-height: 1.5;
+}
+.reader-links svg {
+  flex: none;
+}
+.reader-links svg:first-child {
+  color: var(--peach);
+}
+.reader-links svg:last-child {
+  margin-left: auto;
+}
+.reader-options {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  display: grid;
+  gap: 15px;
+}
+.lake .reader-options > label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.reader-options input[type="checkbox"] {
+  accent-color: var(--primary);
+  width: 16px;
+  height: 16px;
+}
+.reader-options > div {
+  display: grid;
+  grid-template-columns: 35% minmax(0, 1fr);
+  gap: 12px;
+}
+@media (min-width: 801px) and (max-width: 1100px) {
+  .lake .bar .actions {
+    gap: 9px;
+  }
+  .lake .bar .lake-nav {
+    gap: 16px;
+  }
+}
+@media (max-width: 460px), (min-width: 801px) and (max-width: 950px) {
+  .lake .bar .reader-entry-nav {
+    padding: 0 9px;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .reader-entry-nav span:not(.reader-short) {
+    display: none;
+  }
+  .reader-entry-nav .reader-short {
+    display: inline;
+  }
+}
+@media (max-width: 405px) {
+  .lake .bar .actions {
+    gap: 0;
+  }
+  .lake .bar .logo {
+    font-size: 22px;
+    gap: 6px;
+  }
+  .lake .bar .logo svg {
+    width: 24px;
+    height: 28px;
+  }
+  .lake .bar .reader-entry-nav {
+    padding: 0 7px;
+  }
+  .reader-entry-nav svg {
+    display: none;
+  }
+}
+@media (min-width: 365px) and (max-width: 460px) {
+  .lake .bar .reader-entry-nav[data-lang="zh"] span:not(.reader-short) {
+    display: inline;
+  }
+  .lake .bar .reader-entry-nav[data-lang="zh"] .reader-short {
+    display: none;
+  }
+}
+@media (min-width: 801px) and (max-width: 855px) {
+  .lake .bar .lake-nav {
+    gap: 12px;
+  }
+  .lake .bar .actions {
+    gap: 7px;
+  }
+}
+@media (max-width: 370px) {
+  .lake .reader-options > div {
+    grid-template-columns: 1fr;
+  }
+  .lake .reader-welcome {
+    gap: 10px;
+  }
+  .lake dialog[data-lake-panel="reader"] {
+    padding: 16px;
+  }
+}

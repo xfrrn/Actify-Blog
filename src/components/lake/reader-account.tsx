@@ -1,180 +1,264 @@
 "use client";
-import { useEffect, useState } from "react";
-import { EmailSignIn, notifyReader, watchReader } from "./email-signin";
+import { useEffect, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  ArrowRight,
+  Bookmark,
+  ChevronRight,
+  LogOut,
+  Rss,
+  Sailboat,
+  Settings2,
+  UserRound,
+  UserRoundCheck,
+} from "lucide-react";
 import { useLanguage } from "@/components/layout/language-provider";
-type Profile = {
-  email: string;
-  locale: string;
-  topic: string;
-  subscribed: boolean;
-  saved: string[];
-};
-export async function readerAction(data: object) {
-  const res = await fetch("/api/reader", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-  if (!res.ok) throw Error("Failed");
+import { EmailSignIn } from "./email-signin";
+import { readerAction, useReader } from "./reader-session";
+import "./reader-entry.css";
+
+export function ReaderEntry({
+  mode,
+  close,
+}: {
+  mode: "nav" | "map" | "comment";
+  close?: () => void;
+}) {
+  const { current, preview, open } = useReader();
+  const cn = useLanguage().locale === "zh";
+  const signed = !!current?.profile;
+  const onAccountPage = usePathname().endsWith("/reader");
+  const label = signed
+    ? cn
+      ? "我的账号"
+      : "My account"
+    : cn
+      ? "登录 / 注册"
+      : "Sign in / Register";
+  const Icon = signed ? UserRoundCheck : UserRound;
+  return (
+    <button
+      type="button"
+      className={"reader-entry reader-entry-" + mode}
+      disabled={preview}
+      data-signed={signed}
+      data-lang={cn ? "zh" : "en"}
+      aria-label={label}
+      aria-haspopup={onAccountPage ? undefined : "dialog"}
+      onClick={() => {
+        if (!onAccountPage) return open("reader");
+        // The dedicated page already has the form. Keep its current OTP step.
+        close?.();
+        const room = document.getElementById("reader-room");
+        const target = room?.querySelector<HTMLElement>(
+          ".reader-signin input, .reader-links button, .reader-retry button, .reader-primary",
+        );
+        if (target) target.focus();
+        else room?.scrollIntoView({ block: "nearest" });
+      }}
+    >
+      <Icon size={mode === "comment" ? 15 : 17} aria-hidden="true" />
+      <span>{label}</span>
+      {mode === "nav" && (
+        <span aria-hidden="true" className="reader-short">
+          {signed ? (cn ? "账号" : "Me") : cn ? "登录" : "Sign in"}
+        </span>
+      )}
+      {mode === "map" && <ChevronRight size={17} aria-hidden="true" />}
+    </button>
+  );
 }
-export async function account(): Promise<{
-  enabled: boolean;
-  profile: Profile | null;
-}> {
-  const res = await fetch("/api/reader", { cache: "no-store" });
-  if (!res.ok) throw Error("Unavailable");
-  return res.json();
-}
-export function ReaderAccount() {
+
+export function ReaderAccount({
+  art,
+  close,
+  onVerified,
+}: {
+  art: ReactNode;
+  close?: () => void;
+  onVerified?: () => void;
+}) {
   const { locale } = useLanguage(),
     cn = locale === "zh";
-  const [current, set] = useState<Awaited<ReturnType<typeof account>>>(),
-    [message, say] = useState(""),
+  const { current, failed, sync, open, mail, remember } = useReader();
+  const [message, say] = useState(""),
     [busy, lock] = useState(false),
     [link, reset] = useState<{ action: string; token: string }>();
-  const failure = cn ? "操作失败，请检查链接有效期或稍后重试。" : "Check the link or try again later.";
+  const profile = current?.profile;
+  const t = (zh: string, en: string) => (cn ? zh : en);
   useEffect(() => {
+    if (close) return;
     const params = new URLSearchParams(location.hash.slice(1));
     const action = params.has("unsubscribe") ? "unsubscribe" : "login",
       token = params.get(action);
+    if (!token) return;
     const handle = requestAnimationFrame(() => {
-      if (token) {
-        reset({ action, token });
-        history.replaceState(null, "", location.pathname);
-      }
-      account()
-        .then(set)
-        .catch(() => say(failure));
+      reset({ action, token });
+      history.replaceState(history.state, "", location.pathname);
     });
     return () => cancelAnimationFrame(handle);
-  }, [failure]);
-  useEffect(() => {
-    return watchReader(
-      () =>
-        void account()
-          .then(set)
-          .catch(() => say(failure)),
-    );
-  }, [failure]);
+  }, [close]);
   async function submit(input: object, notice: string) {
+    if (busy) return;
     lock(true);
+    say("");
     try {
       await readerAction(input);
       reset(undefined);
-      set(await account());
       say(notice);
-      notifyReader();
     } catch {
-      say(failure);
+      say(t("操作失败，请检查链接有效期或稍后重试。", "Check the link or try again later."));
     } finally {
       lock(false);
     }
   }
-  const profile = current?.profile;
   return (
-    <fieldset disabled={busy} className="space-y-4">
-      <h1 className="font-semibold text-3xl">{cn ? "读者书架" : "Reading room"}</h1>
-      {link ? (
-        <button className="lake-button" onClick={() => submit(link, cn ? "已确认" : "Confirmed")}>
-          {link.action === "login"
-            ? cn
-              ? "确认登录"
-              : "Confirm sign in"
-            : cn
-              ? "确认退订"
-              : "Unsubscribe"}
-        </button>
-      ) : !current ? (
-        "…"
-      ) : profile ? (
-        <>
-          <div className="reader-access">
+    <fieldset className="reader-card" disabled={busy}>
+      <div className="reader-welcome">
+        <div>
+          {!close && <h1>{t("读者账号", "Reader account")}</h1>}
+          {profile ? (
             <div className="reader-account-actions">
               <strong>{profile.email}</strong>
               <button
                 type="button"
-                className="underline"
-                onClick={() => void submit({ action: "logout" }, cn ? "已退出" : "Signed out")}
+                onClick={() => void submit({ action: "logout" }, t("已退出", "Signed out"))}
               >
-                {cn ? "退出登录" : "Sign out"}
+                <LogOut size={14} />
+                {t("退出登录", "Sign out")}
               </button>
             </div>
-            <a className="block mt-3 underline" href={cn ? "/zh/world" : "/world"}>
-              {cn
-                ? "进入星落湖 · 打开旅志查看回信"
-                : "Enter Starfall Lake · Check your journal for replies"}{" "}
-              ↗
-            </a>
-          </div>
-          <form
-            className="space-y-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const form = new FormData(e.currentTarget);
-              void submit(
-                {
-                  action: "subscribe",
-                  locale: form.get("lang"),
-                  topic: form.get("topic"),
-                  enabled: form.has("subscribe"),
-                },
-                cn ? "订阅偏好已更新" : "Preferences saved",
-              );
-            }}
-          >
+          ) : (
             <p>
-              {cn
-                ? "登录后收藏保存在账户中，访客收藏仍留在本机。"
-                : "Signed-in bookmarks sync separately from guest bookmarks."}
+              {t(
+                "登录后可跨设备同步收藏，还能去星落湖投递漂流瓶、查收回信。",
+                "Keep your bookmarks across devices and exchange messages in bottles at Starfall Lake.",
+              )}
             </p>
-            <label>
-              <input type="checkbox" name="subscribe" defaultChecked={profile.subscribed} />{" "}
-              {cn ? "订阅每周文章摘要" : "Subscribe to weekly posts"}
-            </label>
-            <select className="admin-input" name="lang" defaultValue={profile.locale}>
-              <option value="en">English</option>
-              <option value="zh">中文</option>
-            </select>
-            <input
-              className="admin-input"
-              name="topic"
-              defaultValue={profile.topic}
-              maxLength={100}
-              placeholder={cn ? "分类或标签，留空接收全部" : "Category or tag, blank for all"}
-            />
-            <button className="lake-button">{cn ? "确认订阅偏好" : "Save preferences"}</button>
-          </form>
-          {profile.saved.map((slug) => (
-            <a className="block underline" key={slug} href={"/blog/" + slug}>
-              {slug}
-            </a>
-          ))}
+          )}
+        </div>
+        {art}
+      </div>
+      {link ? (
+        <button
+          className="reader-primary"
+          onClick={() => void submit(link, t("已确认", "Confirmed"))}
+        >
+          {link.action === "login"
+            ? t("确认登录", "Confirm sign in")
+            : t("确认退订", "Unsubscribe")}
+        </button>
+      ) : failed ? (
+        <div className="reader-retry" role="alert">
+          {t("暂时无法读取账号。", "Couldn’t load your account.")}
+          <button type="button" onClick={sync}>
+            {t("重试", "Retry")}
+          </button>
+        </div>
+      ) : !current ? (
+        <p role="status">{t("正在读取账号…", "Loading your account…")}</p>
+      ) : profile ? (
+        <>
+          <div className="reader-links">
+            <button type="button" onClick={() => open("saved")}>
+              <Bookmark size={17} />
+              {t("我的书架", "My bookmarks")}
+              <ChevronRight size={17} />
+            </button>
+            <Link href={cn ? "/zh/world" : "/world"} onClick={close} prefetch={false}>
+              <Sailboat size={17} />
+              {t("星落湖 · 去旅志查收回信", "Starfall Lake · Read replies")}
+              <ChevronRight size={17} />
+            </Link>
+            {close && (
+              <Link href={cn ? "/zh/reader" : "/reader"} onClick={close} prefetch={false}>
+                <Settings2 size={17} />
+                {t("账号与订阅设置", "Account and newsletter")}
+                <ChevronRight size={17} />
+              </Link>
+            )}
+          </div>
+          {!close && (
+            <form
+              className="reader-options"
+              key={JSON.stringify([profile.id, profile.locale, profile.subscribed, profile.topic])}
+              onSubmit={(e) => {
+                e.preventDefault();
+                const form = new FormData(e.currentTarget);
+                void submit(
+                  {
+                    action: "subscribe",
+                    locale: form.get("lang"),
+                    topic: form.get("topic"),
+                    enabled: form.has("subscribe"),
+                  },
+                  t("订阅偏好已更新", "Preferences saved"),
+                );
+              }}
+            >
+              <label>
+                <input type="checkbox" name="subscribe" defaultChecked={profile.subscribed} />
+                {t("订阅每周文章摘要", "Subscribe to weekly posts")}
+              </label>
+              <div>
+                <label>
+                  {t("语言", "Language")}
+                  <select name="lang" defaultValue={profile.locale}>
+                    <option value="en">English</option>
+                    <option value="zh">中文</option>
+                  </select>
+                </label>
+                <label>
+                  {t("分类或标签", "Category or tag")}
+                  <input
+                    name="topic"
+                    defaultValue={profile.topic}
+                    maxLength={100}
+                    placeholder={t("留空接收全部", "Blank for all posts")}
+                  />
+                </label>
+              </div>
+              <button className="reader-primary">
+                {t("确认订阅偏好", "Save preferences")}
+                <ArrowRight size={16} />
+              </button>
+            </form>
+          )}
         </>
       ) : current.enabled ? (
         <div className="reader-access">
           <EmailSignIn
             cn={cn}
-            done={() =>
-              void account()
-                .then((v) => {
-                  set(v);
-                  say(cn ? "已登录" : "Signed in");
-                })
-                .catch(() => say(failure))
-            }
+            resume={mail}
+            remember={remember}
+            focusEmail={!!close}
+            done={onVerified ?? (() => say(t("已登录", "Signed in")))}
           />
         </div>
       ) : (
         <p>
-          {cn
-            ? "本站暂未开放邮箱登录与周报，仍可使用本机收藏与 RSS。"
-            : "Email sign-in and newsletters are disabled. Local bookmarks and RSS remain available."}
+          {t(
+            "邮箱登录暂未开放。你仍可阅读、用昵称评论、在本机收藏或订阅 RSS。",
+            "Email sign-in is currently disabled. You can still read, comment by nickname, save locally or follow via RSS.",
+          )}
         </p>
       )}
-      <a className="block underline" href={"/rss.xml?lang=" + locale}>
-        RSS
-      </a>
-      <p role="status">{message}</p>
+      {message && <p role="status">{message}</p>}
+      <div className="reader-foot">
+        {profile ? (
+          <span>{t("访客收藏仅保存在原设备。", "Guest bookmarks stay on this device.")}</span>
+        ) : (
+          <button type="button" onClick={() => open("saved")}>
+            <Bookmark size={14} />
+            {t("本机收藏", "Local bookmarks")}
+          </button>
+        )}
+        <a href={"/rss.xml?lang=" + locale}>
+          <Rss size={14} />
+          RSS
+        </a>
+      </div>
     </fieldset>
   );
 }
