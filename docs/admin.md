@@ -67,6 +67,8 @@ ADMIN_PASSWORD=
 
 ## Cloudflare R2 素材
 
+正文粘贴、素材库和还原工具共用 `writeR2Image`。发送签名 PUT 时显式带上最终图片字节数 `Content-Length`，避免 Next.js 重建请求时将图片转成未知长度的流。此值取自编码后的文件，不沿用浏览器表单长度。[R2 错误说明](https://developers.cloudflare.com/r2/api/error-codes/)列出缺少长度时的 411。后台会将存储上传失败转为 502。只看到 502 时应核对上传计数、素材记录和对象目录，不能仅凭状态码断定是哪一种上游错误。
+
 在 R2 选择现有存储桶 `blog`，创建仅授权该桶的 **Object Read & Write** S3 凭据。后台用 Access Key ID / Secret Access Key，通过 S3 API 上传、备份和删除，不使用 Cloudflare 全局 API Key。Endpoint 从存储桶设置复制，去掉末尾 `/blog`，保留 `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`，签名 region 为 `auto`（桶的位置显示 APAC 也使用 auto）。[R2 S3 API](https://developers.cloudflare.com/r2/api/s3/api/)。
 
 此桶已绑定公开图片域名 `img.actify.cc`，截图显示域名活动且访问已启用。生产使用这个 Custom Domain，可使用 Cloudflare 缓存；无需启用公共开发 URL `r2.dev`。[公开存储桶说明](https://developers.cloudflare.com/r2/buckets/public-buckets/)。不要把备份、数据库或私密文件放进这个公开素材桶。

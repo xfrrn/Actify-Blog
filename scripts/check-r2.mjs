@@ -41,7 +41,9 @@ globalThis.fetch = async (request, init) => {
     assert.match(request.headers.get("cache-control"), /immutable/);
     assert.equal(request.headers.get("if-none-match"), "*");
     if (objects.has(url.pathname)) return new Response(null, { status: 412 });
-    objects.set(url.pathname, Buffer.from(await request.arrayBuffer()));
+    const bytes = Buffer.from(await request.arrayBuffer());
+    assert.equal(request.headers.get("content-length"), String(bytes.byteLength));
+    objects.set(url.pathname, bytes);
     return new Response(null, { status: 200 });
   }
   assert.equal(request.method, "GET");

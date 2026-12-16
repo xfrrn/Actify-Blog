@@ -51,7 +51,14 @@ export async function writeR2Image(filename: string, mime: string, bytes: Buffer
   const location = objectLocation(filename, expectedUrl);
   const response = await requestObject(location, {
     method: "PUT", body: new Uint8Array(bytes),
-    headers: { "Content-Type": mime, "Cache-Control": "public, max-age=31536000, immutable", "If-None-Match": "*" },
+    // Next.js can rebuild the signed Request with a streaming body. Keep the
+    // encoded object's size explicit so R2 receives a fixed-length PUT.
+    headers: {
+      "Content-Type": mime,
+      "Content-Length": String(bytes.byteLength),
+      "Cache-Control": "public, max-age=31536000, immutable",
+      "If-None-Match": "*",
+    },
   });
   await response.body?.cancel();
   if (response.status === 412) {
