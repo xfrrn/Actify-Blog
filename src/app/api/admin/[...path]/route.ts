@@ -82,6 +82,40 @@ const pageNumber = (params: URLSearchParams) =>
 function cookie(token: string, age: number) {
   return `${sessionCookie}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${age}${process.env.NODE_ENV === "production" ? "; Secure" : ""}`;
 }
+// Bound the entire form before parsing. The extra bytes cover multipart framing only.
+async function receiveImage(request: Request) {
+  const limit = 10 * 1024 * 1024;
+  const mime = request.headers.get("content-type") || "";
+  if (/^multipart\/form-data\s*;/i.test(mime)) {
+    const bytes = await readBytes(request, limit + 16 * 1024);
+    let form: FormData;
+    try {
+      form = await new Response(new Uint8Array(bytes), {
+        headers: { "Content-Type": mime },
+      }).formData();
+    } catch {
+      throw new CmsError(400, "图片表单不完整，请重新选择图片。");
+    }
+    const file = form.get("file");
+    if (!file || typeof file === "string" || [...form.keys()].length !== 1)
+      throw new CmsError(400, "请每次上传一张图片。");
+    if (file.size > limit) throw new CmsError(413, "图片不能超过 10MB。");
+    return uploadImage(
+      Buffer.from(await file.arrayBuffer()),
+      file.name,
+      file.type,
+    );
+  }
+
+  // Existing MCP clients and older editor tabs send the image as the raw body.
+  let name: string;
+  try {
+    name = decodeURIComponent(request.headers.get("x-filename") || "image");
+  } catch {
+    throw new CmsError(400, "文件名无效。");
+  }
+  return uploadImage(await readBytes(request, limit), name, mime);
+}
 async function handle(request: Request, context: Context) {
   try {
     const { path } = await context.params;
@@ -400,20 +434,7 @@ async function handle(request: Request, context: Context) {
         );
       if (method === "POST") {
         await consumeLimit("admin:upload", 20, 60);
-        let name = "image";
-        try {
-          name = decodeURIComponent(request.headers.get("x-filename") || name);
-        } catch {
-          throw new CmsError(400, "文件名无效。");
-        }
-        return json(
-          await uploadImage(
-            await readBytes(request, 10 * 1024 * 1024),
-            name,
-            request.headers.get("content-type") || "",
-          ),
-          201,
-        );
+        return json(await receiveImage(request), 201);
       }
     }
     if (section === "feedback" && !id) {

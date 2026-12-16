@@ -1,5 +1,11 @@
 "use client";
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import {
   Compartment,
   EditorState,
@@ -42,6 +48,8 @@ import {
   SquareCheckBig,
   type LucideIcon,
 } from "lucide-react";
+import { imageFiles, uploadFile } from "./media-library";
+import { message } from "./api";
 import { snippets } from "./writer";
 
 const external = Annotation.define<boolean>();
@@ -188,7 +196,7 @@ type Props = {
   value: string;
   disabled: boolean;
   onChange: (value: string) => void;
-  onImage: (file: File) => Promise<string | undefined>;
+  onUploadingChange: (busy: boolean) => void;
   pick: () => void;
   controllerRef: RefObject<EditorView | null>;
 };
@@ -211,27 +219,50 @@ export function MarkdownPad({
   value,
   disabled,
   onChange,
-  onImage,
+  onUploadingChange,
   controllerRef,
   pick,
 }: Props) {
   const root = useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = useState<{
+    files: File[];
+    reason: string;
+  } | null>(null);
+  const busy = useRef(false);
   const resumeTyping = useRef(false);
-  const latest = useRef({ value, onChange, onImage, disabled });
+  const latest = useRef({ value, onChange, onUploadingChange, disabled });
   useLayoutEffect(() => {
-    latest.current = { value, onChange, onImage, disabled };
+    latest.current = { value, onChange, onUploadingChange, disabled };
   });
-  useLayoutEffect(() => {
-    const upload = (file: File, v: EditorView) => {
-      if (latest.current.disabled) return;
-      const { from, to } = v.state.selection.main;
+  const upload = useCallback(
+    async (files: File[], v: EditorView) => {
+      if (latest.current.disabled || busy.current) return;
+      busy.current = true;
       resumeTyping.current = true;
-      void latest.current.onImage(file).then((url) => {
-        if (!url || controllerRef.current !== v) return;
-        v.dispatch({ selection: { anchor: from, head: to } });
-        insertImage(v, url);
-      });
-    };
+      setFailed(null);
+      latest.current.onUploadingChange(true);
+      let index = 0;
+      try {
+        for (; index < files.length; index++) {
+          const { from, to } = v.state.selection.main;
+          const media = await uploadFile(files[index]);
+          if (controllerRef.current !== v) return;
+          v.dispatch({ selection: { anchor: from, head: to } });
+          insertImage(v, media.url);
+        }
+      } catch (error) {
+        // Do not put image errors in useEditor: that blocks the autosave timer.
+        if (controllerRef.current === v)
+          setFailed({ files: files.slice(index), reason: message(error) });
+      } finally {
+        busy.current = false;
+        if (controllerRef.current === v)
+          latest.current.onUploadingChange(false);
+      }
+    },
+    [controllerRef],
+  );
+  useLayoutEffect(() => {
     const v = new EditorView({
       parent: root.current!,
       doc: latest.current.value,
@@ -264,19 +295,19 @@ export function MarkdownPad({
         ]),
         EditorView.domEventHandlers({
           paste(e, v) {
-            const file = e.clipboardData?.files[0];
-            if (!file) return false;
+            const files = e.clipboardData && imageFiles(e.clipboardData);
+            if (!files?.length) return false;
             e.preventDefault();
-            upload(file, v);
+            void upload(files, v);
             return true;
           },
           drop(e, v) {
-            const file = e.dataTransfer?.files[0];
-            if (!file) return false;
+            const files = e.dataTransfer && imageFiles(e.dataTransfer);
+            if (!files?.length) return false;
             e.preventDefault();
             const pos = v.posAtCoords({ x: e.clientX, y: e.clientY });
             if (pos != null) v.dispatch({ selection: { anchor: pos } });
-            upload(file, v);
+            void upload(files, v);
             return true;
           },
         }),
@@ -294,7 +325,7 @@ export function MarkdownPad({
       controllerRef.current = null;
       v.destroy();
     };
-  }, [controllerRef]);
+  }, [controllerRef, upload]);
   useLayoutEffect(() => {
     const v = controllerRef.current;
     if (v && v.state.doc.toString() !== value)
@@ -340,7 +371,7 @@ export function MarkdownPad({
           <button
             type="button"
             aria-label="插入图片"
-            title="插入图片"
+            title="插入图片 · 也可在正文粘贴或拖入，上传后公开可读"
             onClick={pick}
           >
             <ImagePlus />
@@ -370,6 +401,45 @@ export function MarkdownPad({
           </button>
         </div>
       </div>
+      {failed && (
+        <div role="alert" className="pad-upload-error">
+          <span>图片未插入 · {failed.reason}</span>
+          {failed.reason.includes("登录") && (
+            <a href="/admin/login" target="_blank" rel="noreferrer">
+              在新标签页登录
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              const v = controllerRef.current;
+              if (v) {
+                v.dispatch({
+                  selection: { anchor: v.state.selection.main.head },
+                });
+                void upload(failed.files, v);
+              }
+            }}
+          >
+            重试上传
+            {failed.files.length > 1
+              ? `（剩余 ${failed.files.length} 张）`
+              : ""}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setFailed(null);
+              pick();
+            }}
+          >
+            从素材库选择
+          </button>
+          <button type="button" onClick={() => setFailed(null)}>
+            关闭
+          </button>
+        </div>
+      )}
       <div ref={root} className="pad-editor" />
     </div>
   );

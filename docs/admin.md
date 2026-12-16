@@ -34,6 +34,8 @@ DATABASE_URL=postgresql://actify:替换为实际密码@127.0.0.1:5432/actify_blo
 
 图片全部使用 R2 时无需配置本地目录。本地开发图片与旧素材默认保存在 `.data/uploads/`；只有需要保留本地图片时，才额外设置 `DATA_DIR` 指向持久化目录，例如 `/var/lib/actify`。数据库文件由 PostgreSQL 管理，不放进应用目录。CLI 读取 `.env.local` / `.env`，进程环境变量优先。
 
+浏览器通过 `POST /api/admin/media` 提交单个 `multipart/form-data` 文件字段 `file`。整份请求在解析之前限制为 10 MiB 加 16 KiB 表单开销，文件本身仍限制为 10 MiB。旧编辑页和 MCP 仍可发送原始图片及 `X-Filename`。两种传输共用同源校验、管理权限、限流、图片解码重编码和存储逻辑。图片上传错误不会暂停草稿自动保存。用 `pnpm test:editor` 和 `pnpm test:admin` 回归浏览器与接口。
+
 线上新图片存储在 R2，PostgreSQL 保留文件名、尺寸、类型、存储位置和永久公开 URL。素材库、封面和正文直接使用这个 URL。旧本地记录继续从 `/media/` 读取，切换存储不会自动清理原图。
 
 ```sh

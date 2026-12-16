@@ -15,20 +15,42 @@ import { adminApi, jsonBody, message } from "./api";
 import { Pagination } from "./content-list";
 import { afterDialogClose, usePaneMotion } from "@/components/layout/motion";
 
+function imageType(file: File) {
+  if (file.type === "image/jpg") return "image/jpeg";
+  if (file.type && file.type !== "application/octet-stream") return file.type;
+  const ext = file.name.match(/\.(png|jpe?g|gif|webp)$/i)?.[1].toLowerCase();
+  return ext ? "image/" + (ext === "jpg" ? "jpeg" : ext) : "";
+}
+
+export function imageFiles(data: DataTransfer) {
+  const images = (files: File[]) =>
+    files.filter((file) => imageType(file).startsWith("image/"));
+  const files = images(Array.from(data.files));
+  // Some clipboard providers expose only items. Do not upload the same image twice.
+  return files.length
+    ? files
+    : images(
+        Array.from(data.items ?? []).flatMap((item) => {
+          const file = item.kind === "file" && item.getAsFile();
+          return file ? [file] : [];
+        }),
+      );
+}
+
 export async function uploadFile(file: File) {
+  if (!file.size) throw new Error("图片为空，请重新复制。");
   if (file.size > 10 * 1024 * 1024) throw new Error("图片不能超过 10MB。");
-  if (
-    !["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)
-  )
+  const type = imageType(file);
+  if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(type))
     throw new Error("请选择 JPEG、PNG、WebP 或 GIF 图片。");
-  return adminApi<Media>("media", {
-    method: "POST",
-    headers: {
-      "Content-Type": file.type,
-      "X-Filename": encodeURIComponent(file.name),
-    },
-    body: file,
-  });
+  const body = new FormData();
+  body.append(
+    "file",
+    type === file.type ? file : new File([file], file.name, { type }),
+  );
+  const media = await adminApi<Media>("media", { method: "POST", body });
+  if (!media?.url) throw new Error("未收到图片地址，请先检查素材库。");
+  return media;
 }
 export function MediaLibrary({
   onSelect,
@@ -147,7 +169,7 @@ export function MediaLibrary({
     }
   }
   function paste(event: ClipboardEvent) {
-    const files = [...event.clipboardData.files];
+    const files = imageFiles(event.clipboardData);
     if (files.length) {
       event.preventDefault();
       void upload(files);
@@ -398,7 +420,9 @@ export function MediaLibrary({
           onCancel={(e) => {
             if (deleting) e.preventDefault();
           }}
-          onClose={(e) => afterDialogClose(e.currentTarget, () => setPending(null))}
+          onClose={(e) =>
+            afterDialogClose(e.currentTarget, () => setPending(null))
+          }
           className="w-[min(420px,92vw)] rounded-xl p-6 shadow-xl"
         >
           <h2 id="delete-media-title" className="text-lg font-semibold">

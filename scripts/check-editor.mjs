@@ -219,16 +219,53 @@ try {
     );
     await cm.focus();
     await press("Control+End");
-    const uploaded = page.waitForResponse(
-      (r) =>
-        r.url().endsWith("/api/admin/media") && r.request().method() === "POST",
-    );
-    await cm.evaluate(async (el) => {
+    await cm.evaluate((el) => {
+      const data = new DataTransfer();
+      data.setData("text/plain", "普通文字粘贴");
+      el.dispatchEvent(
+        new ClipboardEvent("paste", {
+          bubbles: true,
+          cancelable: true,
+          clipboardData: data,
+        }),
+      );
+    });
+    await type("\n\n保存测试");
+    const uploads = [];
+    await page.route("**/api/admin/media", async (route) => {
+      const req = route.request();
+      uploads.push(req.headers()["content-type"]);
+      if (uploads.length === 2) {
+        await route.fulfill({
+          status: width === 1440 ? 413 : 401,
+          contentType: "text/html",
+          body: "Unrecognized response",
+        });
+      } else await route.continue();
+    });
+    // On desktop exercise a screenshot-sized PNG and an items-only clipboard.
+    // On mobile the same files are also exposed via .files and must not be duplicated.
+    await cm.evaluate(async (el, desktop) => {
       const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = 10;
+      canvas.width = desktop ? 1440 : 390;
+      canvas.height = desktop ? 900 : 80;
+      const ctx = canvas.getContext("2d");
+      const pixels = ctx.createImageData(canvas.width, canvas.height);
+      for (let i = 0; i < pixels.data.length; i += 65536)
+        crypto.getRandomValues(pixels.data.subarray(i, i + 65536));
+      ctx.putImageData(pixels, 0, 0);
       const blob = await new Promise((r) => canvas.toBlob(r));
+      if (desktop && blob.size < 1024 * 1024)
+        throw new Error("Missing large image");
       const dt = new DataTransfer();
-      dt.items.add(new File([blob], "test.png", { type: "image/png" }));
+      dt.items.add("text fallback", "text/plain");
+      dt.items.add(new File([blob], "截图.png", { type: "image/png" }));
+      canvas.width = canvas.height = 10;
+      const small = await new Promise((r) => canvas.toBlob(r));
+      dt.items.add(
+        new File([small], "next.png", { type: desktop ? "" : "image/png" }),
+      );
+      if (desktop) Object.defineProperty(dt, "files", { value: [] });
       el.dispatchEvent(
         new ClipboardEvent("paste", {
           bubbles: true,
@@ -236,15 +273,40 @@ try {
           clipboardData: dt,
         }),
       );
-    });
-    assert.ok((await uploaded).ok());
-    await cm
-      .getByText(/图片说明/)
-      .first()
+    }, width === 1440);
+    await page
+      .getByText(width === 1440 ? /图片未插入.*413/ : /图片未插入.*401/)
       .waitFor();
-    await page.waitForFunction(() =>
-      document.activeElement?.classList.contains("cm-content"),
+    if (width === 390) {
+      const loginLink = page.getByRole("link", { name: "在新标签页登录" });
+      assert.equal(await loginLink.getAttribute("target"), "_blank");
+      assert.equal(await loginLink.getAttribute("href"), "/admin/login");
+    }
+    assert.equal(await button("重试保存").count(), 0);
+    await size();
+    await shot("upload-retry-");
+    const waitUntilSaved = () =>
+      page.waitForFunction(() =>
+        document.querySelector(".draft-save").textContent.includes("已保存"),
+      );
+    await waitUntilSaved();
+    const partial = (await getContent("posts", p.id)).data.zh.content;
+    assert.equal(partial.match(/!\[图片说明\]/g)?.length, 1);
+    assert.ok(
+      partial.includes("普通文字粘贴") &&
+        partial.includes("保存测试") &&
+        !partial.includes("text fallback"),
     );
+    await click("重试上传");
+    await page.waitForFunction(
+      () =>
+        document.activeElement?.classList.contains("cm-content") &&
+        document.querySelector(".cm-content").innerText.split("![图片说明]")
+          .length === 3,
+    );
+    assert.equal(uploads.length, 3);
+    assert.ok(uploads.every((type) => type.startsWith("multipart/form-data;")));
+    assert.equal(await page.getByText(/图片未插入/).count(), 0);
     await press("Control+End");
     await type("\n\n完成");
     await page.waitForFunction(() =>
@@ -257,6 +319,22 @@ try {
         final.data.zh.content.endsWith("完成"),
     );
     assert.equal(final.data.en.content, "English draft");
+    const links = [
+      ...final.data.zh.content.matchAll(/!\[图片说明\]\((\/media\/[^)]+)\)/g),
+    ].map((m) => m[1]);
+    assert.equal(new Set(links).size, 2);
+    assert.ok(partial.includes(links[0]));
+    for (const url of links)
+      assert.equal((await ctx.request.get(origin + url)).status(), 200);
+    await click("预览");
+    await page.waitForFunction(() => {
+      const images = [...document.querySelectorAll(".draft-render img")];
+      return (
+        images.length === 2 &&
+        images.every((img) => img.complete && img.naturalWidth)
+      );
+    });
+    await click("写作");
     page.once("dialog", (d) => d.accept());
     await click("发布");
     await button("发布更新").waitFor();

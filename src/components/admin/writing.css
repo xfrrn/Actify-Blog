@@ -198,6 +198,25 @@
   border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
 }
+.pad-upload-error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 10px var(--pad-space);
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--destructive) 6%, transparent);
+}
+.pad-upload-error span {
+  color: var(--destructive);
+  overflow-wrap: anywhere;
+}
+.pad-upload-error :is(button, a) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  padding-block: 4px;
+}
 .pad-tools > div {
   gap: 1px;
 }

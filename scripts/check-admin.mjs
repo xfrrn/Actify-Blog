@@ -248,6 +248,17 @@ try {
   entry = await edit("publish", { locale: "zh" });
   assert.equal((await request(`/api/admin/posts/${entry.id}`, "PATCH", { version: entry.version, action: "trash" }, true, { Origin: "https://other.invalid" })).status, 403);
   const image = await sharp({ create: { width: 4, height: 3, channels: 3, background: "white" } }).png().toBuffer();
+  const postForm = async (files) => {
+    const body = new FormData();
+    for (const file of files) body.append("file", file, "截图.png");
+    return (await fetch(origin + "/api/admin/media", {
+      method: "POST", headers: { Origin: origin, Cookie: cookie }, body,
+    })).status;
+  };
+  const png = new Blob([image], {type: "image/png"});
+  assert.equal(await postForm([png, png]), 400);
+  assert.equal(await postForm([new Blob(["not PNG"], {type: "image/png"})]), 400);
+  assert.equal(await postForm([new Blob([Buffer.alloc(10 * 1024 * 1024 + 1)], {type: "image/png"})]), 413);
   const media = await json(await fetch(`${origin}/api/admin/media`, { method: "POST", headers: { Origin: origin, Cookie: cookie, "Content-Type": "image/png", "X-Filename": "test.png" }, body: image }), 201);
   const movePath="/api/admin/media/"+media.id+"?move=1";
   const move=(folder,previous=media.name)=>request(movePath,"PATCH",{folder,previous});

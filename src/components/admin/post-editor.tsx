@@ -45,8 +45,7 @@ import {
   type Translation,
 } from "@/lib/cms-types";
 import { useEditor } from "./use-editor";
-import { MediaPicker, uploadFile } from "./media-library";
-import { message } from "./api";
+import { MediaPicker } from "./media-library";
 import { TagsInput } from "./fields";
 
 import { EditorError } from "./editor-error";
@@ -148,16 +147,6 @@ export function PostEditor({
         view === "split" ||
         !(panel ?? window.matchMedia("(min-width: 1180px)").matches),
     );
-  }
-  async function upload(file: File) {
-    setUploading(true);
-    try {
-      return (await uploadFile(file)).url;
-    } catch (e) {
-      editor.setError(message(e));
-    } finally {
-      setUploading(false);
-    }
   }
   const update = (patch: Partial<Translation>) =>
     editor.change({
@@ -482,7 +471,7 @@ export function PostEditor({
                     value={post.content}
                     onChange={(value) => update({ content: value })}
                     disabled={disabled}
-                    onImage={upload}
+                    onUploadingChange={setUploading}
                     pick={() => setPicker("body")}
                   />
                   {view !== "edit" && (
