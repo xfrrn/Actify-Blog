@@ -28,8 +28,10 @@ const stamp = (date: string) =>
   new Date(date).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" });
 export function Revisions({
   editor,
+  beforeSchedule,
   locale,
 }: {
+  beforeSchedule: () => void;
   editor: ReturnType<typeof useEditor<"posts">>;
   locale: "zh" | "en";
 }) {
@@ -81,6 +83,7 @@ export function Revisions({
           onClick={() => {
             const d = new Date(date + "+08:00");
             if (!Number.isFinite(d.valueOf())) return say("日期无效");
+            beforeSchedule();
             void editor.action("schedule", locale, { due: d.toISOString() });
           }}
         >

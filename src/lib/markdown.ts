@@ -31,3 +31,38 @@ export function readingStats(published: PostData) {
     }),
   );
 }
+
+// Only derive missing fields when preparing a short note for preview or release.
+// Extract visible text, not Markdown link targets or raw HTML.
+export function noteDefaults(
+  content: string,
+  date: string,
+  locale: "zh" | "en",
+) {
+  const ast = unified().use(remarkParse).use(remarkGfm).parse(content);
+  type TextNode = {
+    type: string;
+    value?: string;
+    alt?: string | null;
+    children?: TextNode[];
+  };
+  function text(node: TextNode): string {
+    if (node.type === "html") return "";
+    if (node.type === "image") return node.alt || "";
+    if (node.type === "break") return " ";
+    return (
+      node.value ??
+      (node.children || []).map(text).join(node.type === "paragraph" ? "" : " ")
+    );
+  }
+  const lines = ast.children
+    .map((block) => text(block).replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  const fallback = (locale === "zh" ? "短记 · " : "Note · ") + date;
+  const cut = (value: string, n: number) =>
+    Array.from(value).slice(0, n).join("");
+  return {
+    title: cut(lines[0] || fallback, 36),
+    description: cut(lines.join(" ") || fallback, 140),
+  };
+}

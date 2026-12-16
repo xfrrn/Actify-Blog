@@ -70,7 +70,7 @@ try {
     assert.equal(login.status(), 200);
     const path = origin + "/admin/posts/" + p.id;
     await page.goto(path);
-    assert.equal(await page.getByText("AI 写作助手").count(),0);
+    assert.equal(await page.getByText("AI 写作助手").count(), 0);
     const button = (name) => page.getByRole("button", { name, exact: true });
     const click = (name) => button(name).click();
     const cm = page.getByLabel("Markdown 正文", { exact: true });
@@ -264,6 +264,71 @@ try {
       (await getContent("posts", p.id)).published.zh.content,
       final.data.zh.content,
     );
+    // Walk the same creation and return path as an author, without the posts API shortcut.
+    await page.goto(origin + "/admin");
+    await page
+      .getByRole("navigation", { name: "后台导航" })
+      .getByRole("link", { name: "短记", exact: true })
+      .waitFor();
+    await button("写文章").waitFor();
+    await button("添加作品").waitFor();
+    await size();
+    await shot("create-");
+    if (width === 390) {
+      await page.locator("nav a[href='/admin/notes']").click();
+      await page.waitForURL("**/admin/notes");
+    }
+    await click("写短记");
+    await page.waitForURL("**/admin/notes/*");
+    const noteId = page.url().split("/").pop();
+    const draft = await getContent("posts", noteId);
+    assert.equal(draft.version, 1);
+    assert.ok(draft.data.zh.note && draft.data.zh.hideFromBlog);
+    await cm.waitFor();
+    await size();
+    const firstLine = "今天去了湖边 " + width;
+    await cm.click();
+    await type(
+      "**" + firstLine + "**\n\n手记 [示例](https://example.test/path)",
+    );
+    await shot("note-");
+    page.once("dialog", (d) => d.accept());
+    await click("发布短记");
+    await button("发布更新").waitFor();
+    const note = (await getContent("posts", noteId)).published.zh;
+    assert.equal(note.title, firstLine);
+    assert.equal(note.description, firstLine + " 手记 示例");
+    assert.ok(note.note && note.hideFromBlog);
+    await page.getByRole("link", { name: "短记列表" }).click();
+    await page.waitForURL("**/admin/notes");
+    await page.getByText(firstLine, { exact: true }).waitFor();
+    await size();
+    await shot("notes-list-");
+    const findNotes = async (type, q) =>
+      (
+        await (
+          await ctx.request.get(
+            origin +
+              "/api/admin/posts?view=cards&type=" +
+              type +
+              "&q=" +
+              encodeURIComponent(q),
+          )
+        ).json()
+      ).items;
+    assert.ok((await findNotes("note", "手记")).some((x) => x.id === noteId));
+    assert.ok(
+      !(await findNotes("article", firstLine)).some((x) => x.id === noteId),
+    );
+    assert.ok(
+      (await findNotes("article", "Obsidian")).some((x) => x.id === p.id),
+    );
+    await page.goto(origin + "/notes");
+    await page.getByText(firstLine, { exact: true }).first().waitFor();
+    await page.goto(origin + "/admin");
+    await click("添加作品");
+    await page.waitForURL("**/admin/projects/*");
+    await page.getByText("新作品", { exact: true }).first().waitFor();
     await ctx.close();
     console.log(
       "Writing, search, preview, image paste, autosave and publishing passed",

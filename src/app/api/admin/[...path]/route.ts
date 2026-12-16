@@ -461,7 +461,14 @@ async function handle(request: Request, context: Context) {
     if (section === "posts" || section === "projects") {
       const kind = section;
       if (method === "GET" && id) return json(await getContent(kind, id));
-      if (method === "POST" && !id) return json(await createContent(kind), 201);
+      if (method === "POST" && !id)
+        return json(
+          await createContent(
+            kind,
+            kind === "posts" && params.get("type") === "note",
+          ),
+          201,
+        );
       if (method === "PATCH" && id) {
         const input = edit.parse(await readJson(request));
         if (

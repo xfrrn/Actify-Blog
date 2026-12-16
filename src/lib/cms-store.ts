@@ -105,7 +105,7 @@ export async function allContent<K extends Kind>(
     )
   ).rows.map(record<K>);
 }
-export async function createContent<K extends Kind>(kind: K) {
+export async function createContent<K extends Kind>(kind: K, note = false) {
   const id = randomUUID();
   const result = await (
     await database()
@@ -114,9 +114,15 @@ export async function createContent<K extends Kind>(kind: K) {
     [
       id,
       kind,
-      `untitled-${id.slice(0, 8)}`,
+      `${note ? "note" : "untitled"}-${id.slice(0, 8)}`,
       JSON.stringify(
-        kind === "posts" ? { zh: emptyTranslation() } : emptyProject(),
+        kind === "posts"
+          ? {
+              zh: note
+                ? { ...emptyTranslation(), note: true, hideFromBlog: true }
+                : emptyTranslation(),
+            }
+          : emptyProject(),
       ),
       new Date().toISOString(),
     ],
@@ -274,7 +280,9 @@ export async function updateContent<K extends Kind>(
             [id, slug, JSON.stringify(data)],
           );
       }
-      const refreshStats = kind === "posts" && ["publish", "unpublish", "trash"].includes(input.action);
+      const refreshStats =
+        kind === "posts" &&
+        ["publish", "unpublish", "trash"].includes(input.action);
       const result = await db.query<Row>(
         `UPDATE content SET slug=$1, data=$2, published=$3, deleted_at=$4, locked=$5,
           version=version+1, updated_at=$6,
@@ -289,13 +297,19 @@ export async function updateContent<K extends Kind>(
           new Date().toISOString(),
           id,
           refreshStats,
-          refreshStats && published ? readingStats(published as PostData) : null,
+          refreshStats && published
+            ? readingStats(published as PostData)
+            : null,
         ],
       );
       if (published && ["publish", "unpublish"].includes(input.action))
         await reservePublished(db, id);
       if (["publish", "unpublish", "trash"].includes(input.action))
-        await syncStory(db, id, input.action === "publish" ? "publish" : "remove");
+        await syncStory(
+          db,
+          id,
+          input.action === "publish" ? "publish" : "remove",
+        );
       return record<K>(result.rows[0]);
     });
   } catch (error) {

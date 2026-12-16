@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireAdminPage } from "@/lib/admin-page";
+import { noteSql } from "@/lib/admin-notes";
 import { database } from "@/lib/cms-db";
 import { NewPost } from "@/components/admin/new-post";
 import { ChevronRight } from "lucide-react";
@@ -27,15 +28,15 @@ export default async function AdminPage() {
       rows: [feedback],
     },
   ] = await Promise.all([
-    db.query(`SELECT id,kind,updated_at,published is not null as live,
+    db.query(`SELECT id,kind,updated_at, ${noteSql("coalesce(data->'zh',data->'en')")} AS note,published is not null as live,
 coalesce(nullif(data->'zh'->>'cover',''),data->'en'->>'cover',data->>'image') cover,
-length(coalesce(data->'zh'->>'content',''))+length(coalesce(data->'en'->>'content','')) as chars,coalesce(nullif(data->'zh'->>'title',''),nullif(data->'en'->>'title',''),nullif(data->>'name',''),'未命名') title,
+length(coalesce(data->'zh'->>'content',''))+length(coalesce(data->'en'->>'content','')) as chars,coalesce(nullif(data->'zh'->>'title',''),nullif(data->'en'->>'title',''),nullif(data->>'name',''),nullif(left(coalesce(data->'zh'->>'content',data->'en'->>'content'),36),''),'未命名') title,
 data IS DISTINCT FROM published AS draft,
 CASE WHEN kind='posts' THEN (coalesce(data->'zh'->>'content','')='' OR coalesce(data->'en'->>'content','')='' OR
 (SELECT count(DISTINCT locale)=1 FROM (SELECT locale FROM revisions WHERE content_id=content.id AND reason='publish' AND id>(SELECT coalesce(max(id),0) FROM revisions WHERE content_id=content.id AND reason='review') ORDER BY id DESC LIMIT 2) t)) END AS review
 FROM content WHERE deleted_at IS NULL ORDER BY updated_at DESC`),
     db.query(
-      "SELECT content_id AS id,'posts' kind,locale,due,error,snapshot->>'title' title FROM schedule ORDER BY due",
+      `SELECT content_id AS id,'posts' kind,locale,due,error,snapshot->>'title' title,${noteSql("snapshot")} AS note FROM schedule ORDER BY due`,
     ),
     db.query(`WITH d AS (SELECT (now() AT TIME ZONE 'Asia/Shanghai')::date AS today),
     edits AS (SELECT (created_at AT TIME ZONE 'Asia/Shanghai')::date AS day FROM revisions WHERE created_at>now()-interval '85 days' UNION ALL SELECT (updated_at::timestamptz AT TIME ZONE 'Asia/Shanghai')::date FROM content WHERE deleted_at IS NULL)
@@ -73,7 +74,7 @@ FROM content WHERE deleted_at IS NULL ORDER BY updated_at DESC`),
           <DeskQueue
             rows={rows.map((v) => ({
               id: v.id,
-              kind: v.kind,
+              kind: v.note ? "notes" : v.kind,
               title: v.title,
               time: v.due || v.updated_at,
               locale: v.locale,
@@ -84,7 +85,7 @@ FROM content WHERE deleted_at IS NULL ORDER BY updated_at DESC`),
           rows.slice(0, 10).map((v) => (
             <Link
               className="entry"
-              href={"/admin/" + v.kind + "/" + v.id}
+              href={"/admin/" + (v.note ? "notes" : v.kind) + "/" + v.id}
               key={v.id + (v.locale || "")}
             >
               {v.cover ? (
@@ -102,7 +103,7 @@ FROM content WHERE deleted_at IS NULL ORDER BY updated_at DESC`),
               <div className="min-w-0">
                 <span className="truncate block">{v.title}</span>
                 <small>
-                  {v.kind === "posts" ? "文章" : "作品"} ·{" "}
+                  {v.note ? "短记" : v.kind === "posts" ? "文章" : "作品"} ·{" "}
                   {v.draft ? (v.live ? "有未发布修改" : "草稿") : "已发布"}{" "}
                   {v.chars > 0
                     ? " · " + v.chars.toLocaleString() + " 字符"
@@ -158,11 +159,25 @@ FROM content WHERE deleted_at IS NULL ORDER BY updated_at DESC`),
             {hero ? "上次写到「" + hero.title + "」" : "今天，想写点什么？"}
           </p>
           <div className="studio-actions">
-            {hero && <Link href={"/admin/posts/" + hero.id}>继续写作　→</Link>}
-            <NewPost />
-            <NewPost note />
+            {hero && (
+              <Link
+                href={(hero.note ? "/admin/notes/" : "/admin/posts/") + hero.id}
+              >
+                继续写作　→
+              </Link>
+            )}
+            {!hero && <Link href="#new-content">开始创作　↓</Link>}
           </div>
         </div>
+      </section>
+      <section
+        id="new-content"
+        className="studio-creators"
+        aria-label="新建内容"
+      >
+        <NewPost card />
+        <NewPost card type="notes" />
+        <NewPost card type="projects" />
       </section>
       <div className="studio-counts">
         {(
@@ -184,7 +199,7 @@ FROM content WHERE deleted_at IS NULL ORDER BY updated_at DESC`),
         {list(
           "最近编辑",
           items,
-          "写下第一篇文章或添加作品，就会出现在这里。",
+          "新建文章、短记或作品后，就能在这里继续编辑。",
           "recent",
         )}
         {list("发布日历", jobs, "在文章编辑器中预约发布。", "plan")}

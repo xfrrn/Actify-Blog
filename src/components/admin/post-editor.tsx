@@ -5,6 +5,7 @@ import { ImpactButton } from "./impact-button";
 import { Revisions } from "./revisions";
 import { categoryOf, type Category } from "@/lib/categories";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   memo,
   useState,
@@ -35,7 +36,8 @@ import "./writing.css";
 import { Button } from "@/components/ui/button";
 import dynamic from "next/dynamic";
 import { LanguageProvider } from "@/components/layout/language-provider";
-import { markdownMetadata } from "@/lib/markdown";
+import { isNote } from "@/lib/notes";
+import { markdownMetadata, noteDefaults } from "@/lib/markdown";
 import {
   emptyTranslation,
   type ContentRecord,
@@ -55,30 +57,46 @@ const MarkdownBody = memo(
 );
 export function PostEditor({
   initial,
+  preferNote = false,
   categories,
 }: {
+  preferNote?: boolean;
   categories: Category[];
   initial: ContentRecord<"posts">;
 }) {
   const editor = useEditor(initial);
+  const preferredLocale = useSearchParams().get("locale");
   const [locale, setLocale] = useState<"zh" | "en">(
-    initial.data.zh ? "zh" : "en",
+    preferredLocale === "en" && initial.data.en
+      ? "en"
+      : initial.data.zh &&
+          (!initial.data.en ||
+            !!isNote(initial.data.zh) === preferNote ||
+            !!isNote(initial.data.en) !== preferNote)
+        ? "zh"
+        : "en",
   );
 
   const [view, setView] = useState<"edit" | "preview" | "split">("edit");
   const [picker, setPicker] = useState<"body" | "cover" | null>(null);
   const [uploading, setUploading] = useState(false);
   const [focus, toggle] = useState(false);
-  const [panel, showPanel] = useState<boolean | null>(null);
+  const [panel, showPanel] = useState<boolean | null>(
+    preferNote ? false : null,
+  );
   const [attempted, warn] = useState(false);
   const controllerRef = useRef<EditorView | null>(null);
   const post = editor.draft.data[locale];
+  const note = post
+    ? !!isNote(post)
+    : Object.values(editor.draft.data).some((p) => p && isNote(p));
+  const label = note ? "短记" : "文章";
   const content = useDeferredValue(post?.content || "");
   const metadata = useMemo(() => markdownMetadata(content), [content]);
   const missing = post
     ? [
-        !post.title.trim() && "标题",
-        !post.description.trim() && "摘要",
+        !note && !post.title.trim() && "标题",
+        !note && !post.description.trim() && "摘要",
         !post.content.trim() && "正文",
         !post.date && "日期",
       ].filter(Boolean)
@@ -163,11 +181,26 @@ export function PostEditor({
       setView("edit");
     });
   }
+  function prepareNote() {
+    if (
+      !note ||
+      !post?.content.trim() ||
+      (post.title.trim() && post.description.trim())
+    )
+      return;
+    const defaults = noteDefaults(post.content, post.date, locale);
+    update({
+      title: post.title.trim() ? post.title : defaults.title,
+      description: post.description.trim()
+        ? post.description
+        : defaults.description,
+    });
+  }
   async function publish() {
     if (!post) return;
     if (missing.length) {
       toggle(false);
-      if (!post.description.trim() || !post.date) {
+      if ((!note && !post.description.trim()) || !post.date) {
         setView("edit");
         showPanel(true);
         if (!post.date)
@@ -175,13 +208,14 @@ export function PostEditor({
             .querySelector<HTMLDetailsElement>(".draft-extra")
             ?.setAttribute("open", "");
       }
-      const field = !post.description.trim()
-        ? "文章摘要"
-        : !post.date
-          ? "发布日期"
-          : !post.title.trim()
-            ? "文章标题"
-            : "Markdown 正文";
+      const field =
+        !note && !post.description.trim()
+          ? "文章摘要"
+          : !post.date
+            ? "发布日期"
+            : !note && !post.title.trim()
+              ? "文章标题"
+              : "Markdown 正文";
       if (field === "文章标题" || field === "Markdown 正文") {
         setView("edit");
         showPanel(false);
@@ -196,10 +230,15 @@ export function PostEditor({
     }
     if (
       !confirm(
-        `将${locale === "zh" ? "中文" : "英文"}版本发布到 ${locale === "zh" ? "/zh" : ""}/blog/${editor.draft.slug}？`,
+        note
+          ? "确认发布" +
+              (locale === "zh" ? "中文" : "英文") +
+              "短记？发布后可在前台「短记」查看。"
+          : `将${locale === "zh" ? "中文" : "英文"}版本发布到 ${locale === "zh" ? "/zh" : ""}/blog/${editor.draft.slug}？`,
       )
     )
       return;
+    prepareNote();
     await editor.action("publish", locale);
   }
   async function preview() {
@@ -210,6 +249,7 @@ export function PostEditor({
     }
     tab.opener = null;
     try {
+      prepareNote();
       await editor.save();
       tab.location.href = `/admin/posts/${initial.id}/preview?locale=${locale}`;
     } catch {
@@ -227,14 +267,19 @@ export function PostEditor({
   return (
     <div
       className="editing-cabin"
+      data-note={note}
       data-panel={focus || view === "split" ? "false" : (panel ?? "auto")}
       data-mode={view}
       data-focus={focus}
     >
       <header className="draft-top">
-        <Link href="/admin/posts" className="draft-back" aria-label="文章列表">
+        <Link
+          href={note ? "/admin/notes" : "/admin/posts"}
+          className="draft-back"
+          aria-label={label + "列表"}
+        >
           <ArrowLeft size={16} />
-          <span>文章列表</span>
+          <span>{label}列表</span>
         </Link>
         <span
           role="status"
@@ -252,10 +297,22 @@ export function PostEditor({
             onClick={() => swapLayout("editor", togglePanel)}
           >
             <PanelRight size={16} />
-            文章设置
+            {label}设置
           </button>
         )}
-        {post && <ImpactButton disabled={disabled} input={{ kind:"posts",id:initial.id,version:editor.server.version,slug:editor.draft.slug,locale,draft:post }}/>}
+        {post && (
+          <ImpactButton
+            disabled={disabled}
+            input={{
+              kind: "posts",
+              id: initial.id,
+              version: editor.server.version,
+              slug: editor.draft.slug,
+              locale,
+              draft: post,
+            }}
+          />
+        )}
         <Button
           variant="outline"
           size="sm"
@@ -276,7 +333,11 @@ export function PostEditor({
           }
           onClick={publish}
         >
-          {editor.server.published?.[locale] ? "发布更新" : "发布"}
+          {editor.server.published?.[locale]
+            ? "发布更新"
+            : note
+              ? "发布短记"
+              : "发布"}
         </Button>
       </header>
       <EditorError
@@ -285,14 +346,14 @@ export function PostEditor({
       />
       {editor.server.deletedAt && (
         <div className="my-5 flex items-center justify-between rounded-lg border p-4 text-sm">
-          这篇文章在回收站中。
+          这篇{label}在回收站中。
           <Button variant="outline" onClick={() => editor.action("restore")}>
             恢复为草稿
           </Button>
         </div>
       )}
       <fieldset disabled={disabled} className="min-w-0">
-        <legend className="sr-only">文章编辑</legend>
+        <legend className="sr-only">{label}编辑</legend>
 
         {!post ? (
           <div className="py-20 text-center">
@@ -309,7 +370,15 @@ export function PostEditor({
             >
               返回{locale === "en" ? "中文" : "英文"}版本
             </Button>
-            <Button className="mt-6" onClick={() => update(emptyTranslation())}>
+            <Button
+              className="mt-6"
+              onClick={() =>
+                update({
+                  ...emptyTranslation(),
+                  ...(note ? { note: true, hideFromBlog: true } : {}),
+                })
+              }
+            >
               开始写{locale === "en" ? "英文" : "中文"}版本
             </Button>
           </div>
@@ -317,7 +386,7 @@ export function PostEditor({
           <div className="draft-layout">
             <section className="draft-work">
               <div className="draft-switch">
-                <h1 className="sr-only">编辑文章</h1>
+                <h1 className="sr-only">编辑{label}</h1>
                 <div className="draft-languages">
                   {(["zh", "en"] as const).map((lang) => (
                     <button
@@ -355,7 +424,9 @@ export function PostEditor({
                         const select = () => {
                           setView(id);
                           if (id !== "preview")
-                            requestAnimationFrame(() => controllerRef.current?.focus());
+                            requestAnimationFrame(() =>
+                              controllerRef.current?.focus(),
+                            );
                         };
                         if (id === view) select();
                         else swapLayout("editor", select);
@@ -377,11 +448,17 @@ export function PostEditor({
                 </button>
               </div>
               <div className="draft-paper">
+                {note && (
+                  <p className="short-note-hint">
+                    <strong>短记</strong>{" "}
+                    直接写正文即可。预览或发布时，空白标题和摘要会从正文提取。
+                  </p>
+                )}
                 <textarea
                   rows={1}
-                  aria-label="文章标题"
+                  aria-label={label + "标题"}
                   className="draft-title"
-                  placeholder="文章标题"
+                  placeholder={note ? "短记标题（选填）" : "文章标题"}
                   value={post.title}
                   maxLength={200}
                   onChange={(event) =>
@@ -438,7 +515,7 @@ export function PostEditor({
                     <ListTree size={15} />
                     大纲 {metadata.toc.length}
                     <select
-                      aria-label="文章大纲"
+                      aria-label={label + "大纲"}
                       value=""
                       disabled={!metadata.toc.length}
                       onChange={(e) => {
@@ -487,15 +564,15 @@ export function PostEditor({
             <aside
               className="draft-side"
               id="post-settings"
-              aria-label="文章设置"
+              aria-label={label + "设置"}
             >
               <div className="draft-side-head">
                 <IconTile i={1} />
-                <h2>文章设置</h2>
+                <h2>{label}设置</h2>
                 <button
                   type="button"
                   className="draft-icon"
-                  aria-label="关闭文章设置"
+                  aria-label={"关闭" + label + "设置"}
                   onClick={() => swapLayout("editor", () => showPanel(false))}
                 >
                   <X />
@@ -506,11 +583,48 @@ export function PostEditor({
               )}
               <div className="draft-side-fields">
                 <label className="admin-field">
-                  摘要
+                  内容类型
+                  <select
+                    className="admin-input mt-2"
+                    value={note ? "note" : "article"}
+                    onChange={(e) => {
+                      const next = e.target.value === "note";
+                      const legacy = (v: string) =>
+                        isNote({ category: v, tags: [] });
+                      if (
+                        !next &&
+                        isNote({ ...post, note: false }) &&
+                        !confirm(
+                          "转为文章将移除用于识别短记的旧分类或标签，其他分类和标签会保留。继续吗？",
+                        )
+                      )
+                        return;
+                      update({
+                        note: next,
+                        hideFromBlog: next,
+                        ...(!next
+                          ? {
+                              category: legacy(post.category)
+                                ? ""
+                                : post.category,
+                              tags: post.tags.filter((tag) => !legacy(tag)),
+                            }
+                          : {}),
+                      });
+                    }}
+                  >
+                    <option value="article">文章</option>
+                    <option value="note">短记</option>
+                  </select>
+                </label>
+                <label className="admin-field">
+                  {note ? "摘要（选填）" : "摘要"}
                   <textarea
-                    aria-label="文章摘要"
+                    aria-label={label + "摘要"}
                     className="admin-input mt-2 resize-y"
-                    placeholder="用一两句话概括文章内容"
+                    placeholder={
+                      note ? "默认从正文提取" : "用一两句话概括文章内容"
+                    }
                     rows={3}
                     value={post.description}
                     maxLength={1000}
@@ -568,7 +682,7 @@ export function PostEditor({
                 </label>
 
                 <label className="admin-field">
-                  文章地址
+                  {label}地址
                   <input
                     className="admin-input mt-2 font-mono"
                     value={editor.draft.slug}
@@ -642,7 +756,12 @@ export function PostEditor({
                 </div>
               </details>
               <Writer key={"writer" + locale} post={post} update={update} />
-              <Revisions editor={editor} key={locale} locale={locale} />
+              <Revisions
+                beforeSchedule={prepareNote}
+                editor={editor}
+                key={locale}
+                locale={locale}
+              />
               <div className="draft-check">
                 {missing.length ? (
                   <span>待填写 · {missing.join("、")}</span>

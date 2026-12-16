@@ -16,6 +16,7 @@ import {
   LogOut,
   LayoutDashboard,
   BookOpen,
+  NotebookPen,
   Tags,
   Boxes,
   Images,
@@ -35,12 +36,17 @@ import {
 import { Scenery, IconTile, Published } from "./scenery";
 import { Pixel } from "@/components/lake/frame";
 import { NewPost } from "./new-post";
-import { NavSignal, swapLayout, useRouteMotion } from "@/components/layout/motion";
+import {
+  NavSignal,
+  swapLayout,
+  useRouteMotion,
+} from "@/components/layout/motion";
 const pages = [
   ["", "工作台", LayoutDashboard, 2],
   ["posts", "文章", BookOpen, 1],
-  ["categories", "文章分类", Tags, -1],
+  ["notes", "短记", NotebookPen, -1],
   ["projects", "作品", Boxes, 4],
+  ["categories", "文章分类", Tags, -1],
   ["media", "素材库", Images, -1],
   ["feedback", "反馈", MessagesSquare, 3],
   ["users", "用户管理", Users, -1],
@@ -316,7 +322,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   onClick={() => dialog.current?.close()}
                 >
                   <NewPost />
-                  <NewPost note />
+                  <NewPost type="notes" />
+                  <NewPost type="projects" />
                 </div>
               )}
             </div>
@@ -332,7 +339,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
             </p>
           )}
           <main id="main-content" ref={content} className="min-w-0">
-            <PendingContext.Provider value={setPending}>{children}</PendingContext.Provider>
+            <PendingContext.Provider value={setPending}>
+              {children}
+            </PendingContext.Provider>
           </main>
         </div>
       </div>

@@ -352,7 +352,25 @@ try {
   assert.equal(firstPage.total, 22); assert.equal(firstPage.items.length, 20); assert.equal(secondPage.items.length, 2);
   assert.equal(new Set([...firstPage.items, ...secondPage.items].map((item) => item.id)).size, 22);
   const search = await json(await request("/api/admin/posts?q=HTTP&status=published&locale=zh")); assert.deepEqual(search.items.map((item) => item.id), [entry.id]);
-  for (const path of ["/", "/blog", "/projects", "/rss.xml", "/sitemap.xml", "/admin/posts", `/admin/posts/${entry.id}/preview`, "/api/admin/posts", "/blog/http-publish-check/opengraph-image"]) {
+  const mixed = {
+    zh: { ...entry.data.zh, note:false, title:"中文长文", category:"", tags:[] },
+    en: { ...entry.data.zh, note:false, title:"Legacy field journal", category:"", tags:[" Moments "] },
+  };
+  await probe.query("INSERT INTO content(id,kind,slug,data,updated_at) VALUES (gen_random_uuid()::text,'posts','mixed-note',$1,$2)",[mixed,new Date().toISOString()]);
+  const library = async query => json(await request("/api/admin/posts?view=cards&"+query));
+  const notes = await library("type=note&q=journal");
+  assert.equal(notes.total,1);
+  assert.equal(notes.items[0].name,mixed.en.title);
+  assert.equal(notes.items[0].locale,"en");
+  assert.equal((await library("type=note&locale=zh&q=journal")).total,0);
+  assert.equal((await library("type=article&q=journal")).total,0);
+  assert.equal((await library("type=article&q="+encodeURIComponent("中文长文"))).total,1);
+  // Both editions of the original HTTP fixture carry the legacy Notes tag.
+  assert.equal((await library("type=note")).total,2);
+  assert.equal((await library("type=note&q=HTTP")).items[0].id,entry.id);
+  assert.equal((await library("type=article")).total,22);
+  assert.equal((await library("type=article&page=2")).items.length,2);
+  for (const path of ["/", "/blog", "/projects", "/rss.xml", "/sitemap.xml", "/admin/notes", "/admin/posts", `/admin/posts/${entry.id}/preview`, "/api/admin/posts", "/blog/http-publish-check/opengraph-image"]) {
     assert.match((await request(path)).headers.get("cache-control") || "", /no-store|private/, `${path} must bypass shared caches`);
   }
   const exited = once(server, "exit"); server.kill(); await exited;

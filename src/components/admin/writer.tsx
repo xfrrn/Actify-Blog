@@ -59,14 +59,14 @@ export function Writer({
             onChange={(e) => update({ chapter: Number(e.target.value) })}
           />
         </label>
-        {(["note", "hideFromBlog", "hideFromFeed"] as const).map((k, i) => (
+        {(["hideFromBlog", "hideFromFeed"] as const).map((k, i) => (
           <label key={k}>
             <input
               type="checkbox"
               checked={!!post[k]}
               onChange={(e) => update({ [k]: e.target.checked })}
             />{" "}
-            {["短记", "隐藏于长文列表", "从 RSS 隐藏"][i]}
+            {["隐藏于长文列表", "从 RSS 隐藏"][i]}
           </label>
         ))}
       </div>

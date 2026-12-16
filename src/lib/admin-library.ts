@@ -1,3 +1,4 @@
+import { noteSql } from "./admin-notes";
 import { postCategory } from "./categories";
 import { database } from "./cms-db";
 import { siteConfig } from "./site-config";
@@ -32,11 +33,18 @@ async function categoryOptions(filter: string) {
 }
 
 const columns = `id, kind, slug, version, updated_at AS "updatedAt", deleted_at AS "deletedAt"`;
-const postCards = `published IS NOT NULL AS published,
-  coalesce(nullif(data#>>'{zh,title}',''), nullif(data#>>'{en,title}',''),'未命名文章') AS name,
-  coalesce(nullif(data#>>'{zh,cover}',''),data#>>'{en,cover}') AS image,
+const postCards = (type: string | null) => {
+  const name =
+    type === "note"
+      ? "nullif(left(data->display_lang->>'content',50),''),'未命名短记'"
+      : "'未命名文章'";
+  const edition = type === "article" || type === "note";
+  return `published IS NOT NULL AS published, ${edition ? "display_lang AS locale," : ""}
+  ${edition ? "coalesce(nullif(data->display_lang->>'title','')," + name + ")" : "coalesce(nullif(data#>>'{zh,title}',''), nullif(data#>>'{en,title}',''),'未命名文章')"} AS name,
+  ${edition ? "data->display_lang->>'cover'" : "coalesce(nullif(data#>>'{zh,cover}',''),data#>>'{en,cover}')"} AS image,
   CASE WHEN published ? 'zh' THEN '已发布' WHEN data ? 'zh' THEN '草稿' ELSE '未创建' END AS zh,
   CASE WHEN published ? 'en' THEN '已发布' WHEN data ? 'en' THEN '草稿' ELSE '未创建' END AS en`;
+};
 const projectCards = `published IS NOT NULL AS published, coalesce(nullif(data->>'name',''),'未命名作品') AS name,
   data->>'image' AS image, (data->>'featured')::boolean AS featured`;
 
@@ -65,20 +73,23 @@ export async function listPage<Cards extends boolean>(
       ? categoryOptions(filter)
       : { categories: [], matches: [] };
   const matches = filter ? (await options).matches : null;
+  const type = kind === "posts" ? params.get("type") : null;
+  const scoped = type === "note" || type === "article";
   // Check title, language, publication and category on the SAME translation.
   // Avoid detoasting draft and published JSON for the default, unfiltered page.
-  const posts = `EXISTS (SELECT 1 FROM (VALUES ('zh'),('en')) AS t(lang)
-    WHERE data ? lang AND ($3::text IS NULL OR lang=$3)
+  const matchingLanguage = `SELECT lang AS display_lang FROM (VALUES ('zh'),('en')) AS t(lang)
+    WHERE data ? lang ${scoped ? "AND " + noteSql("data->lang") + (type === "note" ? "" : " IS FALSE") : ""} AND ($3::text IS NULL OR lang=$3)
     AND ($4::text[] IS NULL OR data->lang->>'category'=ANY($4))
-    AND ($5='' OR strpos(lower(data->lang->>'title'),lower($5))>0)
+    AND ($5='' OR strpos(lower(data->lang->>'title'),lower($5))>0
+      ${type === "note" ? "OR strpos(lower(data->lang->>'content'),lower($5))>0" : ""})
     AND ($2!='published' OR published ? lang)
-    AND ($2!='draft' OR data->lang IS DISTINCT FROM published->lang))`;
+    AND ($2!='draft' OR data->lang IS DISTINCT FROM published->lang)`;
   const projects = `($2!='published' OR published IS NOT NULL)
     AND ($2!='draft' OR data IS DISTINCT FROM published)
     AND ($5='' OR strpos(lower(data->>'name'),lower($5))>0)`;
   const projection = cards
     ? kind === "posts"
-      ? postCards
+      ? postCards(type)
       : projectCards
     : "locked, data, published";
   // Materialize IDs only. Even the full-record API reads bodies for at most one page.
@@ -92,12 +103,17 @@ export async function listPage<Cards extends boolean>(
     db.query<{ total: number; items: Item[] }>(
       `
       WITH hits AS (
-        SELECT id, updated_at FROM content
+        SELECT id, updated_at ${scoped ? ", display_lang" : ""} FROM content
+        ${scoped ? "JOIN LATERAL (" + matchingLanguage + " ORDER BY (lang='zh') DESC LIMIT 1) matched ON true" : ""}
         WHERE kind=$1 AND (deleted_at IS NOT NULL)=($2='trash')
-        AND CASE WHEN $1='projects' THEN ${projects}
+        ${
+          scoped
+            ? ""
+            : `AND CASE WHEN $1='projects' THEN ${projects}
                  WHEN $3::text IS NULL AND $4::text[] IS NULL AND $5='' AND $2 NOT IN ('draft','published') THEN true
-                 ELSE ${posts} END
-      ), batch AS (SELECT id FROM hits ORDER BY updated_at DESC,id DESC LIMIT 20 OFFSET $6)
+                 ELSE EXISTS (${matchingLanguage}) END`
+        }
+      ), batch AS (SELECT id ${scoped ? ",display_lang" : ""} FROM hits ORDER BY updated_at DESC,id DESC LIMIT 20 OFFSET $6)
       SELECT (SELECT count(*)::int FROM hits) AS total,
              coalesce((SELECT json_agg(item) FROM (
                SELECT ${columns}, ${projection} FROM content JOIN batch USING (id)

@@ -79,7 +79,7 @@ export type ContentRecord<K extends Kind = Kind> = {
 export type ContentSummary = Pick<
   ContentRecord, "id" | "slug" | "version" | "updatedAt" | "deletedAt"
 > & { published: boolean; name: string; image: string | null } & (
-  | { kind: "posts"; zh: string; en: string }
+  | { kind: "posts"; zh: string; en: string; locale?: "zh" | "en" }
   | { kind: "projects"; featured: boolean }
 );
 export type Media = {

@@ -70,9 +70,11 @@ const date = new Intl.DateTimeFormat("zh-CN", {
 
 export function ContentList({
   kind,
+  notes = false,
   initial,
 }: {
   kind: Kind;
+  notes?: boolean;
   initial: LibraryPage;
 }) {
   const router = useRouter();
@@ -94,6 +96,7 @@ export function ContentList({
   const previousSearch = useRef(q);
   const query = new URLSearchParams({
     view: "cards",
+    ...(kind === "posts" ? { type: notes ? "note" : "article" } : {}),
     q,
     status,
     category,
@@ -135,8 +138,11 @@ export function ContentList({
   async function create() {
     setBusy(true);
     try {
-      const entry = await adminApi<ContentRecord>(kind, { method: "POST" });
-      router.push(`/admin/${kind}/${entry.id}`);
+      const entry = await adminApi<ContentRecord>(
+        notes ? "posts?type=note" : kind,
+        { method: "POST" },
+      );
+      router.push(`/admin/${notes ? "notes" : kind}/${entry.id}`);
     } catch (error) {
       setError(message(error));
       setBusy(false);
@@ -164,18 +170,28 @@ export function ContentList({
     },
     [kind, load],
   );
-  const title = kind === "posts" ? "文章" : "作品";
+  const title = notes ? "短记" : kind === "posts" ? "文章" : "作品";
   return (
     <div className="admin-page">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="admin-title">{title}</h1>
           <p className="admin-muted mt-2">
-            {kind === "posts"
-              ? "记录想法，慢慢写，把完成的内容分享出去。"
-              : "整理你做过的工具，让作品自己说话。"}
+            {notes
+              ? "写几句话记录近况。发布后显示在前台「短记」。"
+              : kind === "posts"
+                ? "写教程、长文或复盘。发布后显示在前台「文章」。"
+                : "介绍做过的项目、工具或产品。发布后显示在前台「作品」。"}
+            {kind === "posts" && (
+              <Link
+                className="ml-2 underline underline-offset-4"
+                href={notes ? "/admin/posts" : "/admin/notes"}
+              >
+                {notes ? "管理文章 →" : "想发短记？去短记 →"}
+              </Link>
+            )}
           </p>
-          {kind === "posts" && (
+          {kind === "posts" && !notes && (
             <Link
               href="/admin/categories"
               className="text-xs text-[var(--ink)] underline underline-offset-4"
@@ -186,7 +202,7 @@ export function ContentList({
         </div>
         <Button onClick={create} disabled={busy} className="shrink-0 gap-1.5">
           <Plus className="size-4" />
-          新建{title}
+          {notes ? "写短记" : kind === "posts" ? "写文章" : "添加作品"}
         </Button>
       </div>
       <fieldset
@@ -203,7 +219,9 @@ export function ContentList({
               setQ(e.target.value);
               setPage(1);
             }}
-            placeholder={`搜索${title}标题…`}
+            placeholder={
+              notes ? "搜索短记标题或正文…" : "搜索" + title + "标题…"
+            }
             className="admin-input pl-9"
           />
         </div>
@@ -257,7 +275,9 @@ export function ContentList({
             title="列表视图"
             aria-label="列表视图"
             aria-pressed={!cards}
-            onClick={() => cards && swapLibrary(collection.current, () => layout(false))}
+            onClick={() =>
+              cards && swapLibrary(collection.current, () => layout(false))
+            }
           >
             <List size={17} />
           </button>
@@ -265,7 +285,9 @@ export function ContentList({
             title="卡片视图"
             aria-label="卡片视图"
             aria-pressed={cards}
-            onClick={() => !cards && swapLibrary(collection.current, () => layout(true))}
+            onClick={() =>
+              !cards && swapLibrary(collection.current, () => layout(true))
+            }
           >
             <LayoutGrid size={17} />
           </button>
@@ -292,7 +314,12 @@ export function ContentList({
         aria-busy={loading}
         className={cards ? "library-cards" : "library-list"}
       >
-        <LibraryRows items={result.items} busy={busy} change={change} />
+        <LibraryRows
+          notes={notes}
+          items={result.items}
+          busy={busy}
+          change={change}
+        />
       </div>
       {!result.items.length && !error && (
         <div className="py-20 text-center">
@@ -302,10 +329,15 @@ export function ContentList({
               ? "正在读取…"
               : status === "trash"
                 ? "回收站是空的。"
-                : "没有找到内容。"}
+                : notes && !q && status === "all" && !locale && !category
+                  ? "还没有短记。"
+                  : "没有找到内容。"}
           </p>
           <p className="mt-2 text-xs text-muted-foreground">
-            {!loading && "试试其他筛选条件，或开始一篇新的记录。"}
+            {!loading &&
+              (notes && !q && status === "all" && !locale && !category
+                ? "点「写短记」，输入正文即可发布。首页的近况卡片在「首页定制」中编辑。"
+                : "试试其他筛选条件，或新建" + title + "。")}
           </p>
         </div>
       )}
@@ -316,26 +348,30 @@ export function ContentList({
 
 const LibraryRows = memo(function LibraryRows({
   items,
+  notes,
   busy,
   change,
 }: {
   items: ContentSummary[];
+  notes: boolean;
   busy: boolean;
   change: (entry: ContentSummary, action: "trash" | "restore") => void;
 }) {
   return items.map((entry, index) => {
     const { kind, name, image: art } = entry;
+    const href =
+      "/admin/" +
+      (notes ? "notes" : kind) +
+      "/" +
+      entry.id +
+      (entry.kind === "posts" && entry.locale === "en" ? "?locale=en" : "");
     const updated = Date.parse(entry.updatedAt);
     return (
       <div
         key={entry.id}
         className="group flex flex-col items-start gap-4 py-6 sm:flex-row sm:flex-wrap sm:items-center"
       >
-        <Link
-          href={"/admin/" + kind + "/" + entry.id}
-          aria-label={"打开" + name}
-          className="shelf-art"
-        >
+        <Link href={href} aria-label={"打开" + name} className="shelf-art">
           {art ? (
             <img src={art} alt="" loading="lazy" decoding="async" />
           ) : (
@@ -344,7 +380,7 @@ const LibraryRows = memo(function LibraryRows({
         </Link>
         <div className="min-w-0 w-full flex-1 sm:w-auto sm:basis-[220px]">
           <Link
-            href={`/admin/${kind}/${entry.id}`}
+            href={href}
             className="text-base font-medium tracking-tight break-words hover:underline underline-offset-4"
           >
             {name}
@@ -368,14 +404,14 @@ const LibraryRows = memo(function LibraryRows({
           </div>
         </div>
         <div className="flex items-center gap-3 text-xs">
-          <Link href={`/admin/${kind}/${entry.id}`} className="hover:underline">
+          <Link href={href} className="hover:underline">
             编辑
           </Link>
           {entry.published && (
             <a
               href={
                 kind === "posts"
-                  ? `/blog/${entry.slug}`
+                  ? `${entry.locale === "zh" ? "/zh" : ""}/blog/${entry.slug}`
                   : `/projects/${entry.slug}`
               }
               target="_blank"

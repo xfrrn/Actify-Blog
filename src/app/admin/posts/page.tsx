@@ -4,5 +4,13 @@ import { libraryPage } from "@/lib/admin-library";
 
 export default async function PostsPage() {
   await requireAdminPage();
-  return <ContentList kind="posts" initial={await libraryPage("posts")} />;
+  return (
+    <ContentList
+      kind="posts"
+      initial={await libraryPage(
+        "posts",
+        new URLSearchParams({ type: "article" }),
+      )}
+    />
+  );
 }

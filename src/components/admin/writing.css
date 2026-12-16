@@ -598,3 +598,16 @@
     margin-left: auto;
   }
 }
+
+.short-note-hint {
+  padding: 12px var(--pad-space);
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted-foreground);
+  background: color-mix(in srgb,var(--ink) 6%,transparent);
+}
+.short-note-hint strong {color:var(--ink);margin-right:8px}
+.cabin-studio .editing-cabin[data-note=true] .draft-paper .draft-title {
+  font-size: 19px;
+  padding-block: 15px;
+}
