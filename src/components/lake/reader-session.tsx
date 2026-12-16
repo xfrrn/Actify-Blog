@@ -18,6 +18,7 @@ type Profile = {
   locale: string;
   topic: string;
   subscribed: boolean;
+  studio: boolean;
   saved: string[];
 };
 type Account = { enabled: boolean; profile: Profile | null };

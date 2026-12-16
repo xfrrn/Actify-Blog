@@ -20,7 +20,9 @@ function protect(sender: string, secret: string) {
   const iv = randomBytes(12);
   const c = createCipheriv("aes-256-gcm", key, iv);
   c.setAAD(Buffer.from("smtp.qq.com/" + sender));
-  return Buffer.concat([iv, c.update(secret, "utf8"), c.final(), c.getAuthTag()]).toString("base64");
+  return Buffer.concat([iv, c.update(secret, "utf8"), c.final(), c.getAuthTag()]).toString(
+    "base64",
+  );
 }
 function open(row: RecordRow) {
   const key = mailKey();
@@ -36,7 +38,12 @@ function open(row: RecordRow) {
   }
 }
 function transportMode() {
-  const { ACTIFY_MAIL_ENABLED: flag, SITE_ORIGIN: site, SMTP_URL: url, MAIL_FROM: from } = process.env;
+  const {
+    ACTIFY_MAIL_ENABLED: flag,
+    SITE_ORIGIN: site,
+    SMTP_URL: url,
+    MAIL_FROM: from,
+  } = process.env;
   if (flag === "0") return "disabled";
   if (flag === "1" && url?.startsWith("smtps://") && from) {
     if (site?.startsWith("https://")) return "environment";
@@ -56,7 +63,8 @@ function transportMode() {
 }
 async function row(): Promise<RecordRow> {
   return (
-    (await (await database()).query<RecordRow>("SELECT * FROM reader_mail WHERE id=1")).rows[0] ?? blank
+    (await (await database()).query<RecordRow>("SELECT * FROM reader_mail WHERE id=1")).rows[0] ??
+    blank
   );
 }
 export async function mailSettings() {
@@ -64,12 +72,15 @@ export async function mailSettings() {
   const mode = transportMode();
   return {
     mode,
+    ownerBound: !!(await (await database()).query("SELECT reader_id FROM studio_owner WHERE id=1"))
+      .rows[0]?.reader_id,
     version: r.version,
     sender: r.sender,
     stored: !!r.secret,
     usable: !!open(r),
     vault: !!mailKey(),
-    enabled: mode === "environment" || mode === "local" || (mode === "qq" && r.enabled && !!open(r)),
+    enabled:
+      mode === "environment" || mode === "local" || (mode === "qq" && r.enabled && !!open(r)),
   };
 }
 export type MailSettings = Awaited<ReturnType<typeof mailSettings>>;
@@ -134,7 +145,8 @@ export async function editMail(data: unknown) {
   await transaction(async (db) => {
     await db.query("SELECT pg_advisory_xact_lock(816276, 2)");
     const saved =
-      (await db.query<RecordRow>("SELECT * FROM reader_mail WHERE id=1 FOR UPDATE")).rows[0] ?? blank;
+      (await db.query<RecordRow>("SELECT * FROM reader_mail WHERE id=1 FOR UPDATE")).rows[0] ??
+      blank;
     if (saved.version !== d.version) throw conflict();
     const sender = d.action === "clear" ? "" : d.sender;
     const secret = d.action === "clear" ? "" : d.secret ? protect(sender, d.secret) : saved.secret;
@@ -143,6 +155,16 @@ export async function editMail(data: unknown) {
       throw new CmsError(400, "首次配置或更换邮箱时请同时输入授权码。");
     if (enabled && !open({ ...saved, secret, sender }))
       throw new CmsError(400, "启用前请保存有效授权码。");
+    if ((await db.query("SELECT reader_id FROM studio_owner WHERE id=1")).rows[0]?.reader_id) {
+      if (!enabled) throw new CmsError(409, "管理员依赖邮箱登录，不能停用或清除发信配置。");
+      if (secret !== saved.secret || sender !== saved.sender) {
+        try {
+          await qqTransport({ ...saved, secret, sender }).verify();
+        } catch {
+          throw new CmsError(502, "新发件账号验证失败，保留原配置。");
+        }
+      }
+    }
     await db.query(
       `INSERT INTO reader_mail(id,version,sender,secret,enabled) VALUES (1,$1,$2,$3,$4)
   ON CONFLICT(id) DO UPDATE SET version=excluded.version,sender=excluded.sender,secret=excluded.secret,enabled=excluded.enabled`,
@@ -159,7 +181,9 @@ export async function deliver(to: string, subject: string, text: string) {
   if (mode !== "environment" && mode !== "local" && !r?.enabled)
     throw new CmsError(503, "Email is disabled");
   try {
-    const transport = r ? qqTransport(r) : nodemailer.createTransport(process.env.SMTP_URL!, limits);
+    const transport = r
+      ? qqTransport(r)
+      : nodemailer.createTransport(process.env.SMTP_URL!, limits);
     await transport.sendMail({
       from: r ? { name: "Actify", address: r.sender } : process.env.MAIL_FROM,
       to,

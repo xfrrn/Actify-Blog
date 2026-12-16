@@ -110,6 +110,11 @@ try {
   await assert.rejects(uploadImage(Buffer.from('<svg onload="alert(1)"/>'), "fake.png", "image/png"));
   await assert.rejects(uploadImage(Buffer.from([137, 80, 78, 71]), "truncated.png", "image/png"));
   const snapshot = JSON.stringify(await allContent("posts"));
+  await (await database()).query(`
+    INSERT INTO readers(email,locale) VALUES ('vault@example.test','zh');
+    UPDATE studio_owner SET reader_id=(SELECT id FROM readers WHERE email='vault@example.test'),generation=1 WHERE id=1;
+    INSERT INTO sessions VALUES ('fixture-grant',9999999999999,'agent:1');
+    INSERT INTO reader_challenges(ticket,proof,locale,expires,purpose) VALUES ('fixture','invalid','zh',now()+interval '1 minute','studio:login')`);
   const backupPath = await createBackup(join(root, "backup"));
   await assert.rejects(restoreBackup(backupPath, process.env.DATA_DIR), /empty DATA_DIR/);
   await assert.rejects(restoreBackup(backupPath, join(root, "existing-db")), /empty PostgreSQL/);
@@ -123,6 +128,9 @@ try {
   assert.equal(JSON.stringify(await allContent("posts")), snapshot);
   assert.equal((await (await database()).query("SELECT count(*)::int AS n FROM media")).rows[0].n, 4);
   assert.equal((await (await database()).query("SELECT count(*)::int AS n FROM sessions")).rows[0].n, 0);
+  assert.equal((await (await database()).query("SELECT generation FROM studio_owner WHERE id=1 AND reader_id IS NOT NULL")).rows[0].generation,1);
+  assert.equal((await (await database()).query("SELECT count(*)::int AS n FROM reader_challenges")).rows[0].n,0);
+  await assert.rejects(login(process.env.ADMIN_USERNAME,process.env.ADMIN_PASSWORD),error=>error.status===401);
   await writeFile(join(backupPath, "uploads", (await readdir(join(backupPath, "uploads")))[0]), "corrupt");
   await assert.rejects(restoreBackup(backupPath, join(root, "bad-restore")), /corrupted/);
   console.log("CMS checks passed: draft isolation, publication, translations, conflicts, URL locking, projects, auth, throttling, decoded uploads, backup and restore.");

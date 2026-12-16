@@ -58,9 +58,17 @@ export async function database() {
     -- Existing readers have no reliable sign-up date. Do not backdate them to this migration.
     ALTER TABLE readers ADD COLUMN IF NOT EXISTS registered_at timestamptz;
     ALTER TABLE readers ADD COLUMN IF NOT EXISTS registration_pending boolean NOT NULL DEFAULT false;
+    ALTER TABLE readers ADD COLUMN IF NOT EXISTS suspended_at timestamptz;
+    CREATE TABLE IF NOT EXISTS studio_owner(
+      id integer PRIMARY KEY CHECK(id=1), reader_id integer REFERENCES readers(id) ON DELETE RESTRICT,
+      generation integer NOT NULL DEFAULT 0, changed_at timestamptz,
+      CHECK ((generation=0 AND reader_id IS NULL) OR (generation>0 AND reader_id IS NOT NULL)));
+    ALTER TABLE studio_owner ADD COLUMN IF NOT EXISTS password_hash text;
+    INSERT INTO studio_owner(id) VALUES(1) ON CONFLICT DO NOTHING;
     CREATE TABLE IF NOT EXISTS reader_challenges(
       ticket text PRIMARY KEY, proof text NOT NULL, tries int NOT NULL DEFAULT 0,
       expires timestamptz NOT NULL, locale text NOT NULL);
+    ALTER TABLE reader_challenges ADD COLUMN IF NOT EXISTS purpose text NOT NULL DEFAULT 'reader';
     CREATE INDEX IF NOT EXISTS reader_codes_expiry ON reader_challenges(expires);
     CREATE TABLE IF NOT EXISTS reader_mail(
       id integer PRIMARY KEY CHECK (id=1), version integer NOT NULL,
@@ -92,6 +100,10 @@ export async function database() {
     );
     ALTER TABLE media ADD COLUMN IF NOT EXISTS alt text NOT NULL DEFAULT '';
     CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, expires BIGINT NOT NULL, credential TEXT NOT NULL);
+    ALTER TABLE sessions ADD COLUMN IF NOT EXISTS grant_id uuid,
+      ADD COLUMN IF NOT EXISTS grant_label text, ADD COLUMN IF NOT EXISTS grant_scope text,
+      ADD COLUMN IF NOT EXISTS issued_ms bigint, ADD COLUMN IF NOT EXISTS last_used_ms bigint;
+    CREATE UNIQUE INDEX IF NOT EXISTS sessions_grants ON sessions(grant_id) WHERE grant_id IS NOT NULL;
     CREATE TABLE IF NOT EXISTS rate_limits (key TEXT PRIMARY KEY, count INTEGER NOT NULL, expires BIGINT NOT NULL);
         `);
         await initLake(client);

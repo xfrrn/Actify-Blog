@@ -1,0 +1,114 @@
+.mcp-desk .studio-head,
+.mcp-desk .mcp-row,
+.mcp-desk .mcp-intro,
+.mcp-desk .mcp-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.mcp-desk .studio-head,
+.mcp-desk .mcp-row {
+  justify-content: space-between;
+}
+.mcp-desk .mcp-intro {
+  margin: 24px 0 16px;
+  flex-wrap: nowrap;
+  align-items: start;
+}
+.mcp-desk .mcp-intro > svg {
+  flex: none;
+  color: var(--ink);
+}
+.mcp-desk :is(h2, h3, strong) {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.mcp-desk h2 {
+  font-size: 17px;
+  margin-right: auto;
+}
+.mcp-desk :is(p, small) {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted-foreground);
+  margin: 6px 0;
+}
+.mcp-desk :is(button, a) {
+  font-size: 14px;
+}
+.mcp-desk .mcp-link,
+.mcp-desk a {
+  color: var(--ink);
+  gap: 6px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.mcp-desk article {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) 160px 160px auto;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid var(--border);
+  padding: 18px 0;
+}
+.mcp-desk .mcp-danger,
+.mcp-desk [role="alert"] {
+  color: var(--destructive);
+}
+.mcp-desk .mcp-empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 44px 0;
+  text-align: center;
+}
+.mcp-desk dialog {
+  width: min(94vw, 500px);
+  border-radius: 14px;
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 22px;
+}
+.mcp-desk dialog[open],
+.mcp-desk form,
+.mcp-desk .mcp-key {
+  display: grid;
+  gap: 14px;
+}
+.mcp-desk dialog > * {
+  min-width: 0;
+}
+.mcp-desk .admin-input {
+  margin-top: 6px;
+  width: 100%;
+}
+.mcp-desk :is(pre, code) {
+  font-size: 12px;
+  background: var(--muted);
+  padding: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-radius: 6px;
+}
+@media (max-width: 1080px) {
+  .mcp-desk article {
+    grid-template-columns: 1fr 1fr;
+  }
+  .mcp-desk article .mcp-row {
+    justify-content: start;
+  }
+}
+@media (max-width: 580px) {
+  .mcp-desk article {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .mcp-desk article div:not(.mcp-row) p {
+    display: inline-block;
+    margin-left: 8px;
+  }
+  .mcp-desk dialog {
+    padding: 16px;
+  }
+}

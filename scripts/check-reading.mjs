@@ -162,19 +162,24 @@ try {
       channel:
         process.env.WORLD_LAB_CHANNEL || (process.platform === "win32" ? "msedge" : undefined),
     });
-    await checkReaderEntry({ browser, origin, inbox, db });
-    await checkReading({
-      browser,
-      origin,
-      username,
-      password,
-      book,
-      project,
-      note,
-      secret,
-      parent,
-      db,
-    });
+    if (process.argv.includes("--owner")) {
+      const { checkOwner } = await import("./check-owner.mjs");
+      await checkOwner({ browser, origin, inbox, db, username, password });
+    } else {
+      await checkReaderEntry({ browser, origin, inbox, db });
+      await checkReading({
+        browser,
+        origin,
+        username,
+        password,
+        book,
+        project,
+        note,
+        secret,
+        parent,
+        db,
+      });
+    }
     assert.equal(fake.requests.length, 0);
   }
 } finally {

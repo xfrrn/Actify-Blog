@@ -40,7 +40,11 @@ export function ReaderMailSettings({ initial }: { initial: MailSettings }) {
       const result = await adminApi<MailSettings | { verified: true }>(
         "reader-mail",
         jsonBody(
-          { action, version: saved.version, ...(action === "save" ? { sender, secret, enabled } : {}) },
+          {
+            action,
+            version: saved.version,
+            ...(action === "save" ? { sender, secret, enabled } : {}),
+          },
           "POST",
         ),
       );
@@ -95,8 +99,8 @@ export function ReaderMailSettings({ initial }: { initial: MailSettings }) {
           <div className="rounded-xl border p-4 space-y-2 text-sm">
             <strong>smtp.qq.com · 465 · TLS</strong>
             <p>
-              在个人 QQ 邮箱的账号与安全设置中开启 SMTP，生成客户端授权码。这里只填授权码，请勿输入 QQ
-              登录密码。
+              在个人 QQ 邮箱的账号与安全设置中开启 SMTP，生成客户端授权码。这里只填授权码，请勿输入
+              QQ 登录密码。
             </p>
             <p>
               可以先关闭发信保存配置，再点「验证连接」。验证会连接 QQ
@@ -144,8 +148,13 @@ export function ReaderMailSettings({ initial }: { initial: MailSettings }) {
                 />
               </label>
               <label className="flex gap-2 items-center">
-                <input type="checkbox" checked={enabled} onChange={(e) => enable(e.target.checked)} />
-                启用邮箱登录与发信
+                <input
+                  type="checkbox"
+                  disabled={saved.ownerBound}
+                  checked={enabled}
+                  onChange={(e) => enable(e.target.checked)}
+                />
+                {saved.ownerBound ? "管理员依赖邮箱登录，发信需保持开启" : "启用邮箱登录与发信"}
               </label>
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" disabled={!dirty || !saved.vault}>
@@ -159,7 +168,7 @@ export function ReaderMailSettings({ initial }: { initial: MailSettings }) {
                 >
                   验证连接
                 </Button>
-                {saved.stored && (
+                {saved.stored && !saved.ownerBound && (
                   <Button
                     type="button"
                     variant="outline"

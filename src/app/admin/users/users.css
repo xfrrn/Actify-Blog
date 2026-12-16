@@ -1,0 +1,114 @@
+.user-desk .studio-head a,
+.user-desk h2,
+.user-actions,
+.user-line,
+.user-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.user-desk .studio-head a {
+  color: var(--ink);
+  margin-left: auto;
+  font-size: 14px;
+}
+.user-desk .user-overview {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin: 26px 0 18px;
+}
+.user-desk .sheet {
+  min-width: 0;
+}
+.user-desk h2 {
+  font-size: 17px;
+  font-weight: 650;
+}
+.user-desk h2 svg,
+.user-line span[data-active="true"] {
+  color: var(--ink);
+}
+.user-desk strong {
+  display: block;
+  margin: 14px 0 6px;
+  font-size: 18px;
+  color: var(--ink);
+}
+.user-desk :is(p, small),
+.user-actions {
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 400;
+}
+.user-desk .user-actions {
+  margin-top: 10px;
+}
+.user-desk .user-line {
+  border-top: 1px solid var(--border);
+  padding: 18px 0;
+  gap: 18px;
+}
+.user-desk .user-line span {
+  padding: 3px 9px;
+  background: var(--muted);
+  border-radius: 5px;
+  font-size: 12px;
+}
+.user-line .user-actions {
+  margin: 0 0 0 auto;
+}
+.user-desk .user-search {
+  margin: 22px 0 16px;
+}
+.user-desk .user-search input {
+  flex: 1;
+  min-width: 180px;
+}
+.user-desk .user-search select {
+  width: auto;
+}
+.user-desk dialog {
+  border-radius: 14px;
+  width: min(440px, 94vw);
+  max-height: 90dvh;
+  overflow: auto;
+}
+.user-desk dialog form {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+}
+.user-desk dialog h2 button {
+  margin-left: auto;
+}
+.user-desk dialog input {
+  margin-top: 6px;
+  width: 100%;
+}
+.user-desk dialog strong {
+  margin: 0;
+}
+.user-desk [role="alert"] {
+  color: var(--destructive);
+}
+@media (max-width: 720px) {
+  .user-desk .user-overview {
+    grid-template-columns: 1fr;
+  }
+  .user-desk .user-search input {
+    flex-basis: 100%;
+  }
+  .user-line .user-actions {
+    width: 100%;
+    margin: 0;
+  }
+  .user-desk .user-line {
+    gap: 10px;
+    justify-content: space-between;
+  }
+  .user-desk .studio-head {
+    flex-wrap: wrap;
+  }
+}

@@ -6,7 +6,7 @@ import { database, transaction } from "./cms-db.ts";
 import { CmsError } from "./cms-store.ts";
 const hash = (v: string) => createHash("sha256").update(v).digest("hex");
 const key = () => randomBytes(32).toString("hex");
-function maskEmail(email: string) {
+export function maskEmail(email: string) {
   const [local, domain] = email.split("@");
   return local.slice(0, Math.min(2, Math.max(1, local.length - 1))) + "***@" + domain;
 }
@@ -16,7 +16,7 @@ export async function readerIdentity(session: string) {
     await (
       await database()
     ).query<{ id: number; email: string }>(
-      "SELECT r.id,r.email FROM readers r JOIN reader_keys k ON k.reader_id=r.id WHERE k.hash=$1 AND k.purpose='session' AND expires>now()",
+      "SELECT r.id,r.email FROM readers r JOIN reader_keys k ON k.reader_id=r.id WHERE r.suspended_at IS NULL AND k.hash=$1 AND k.purpose='session' AND expires>now()",
       [hash(session)],
     )
   ).rows[0];
@@ -56,12 +56,14 @@ export async function verifyCode(ticket: string, email: string, code: string) {
     const token = hash(ticket);
     const r = (
       await db.query(
-        "SELECT proof,locale FROM reader_challenges WHERE ticket=$1 AND expires>now() AND tries<5 FOR UPDATE",
+        "SELECT proof,locale FROM reader_challenges WHERE ticket=$1 AND purpose='reader' AND expires>now() AND tries<5 FOR UPDATE",
         [token],
       )
     ).rows[0];
     if (!r) return null;
-    if (!timingSafeEqual(Buffer.from(r.proof), Buffer.from(hash(ticket + "/" + email + "/" + code)))) {
+    if (
+      !timingSafeEqual(Buffer.from(r.proof), Buffer.from(hash(ticket + "/" + email + "/" + code)))
+    ) {
       // Commit failed attempts before returning an error to the caller.
       await db.query("UPDATE reader_challenges SET tries=tries+1 WHERE ticket=$1", [token]);
       return null;
@@ -72,10 +74,11 @@ export async function verifyCode(ticket: string, email: string, code: string) {
         `INSERT INTO readers(email,locale,registered_at) VALUES($1,$2,now())
          ON CONFLICT(email) DO UPDATE SET registration_pending=false,
            registered_at=CASE WHEN readers.registration_pending THEN now() ELSE readers.registered_at END
-         RETURNING id`,
+         WHERE readers.suspended_at IS NULL RETURNING id`,
         [email, r.locale],
       )
     ).rows[0];
+    if (!user) return null;
     const value = key();
     await db.query(
       "INSERT INTO reader_keys(hash,reader_id,purpose,expires) VALUES($1,$2,'session',now()+interval '30 days')",
@@ -122,7 +125,15 @@ export async function redeem(token: string) {
         [hash(token)],
       )
     ).rows[0];
-    if (!row) throw new CmsError(400, "Invalid or expired link");
+    if (
+      !row ||
+      !(
+        await db.query("SELECT id FROM readers WHERE id=$1 AND suspended_at IS NULL FOR UPDATE", [
+          row.reader_id,
+        ])
+      ).rowCount
+    )
+      throw new CmsError(400, "Invalid or expired link");
     await db.query(
       "UPDATE readers SET registered_at=now(),registration_pending=false WHERE id=$1 AND registration_pending",
       [row.reader_id],
@@ -139,7 +150,7 @@ export async function reader(session: string) {
   const db = await database();
   const row = (
     await db.query(
-      "SELECT r.id,r.locale,r.topic,r.subscribed,r.email FROM readers r JOIN reader_keys k ON k.reader_id=r.id WHERE k.hash=$1 AND k.purpose='session' AND expires>now()",
+      "SELECT r.id,r.locale,r.topic,r.subscribed,r.email,EXISTS (SELECT 1 FROM studio_owner o WHERE o.reader_id=r.id) AS studio FROM readers r JOIN reader_keys k ON k.reader_id=r.id WHERE r.suspended_at IS NULL AND k.hash=$1 AND k.purpose='session' AND expires>now()",
       [hash(session)],
     )
   ).rows[0];
@@ -173,8 +184,8 @@ export async function unsubscribe(token: string) {
 export async function digestPreview(locale: string, topic: string) {
   const db = await database();
   const catalog = topic
-    ? ((await db.query("SELECT settings->'categories' categories FROM site_config WHERE id=1")).rows[0]
-        ?.categories ?? defaultCategories)
+    ? ((await db.query("SELECT settings->'categories' categories FROM site_config WHERE id=1"))
+        .rows[0]?.categories ?? defaultCategories)
     : [];
   const rows = await db.query(
     `SELECT slug,published->$1 AS post FROM content WHERE kind='posts' AND deleted_at IS NULL AND published ? $1 AND EXISTS(SELECT 1 FROM revisions WHERE content_id=content.id AND reason='publish' AND locale=$1 AND created_at>=now()-interval '7 days') ORDER BY updated_at DESC`,
@@ -206,7 +217,7 @@ export async function digestPreview(locale: string, topic: string) {
 export async function deliverDigests(send = deliver) {
   const db = await database();
   const { rows } = await db.query(
-    "SELECT id,email,locale,topic FROM readers WHERE subscribed ORDER BY id",
+    "SELECT id,email,locale,topic FROM readers WHERE subscribed AND suspended_at IS NULL ORDER BY id",
   );
   let count = 0;
   for (const r of rows) {
@@ -215,7 +226,7 @@ export async function deliverDigests(send = deliver) {
     const token = key();
     const week = await transaction(async (client) => {
       const result = await client.query(
-        `INSERT INTO digests SELECT id,date_trunc('week',now() AT TIME ZONE 'Asia/Shanghai')::date,'sending' FROM readers WHERE id=$1 AND subscribed AND locale=$2 AND topic=$3 ON CONFLICT DO NOTHING RETURNING week::text`,
+        `INSERT INTO digests SELECT id,date_trunc('week',now() AT TIME ZONE 'Asia/Shanghai')::date,'sending' FROM readers WHERE id=$1 AND suspended_at IS NULL AND subscribed AND locale=$2 AND topic=$3 ON CONFLICT DO NOTHING RETURNING week::text`,
         [r.id, r.locale, r.topic],
       );
       if (!result.rowCount) return null;

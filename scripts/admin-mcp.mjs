@@ -63,6 +63,8 @@ export function createAdminBridge({
     const auth = await credentials();
     if (!auth?.username || !auth?.password)
       throw new Failure("本机未配置后台凭据。");
+    if (auth.username === "actify-agent" && /^[a-f0-9]{64}$/.test(auth.password))
+      return { Authorization: "Bearer " + auth.password };
     const response = await request(
       "login",
       "POST",
@@ -75,14 +77,14 @@ export function createAdminBridge({
       ?.split(";")[0];
     await response.body?.cancel();
     if (!cookie) throw new Failure("未取得后台会话。");
-    return cookie;
+    return { Cookie: cookie };
   }
   async function api(path, method = "GET", body, image) {
     session ??= login().catch((e) => {
       session = undefined;
       throw e;
     });
-    const headers = { Cookie: await session };
+    const headers = { ...await session };
     if (image) {
       headers["Content-Type"] = image.mime;
       headers["X-Filename"] = encodeURIComponent(image.name);
@@ -162,8 +164,11 @@ export function createAdminBridge({
       Object.entries(params).filter(([, v]) => v !== undefined),
     ).toString();
   tool("status", "确认后台连接及当前权限，不返回登录凭据。", {}, async () => {
-    await api("session");
-    return { connected: true, mode };
+    const { agent } = await api("session");
+    if (!agent) return { connected: true, mode };
+    const levels = ["read", "drafts", "manage"];
+    const effective = levels[Math.min(levels.indexOf(mode), levels.indexOf(agent.mode))];
+    return { connected: true, mode: effective, expires: new Date(agent.expires).toISOString() };
   });
   bottleReads(tool, {
     desk: () => api(policyPath),
@@ -489,7 +494,7 @@ export function createAdminBridge({
   async function logout() {
     if (!session) return;
     try {
-      await api("logout", "POST");
+      if ((await session).Cookie) await api("logout", "POST");
     } catch {
       /* Best effort at process exit. */
     } finally {

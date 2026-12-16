@@ -6,7 +6,7 @@ Actify 的个人网站、技术博客与中文内容后台。Next.js / React / T
 
 使用 Node.js 24、pnpm 10.33.3 和 PostgreSQL（已在 PostgreSQL 18 验证），先创建数据库 `actify_blog`：
 
-配置好 `DATABASE_URL` 后，开发和生产服务在启动时自动创建缺失的表与索引，保留已有数据，无需手动运行迁移文件。数据库账号需有建表权限。后台账号和密码直接填写 `ADMIN_USERNAME`、`ADMIN_PASSWORD`，无需初始化命令。
+配置好 `DATABASE_URL` 后，开发和生产服务在启动时自动创建缺失的表与索引，保留已有数据，无需手动运行迁移文件。数据库账号需有建表权限。初始管理员使用 `ADMIN_USERNAME`、`ADMIN_PASSWORD`。可在[用户管理](docs/studio-owner.md)把唯一管理员绑定到已注册的邮箱，绑定后旧密码和旧后台会话失效。临时任务可在[MCP 连接](docs/studio.md#后台-mcp)单独授权、选择期限和撤销。
 
 ```sh
 pnpm install --frozen-lockfile
@@ -15,7 +15,7 @@ cp .env.example .env.local
 pnpm dev
 ```
 
-Windows PowerShell 首次配置使用 `Copy-Item .env.example .env.local`。打开 `http://localhost:3000/admin`，使用环境变量中的账号和密码登录。内容保存在 `DATABASE_URL` 指定的 PostgreSQL 数据库，本地图片默认在被 Git 忽略的 `.data/uploads/`。数据库密码与后台登录密码分别设置。
+Windows PowerShell 首次配置使用 `Copy-Item .env.example .env.local`。打开 `http://localhost:3000/admin`，首次使用环境变量中的账号和密码登录。内容保存在 `DATABASE_URL` 指定的 PostgreSQL 数据库，本地图片默认在被 Git 忽略的 `.data/uploads/`。数据库密码与后台登录密码分别设置。
 
 文章和作品只保存在数据库，通过后台创建和编辑。新数据库初始没有内容；迁移到其他服务器时使用数据库备份恢复，Git 只同步代码。
 

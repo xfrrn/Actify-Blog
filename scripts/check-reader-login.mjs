@@ -30,7 +30,8 @@ try {
   assert.equal((await db.query("SELECT count(*) FROM readers")).rows[0].count, "0");
   const challenge = (await db.query("SELECT ticket,proof,expires FROM reader_challenges")).rows[0];
   assert.ok(
-    challenge.ticket === hash(ticket) && challenge.proof === hash(ticket + "/" + email + "/" + code),
+    challenge.ticket === hash(ticket) &&
+      challenge.proof === hash(ticket + "/" + email + "/" + code),
   );
   assert.ok(Math.abs(challenge.expires.getTime() - Date.now() - 600000) < 10000);
   await assert.rejects(verifyCode("another", email, code), failure(400));
@@ -60,7 +61,10 @@ try {
   const second = await verifyCode(again, email, code);
   const profile = await reader(second);
   assert.ok(
-    profile.id === user.id && profile.locale === "zh" && profile.subscribed && profile.topic === "SEO",
+    profile.id === user.id &&
+      profile.locale === "zh" &&
+      profile.subscribed &&
+      profile.topic === "SEO",
   );
   assert.equal((await readerIdentity(second)).id, user.id);
   await revoke(first);
@@ -120,6 +124,14 @@ try {
   delete process.env.READER_MAIL_MASTER_KEY;
   process.env.LAKE_AI_MASTER_KEY = key;
   assert.ok(await mailEnabled());
+  await db.query("UPDATE studio_owner SET reader_id=$1,generation=1 WHERE id=1", [user.id]);
+  await assert.rejects(editMail({ action: "clear", version: live.version }), failure(409));
+  await assert.rejects(
+    editMail({ ...enable, version: live.version, enabled: false }),
+    failure(409),
+  );
+  assert.ok(await mailEnabled());
+  await db.query("UPDATE studio_owner SET reader_id=null,generation=0 WHERE id=1");
   const clear = await editMail({ action: "clear", version: live.version });
   assert.ok(!clear.stored && !clear.enabled && !clear.sender);
   console.log(

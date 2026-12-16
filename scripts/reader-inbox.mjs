@@ -103,7 +103,7 @@ export async function testInbox(port = 0) {
               content += line + "\r\n";
               continue;
             }
-            const code = decode(content).match(/\b\d{6}\b/)?.[0] || decode(content).match(/\d{6}/)?.[0];
+            const code = decode(content).match(/\b\d{8}\b|\b\d{6}\b/)?.[0] || decode(content).match(/\d{6}/)?.[0];
             if (code && to) letters.set(to, { code, time: Date.now() });
             reply(code && to ? "250 accepted" : "550 test codes only");
             content = null;

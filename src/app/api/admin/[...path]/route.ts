@@ -1,3 +1,19 @@
+import { after } from "next/server";
+import { cookies } from "next/headers";
+import {
+  begin,
+  finish,
+  startSchema,
+  finishSchema,
+  users,
+  usersInput,
+} from "@/lib/studio-owner";
+import {
+  authenticateAgent,
+  checkAgentRoute,
+  connectionInput,
+  connections,
+} from "@/lib/mcp-access";
 import { ownerReply } from "@/lib/discussion";
 import { listPage } from "@/lib/admin-library";
 import { desk, editStories } from "@/lib/lake-ai/service";
@@ -87,7 +103,88 @@ async function handle(request: Request, context: Context) {
       response.headers.set("Set-Cookie", cookie(token, sessionSeconds));
       return response;
     }
-    await requireSession(request);
+    if (
+      section === "access" &&
+      method === "POST" &&
+      (id === "start" || id === "verify")
+    ) {
+      const body = await readJson(request, 2048);
+      const session = requestToken(request) || "";
+      if (body?.action?.purpose !== "login") await requireSession(request);
+      const ip = clientIp(request);
+      const scope = body?.action?.purpose === "login" ? "public" : "owner";
+      await consumeLimit(
+        `studio:${scope}:${id}:${ip}`,
+        id === "start" ? 10 : 25,
+        600,
+      );
+      await consumeLimit(
+        `studio:${scope}:${id}:all`,
+        id === "start" ? 90 : 180,
+        600,
+      );
+      const jar = await cookies();
+      const name = "actify-studio-" + scope;
+      const options = {
+        path: "/api/admin/access",
+        httpOnly: true,
+        sameSite: "strict" as const,
+        secure: process.env.NODE_ENV === "production",
+      };
+      if (id === "start") {
+        const input = startSchema.parse(body);
+        const challenge = await begin(input, session, ip);
+        if (input.action.purpose === "login") {
+          // Public response never discloses who owns the mailbox, even by SMTP latency.
+          after(async () => {
+            try {
+              await challenge.send();
+            } catch {
+              console.warn("Studio sign-in delivery failed");
+            }
+          });
+        } else await challenge.send();
+        jar.set(name, challenge.ticket, { ...options, maxAge: 300 });
+        return json({ ok: true });
+      }
+      const result = await finish(
+        finishSchema.parse(body),
+        jar.get(name)?.value || "",
+        session,
+      );
+      jar.set(name, "", { ...options, maxAge: 0 });
+      if ("grant" in result)
+        return json({ grant: result.grant, id: result.id });
+      const response = json({ ok: true });
+      if (result.token || result.bound)
+        response.headers.set(
+          "Set-Cookie",
+          cookie(result.token || "", result.token ? sessionSeconds : 0),
+        );
+      return response;
+    }
+    const bearer = request.headers.get("authorization");
+    const agent = bearer ? await authenticateAgent(bearer) : null;
+    if (agent) checkAgentRoute(agent.mode, method, section, id);
+    else await requireSession(request);
+    if (section === "mcp" && !id && method === "POST") {
+      await consumeLimit("studio:mcp:" + clientIp(request), 100, 60);
+      return json(
+        await connections(
+          connectionInput.parse(await readJson(request, 1024)),
+          requestToken(request)!,
+        ),
+      );
+    }
+    if (section === "users" && !id && method === "POST") {
+      await consumeLimit("studio:users:" + clientIp(request), 100, 60);
+      return json(
+        await users(
+          usersInput.parse(await readJson(request, 2048)),
+          requestToken(request)!,
+        ),
+      );
+    }
     if (section === "logout" && method === "POST" && !id) {
       await logout(requestToken(request));
       const response = json({ ok: true });
@@ -99,28 +196,35 @@ async function handle(request: Request, context: Context) {
       if (method === "GET") return json(await mailSettings());
       if (method === "POST") {
         const data = await readJson(request, 2048);
-        if (data?.action === "verify") await consumeLimit("admin:qq-verify", 5, 300);
+        if (data?.action === "verify")
+          await consumeLimit("admin:qq-verify", 5, 300);
         return json(await editMail(data));
       }
     }
     if (section === "lake" && id === "bottle-rules") {
       if (method === "GET") return json(await bottleDesk());
-      if (method === "PATCH") return json(await saveRules(await readJson(request, 64 * 1024)));
-      if (method === "POST") return json(await testNote(await readJson(request, 64 * 1024)));
+      if (method === "PATCH")
+        return json(await saveRules(await readJson(request, 64 * 1024)));
+      if (method === "POST")
+        return json(await testNote(await readJson(request, 64 * 1024)));
     }
     if (section === "lake" && id === "bottles") {
       if (method === "GET") {
         const q = new URL(request.url).searchParams;
         if (q.has("id")) return json(await reviewItem(q.get("id")));
-        return json(await reviewQueue(q.get("status") || "live", pageNumber(q)));
+        return json(
+          await reviewQueue(q.get("status") || "live", pageNumber(q)),
+        );
       }
-      if (method === "POST") return json(await moderate(await readJson(request, 1024)));
+      if (method === "POST")
+        return json(await moderate(await readJson(request, 1024)));
     }
     if (section === "lake" && id === "impact" && method === "POST") {
       return json(await impact(await readJson(request)));
     }
     if (section === "lake" && !id) {
-      if (method === "GET") return json(await desk(pageNumber(new URL(request.url).searchParams)));
+      if (method === "GET")
+        return json(await desk(pageNumber(new URL(request.url).searchParams)));
       if (method === "POST") {
         await editStories(await readJson(request, 8192));
         return json({ ok: true });
@@ -133,10 +237,17 @@ async function handle(request: Request, context: Context) {
     }
     const params = new URL(request.url).searchParams;
     if (section === "comments" && !id && method === "POST") {
-      const { parent, body } = z.object({
-        parent: z.int().positive().max(2147483647),
-        body: z.string().trim().min(1).max(1500).refine((text) => !text.includes("\0")),
-      }).parse(await readJson(request, 10000));
+      const { parent, body } = z
+        .object({
+          parent: z.int().positive().max(2147483647),
+          body: z
+            .string()
+            .trim()
+            .min(1)
+            .max(1500)
+            .refine((text) => !text.includes("\0")),
+        })
+        .parse(await readJson(request, 10000));
       await ownerReply(parent, body);
       return json({ ok: true });
     }
@@ -218,6 +329,7 @@ async function handle(request: Request, context: Context) {
     const page = pageNumber(params);
     if (section === "session" && method === "GET" && !id)
       return json({
+        ...(agent ? { agent } : {}),
         pending: (
           await (
             await database()
@@ -350,12 +462,19 @@ async function handle(request: Request, context: Context) {
       const kind = section;
       if (method === "GET" && id) return json(await getContent(kind, id));
       if (method === "POST" && !id) return json(await createContent(kind), 201);
-      if (method === "PATCH" && id)
-        return json(
-          await updateContent(kind, id, edit.parse(await readJson(request))),
-        );
+      if (method === "PATCH" && id) {
+        const input = edit.parse(await readJson(request));
+        if (
+          agent?.mode === "drafts" &&
+          !["save", "checkpoint"].includes(input.action)
+        )
+          throw new CmsError(403, "草稿权限仅限保存和记录版本。");
+        return json(await updateContent(kind, id, input));
+      }
       if (method === "GET") {
-        return json(await listPage(kind, params, page, params.get("view") === "cards"));
+        return json(
+          await listPage(kind, params, page, params.get("view") === "cards"),
+        );
       }
     }
     throw new CmsError(404, "接口不存在。");

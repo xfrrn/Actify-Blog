@@ -28,6 +28,7 @@
     "test:drift": "node scripts/check-drift.mjs",
     "test:drift-ui": "node scripts/check-drift-ui.mjs",
     "test:reading": "node scripts/check-reading.mjs",
+    "test:owner": "node scripts/check-reading.mjs --owner",
     "test:reader-login": "node scripts/check-reader-login.mjs",
     "lake:local": "node scripts/lake-local.mjs",
     "world:preview": "node scripts/check-world-cms.mjs --preview",

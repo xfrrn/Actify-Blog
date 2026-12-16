@@ -9,6 +9,7 @@ import {
   LogOut,
   Rss,
   Sailboat,
+  ShieldCheck,
   Settings2,
   UserRound,
   UserRoundCheck,
@@ -161,6 +162,13 @@ export function ReaderAccount({
       ) : profile ? (
         <>
           <div className="reader-links">
+            {profile.studio && (
+              <Link href="/admin" onClick={close} prefetch={false}>
+                <ShieldCheck size={17} />
+                {t("进入管理后台", "Open Studio")}
+                <ChevronRight size={17} />
+              </Link>
+            )}
             <button type="button" onClick={() => open("saved")}>
               <Bookmark size={17} />
               {t("我的书架", "My bookmarks")}
