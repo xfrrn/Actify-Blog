@@ -36,14 +36,12 @@
 .reading
   :is(
     .read-top,
-    .read-commands,
     .read-byline,
     .read-author,
     .read-kicker,
     .read-tags,
     .read-more > a:not(.story),
     .read-adjacent small,
-    .read-font,
     .read-tools,
     .read-private,
     .read-toast
@@ -55,8 +53,7 @@
 .reading :is(.read-top, .read-byline, .read-tags, .read-tools) {
   flex-wrap: wrap;
 }
-.reading .read-top,
-.reading .read-commands {
+.reading .read-top {
   justify-content: space-between;
 }
 .reading .read-top {
@@ -74,37 +71,29 @@
   align-items: center;
   gap: 6px;
 }
-.reading .read-top a,
-.reading .read-top button {
-  min-height: 38px;
+.reading .read-top > a {
+  min-height: 44px;
 }
-.read-commands button:has(svg.lucide-check) {
-  color: var(--peach);
+.reading .read-top .read-tools {
+  margin-bottom: 0;
+  justify-content: flex-end;
 }
-.reading .read-commands button,
-.reading .read-commands a,
-.lake .reading .read-commands .lake-button {
-  margin: 0;
-  padding: 4px 10px;
-  border: none;
-  background: none;
-  backdrop-filter: none;
-  color: inherit;
-  box-shadow: none;
-  font-size: 13px;
-  border-radius: 7px;
-  gap: 6px;
+.reading .read-top .read-rail {
+  min-width: 0;
+  margin-left: auto;
 }
-.reading .read-commands {
-  gap: 4px;
+.read-destinations {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 6px;
 }
-.reading .read-commands :is(a, button):hover,
-.lake .reading .read-commands button:is(:hover, [aria-pressed="true"]) {
-  background: var(--warm);
-  color: var(--peach);
-}
-.reading .read-commands .read-count {
-  color: var(--peach);
+.reading .read-destinations a {
+  min-height: 44px;
+  padding: 8px 18px;
+  border-radius: 11px;
+  justify-content: center;
 }
 .read-share {
   position: relative;
@@ -122,7 +111,7 @@
 .reading .read-top > a:hover,
 .reading .read-kicker a:hover,
 .reading .read-project:hover,
-.reading .read-byline a:not(.read-visit):hover {
+.reading .note-category a:hover {
   color: var(--peach);
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -277,7 +266,6 @@
   gap: 12px;
   margin-bottom: 22px;
 }
-.read-font,
 .read-outline summary,
 .read-resume {
   height: 36px;
@@ -331,41 +319,9 @@
   border-color: currentColor;
   background: linear-gradient(90deg, var(--warm), transparent);
 }
-.reading .read-tools .read-font {
-  align-items: center;
-}
 .read-outline nav a:hover,
-.read-font button:hover,
 .read-resume:hover {
   color: var(--peach);
-}
-.reading .read-font {
-  gap: 0;
-  overflow: hidden;
-}
-.read-font button {
-  display: flex;
-  gap: 5px;
-  align-items: center;
-  justify-content: center;
-  min-width: 35px;
-  height: 100%;
-  padding: 0 6px;
-}
-.read-font button:nth-child(2) {
-  color: var(--ink);
-  font-size: 14px;
-}
-.read-font span {
-  font-size: 12px;
-  color: var(--dim);
-  font-variant-numeric: tabular-nums;
-}
-.read-font button:disabled {
-  opacity: 0.4;
-}
-.reading .read-font button:focus-visible {
-  outline-offset: -2px;
 }
 .reading .read-resume {
   font-weight: 400;
@@ -392,6 +348,9 @@
   .read-sheet[data-outline] .read-text {
     grid-area: 1/1;
   }
+  .reading .read-top .read-jump {
+    display: none;
+  }
   .read-sheet[data-outline] .read-rail {
     grid-area: 1/2;
   }
@@ -405,7 +364,7 @@
   }
   .read-sheet[data-outline] .read-outline {
     order: 0;
-    max-height: calc(100dvh - 186px);
+    max-height: calc(100dvh - 150px);
     overflow: auto;
     width: 100%;
     scrollbar-width: thin;
@@ -600,19 +559,16 @@ body:has(.read-zoom[open]) {
 }
 .reading .talk {
   margin-top: 32px;
-  border-top: 1px solid var(--line);
   scroll-margin-top: 18px;
 }
 .talk
   :is(
-    .talk-strip,
     .talk-heading,
     .talk-controls,
     .talk-meta,
     .talk-actions,
     .talk-to,
     .talk-load,
-    .talk-strip a,
     button,
     h2,
     .talk-meta span
@@ -621,40 +577,100 @@ body:has(.read-zoom[open]) {
   align-items: center;
   gap: 7px;
 }
-.talk :is(.talk-strip, .talk-heading) {
+
+/* Reactions stay together. Saving and sharing sit on the other side. */
+.read-actions {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-}
-.talk-strip {
-  padding: 18px 0 30px;
-  font-size: 13px;
+  margin-top: clamp(26px, 4cqi, 38px);
+  padding-block: 15px;
+  border-block: 1px solid var(--line);
   color: var(--dim);
 }
-.talk-strip button {
-  padding: 6px 13px;
-  border: 1px solid var(--stroke);
-  border-radius: 20px;
-  font-size: 14px;
-  color: var(--ink);
+.read-actions :is(.talk-strip, .read-commands) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-.talk-strip button svg,
-.talk-strip a:hover,
+.reading .read-actions :is(a, button),
+.lake .reading .read-actions .lake-button {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  box-shadow: none;
+  background: none;
+  backdrop-filter: none;
+  font-size: 14px;
+  font-weight: 500;
+  color: inherit;
+  line-height: 1.5;
+}
+.reading .read-actions .talk-strip button {
+  color: var(--peach);
+  background: var(--warm);
+  border-color: color-mix(in srgb, var(--peach) 25%, transparent);
+}
+.read-actions b {
+  margin-left: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.reading .read-actions :is(button, a):is(:hover, [aria-pressed="true"]),
+.lake .reading .read-actions .lake-button:is(:hover, [aria-pressed="true"]),
+.reading .read-share button:has(.lucide-check),
+.reading .read-destinations a:not(.read-visit):hover {
+  color: var(--peach);
+  background: var(--warm);
+  border-color: var(--stroke);
+}
+.reading .read-actions .talk-strip button[aria-pressed="true"] {
+  color: #341f28;
+  background: #ffcf99;
+}
+.reading .note-paper .read-actions {
+  border-top: 1px dashed var(--stroke);
+  border-bottom: 0;
+}
+.reading .note-paper:not(:has(.read-actions)) {
+  padding-bottom: var(--inset);
+}
+.reading .talk-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 0;
+}
+.talk .talk-hint {
+  display: block;
+  margin: 3px 0 14px;
+}
+.talk .talk-end {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+.talk-end a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  color: var(--dim);
+  font-size: 13px;
+}
+.talk .talk-heading .reader-entry-comment {
+  min-height: 44px;
+}
+.talk-end a:hover,
 .talk-actions button:hover,
 .talk-to button:hover {
   color: var(--peach);
-}
-.talk-strip button:is(:hover, [aria-pressed="true"]) {
-  color: var(--peach);
-  background: var(--warm);
-  border-color: var(--peach);
-}
-.talk-strip b {
-  font-variant-numeric: tabular-nums;
-  font-size: 12px;
-  font-weight: 500;
-}
-.reading .talk-heading {
-  margin-bottom: 16px;
 }
 .reading .talk-heading h2,
 .reading .read-more h2 {
@@ -709,6 +725,9 @@ body:has(.read-zoom[open]) {
   outline: 1px solid var(--stroke);
   outline-offset: 3px;
   border-radius: 5px;
+}
+#comment-body {
+  scroll-margin-top: 130px;
 }
 .talk-form textarea {
   min-height: 65px;
@@ -904,18 +923,9 @@ body:has(.read-zoom[open]) {
     gap: 3px;
     font-size: 13px;
   }
-  .reading .read-commands {
-    gap: 0;
-  }
-  .reading .read-commands button,
-  .reading .read-commands a,
-  .lake .reading .read-commands .lake-button {
-    padding: 3px 7px;
-    font-size: 13px;
-  }
-  .read-share button span,
-  .read-count span {
-    display: none;
+  .reading .read-destinations a {
+    flex: 1 1 auto;
+    padding-inline: 10px;
   }
   .read-outline summary {
     font-size: 13px;
@@ -977,9 +987,6 @@ body:has(.read-zoom[open]) {
   .reading .talk-heading h2 {
     font-size: 19px;
   }
-  .talk-strip {
-    padding-bottom: 24px;
-  }
 }
 @media (hover: none) {
   .reading article[data-prose] a[data-paragraph] {
@@ -988,8 +995,8 @@ body:has(.read-zoom[open]) {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .reading .read-commands button,
-  .reading .read-commands a,
+  .reading .read-actions button,
+  .reading .read-actions a,
   .reading .talk button,
   .reading .read-outline a,
   .reading .read-tags a,
@@ -1009,5 +1016,220 @@ body:has(.read-zoom[open]) {
       opacity: 0;
       transform: translateY(4px);
     }
+  }
+}
+
+/* A single reading surface keeps a short entry together with its illustration. */
+.reading[data-note]:not(:has([data-outline])) {
+  max-width: 900px;
+}
+.reading[data-note] .read-sheet:not([data-outline]) {
+  max-width: none;
+}
+.reading[data-note] .read-top {
+  border: 0;
+}
+.note-paper {
+  --inset: clamp(20px, 4.6cqi, 46px);
+  border: 1px solid var(--stroke);
+  border-radius: 20px;
+  background:
+    radial-gradient(
+      ellipse at 93% 8%,
+      color-mix(in srgb, var(--peach) 9%, transparent),
+      transparent 55%
+    ),
+    var(--paper);
+  padding: var(--inset) var(--inset) 0;
+}
+.note-main {
+  display: flex;
+  gap: 5%;
+  align-items: center;
+}
+.note-copy {
+  flex: 1;
+  min-width: 0;
+}
+.reading[data-note] .note-paper .read-byline {
+  margin: 0;
+  gap: 6px 16px;
+  font-variant-numeric: tabular-nums;
+}
+.note-paper .read-author {
+  gap: 10px;
+  font-size: 15px;
+}
+.reading .note-paper .read-author :is(canvas, img) {
+  width: 36px !important;
+  height: 36px;
+  flex-basis: 36px;
+}
+.note-copy h1:not(.sr-only) {
+  margin: clamp(22px, 3.5cqi, 34px) 0 0;
+  font-size: clamp(28px, 4.4cqi, 42px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.note-intro {
+  margin-top: 12px;
+  color: var(--dim);
+}
+.note-paper article[data-prose] {
+  margin-top: 18px;
+  color: var(--ink);
+}
+.note-paper[data-compact] article[data-prose] p {
+  font-size: 1.15em;
+  line-height: 1.8;
+  text-wrap: balance;
+}
+.note-paper[data-compact]:has(h1.sr-only) article[data-prose] p {
+  font-size: 1.35em;
+}
+.note-art {
+  flex: 0 0 34%;
+  position: relative;
+}
+.note-art :is(img, canvas) {
+  width: 100%;
+  aspect-ratio: 144/82;
+  display: block;
+  border-radius: 12px;
+  object-fit: cover;
+}
+.note-art canvas {
+  image-rendering: pixelated;
+}
+.note-art:not([data-cover])::before {
+  position: absolute;
+  content: "✦";
+  left: -5%;
+  top: 18%;
+  color: var(--peach);
+  text-shadow: -9px 17px var(--stroke);
+}
+.reading .note-paper .note-category {
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--peach);
+  background: var(--warm);
+  flex-wrap: wrap;
+}
+.note-category a {
+  padding: 0;
+  font-size: inherit;
+  border: none;
+  color: inherit;
+}
+@container reading (max-width: 600px) {
+  .note-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 25%;
+    row-gap: 16px;
+  }
+  .note-copy,
+  .note-copy header {
+    display: contents;
+  }
+  .reading[data-note] .note-paper .read-byline {
+    grid-column: 1;
+    gap: 6px 10px;
+  }
+  .note-copy time {
+    flex-basis: 100%;
+  }
+  .note-art {
+    grid-area: 1 / 2;
+  }
+  .note-art :is(img, canvas) {
+    border-radius: 6px;
+  }
+  .note-main :is(h1, .note-intro, article) {
+    grid-column: 1 / -1;
+  }
+  .note-copy h1:not(.sr-only),
+  .note-copy article[data-prose],
+  .note-intro {
+    margin: 0;
+  }
+  .note-paper[data-compact] article[data-prose] p {
+    font-size: 1.06em;
+  }
+  .note-paper[data-compact]:has(h1.sr-only) article[data-prose] p {
+    font-size: 1.2em;
+  }
+  .reading .read-actions {
+    display: grid;
+    align-items: stretch;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    padding-block: 10px;
+  }
+  .reading .note-paper .read-actions {
+    margin-inline: -8px;
+  }
+  .reading .read-actions[data-project] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .reading .read-actions :is(.talk-strip, .read-commands) {
+    display: contents;
+  }
+  .reading .read-actions :is(a, button),
+  .lake .reading .read-actions .lake-button {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    min-height: 56px;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 1px;
+    font-size: 12px;
+    line-height: 1.4;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .reading .read-actions b {
+    margin-left: 0;
+  }
+  .reading .read-actions .talk-strip button:not([aria-pressed="true"]) {
+    border-color: transparent;
+    background: transparent;
+  }
+  .reading .read-commands .read-share span {
+    display: inline;
+  }
+  .reading .read-outline summary,
+  .reading .read-resume {
+    height: 44px;
+  }
+  .read-outline summary {
+    white-space: nowrap;
+  }
+  .read-sheet[data-outline] .read-resume {
+    flex: 1 0 100%;
+    justify-content: center;
+    color: var(--peach);
+  }
+  .talk .talk-form .talk-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 10px;
+  }
+  .talk .talk-controls input:not([hidden]) {
+    grid-area: 1 / 1;
+    font-size: 16px;
+  }
+  .talk-controls small {
+    grid-area: 2 / 1;
+  }
+  .talk-controls .talk-send {
+    grid-area: 1 / 2 / 3;
+    min-height: 44px;
+    padding-inline: 14px;
   }
 }

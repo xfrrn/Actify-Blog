@@ -45,6 +45,7 @@ try {
         log: "### 0.2 · 离线阅读\n\n支持没有网络时写下摘录。",
         gallery: ["/projects/actify-portfolio.png", "/lake-shore.svg"],
         demo: "/notes",
+        github: "https://example.test/sample-source",
       },
     }),
   );
@@ -82,8 +83,19 @@ try {
       tags: ["生活"],
     }),
   );
+  await publish(await article("quiet-hour", "午后的片刻", {
+    note: true, category: "短记", description: "放下手里的事，听了一会儿窗外的雨。",
+    content: "放下手里的事，听了一会儿窗外的雨。", tags: [],
+  }));
+  await publish(await article("small-light", "山下亮起了第一盏灯。", {
+    note: true, category: "", description: "山下亮起了第一盏灯。",
+    content: "山下亮起了**第一盏灯**。", tags: [],
+  }));
   const secret = await article("sealed", "尚未发布的内页");
   const db = await database();
+  // Fixed UTC time exercises the next calendar day in Shanghai.
+  await db.query(`UPDATE content SET first_published='{"zh":"2026-12-15T16:07:00Z"}'
+                  WHERE kind='posts' AND slug='quiet-hour'`);
   const root = async (entry, name, text, parent = null) =>
     (
       await db.query(

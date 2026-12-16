@@ -58,6 +58,17 @@ const initial = {
 };
 type Settings = typeof initial;
 type Panel = "map" | "settings" | "search" | "saved" | "resources" | "reader";
+// Blog URLs are shared. The rendered edition knows whether this is a note.
+const NoteContext = createContext<(active: boolean) => void>(() => {});
+export function NoteNavigation() {
+  const setActive = useContext(NoteContext);
+  useLayoutEffect(() => {
+    setActive(true);
+    return () => setActive(false);
+  }, [setActive]);
+  return null;
+}
+
 type LakeState = {
   settings: Settings;
   clock: string;
@@ -290,6 +301,7 @@ export function LakeFrame({
     custom: boolean;
   };
 } & Pick<SiteSettings, "name" | "scene" | "resources">) {
+  const [readingNote, setReadingNote] = useState(false);
   const route = usePathname(),
     path = preview ? "/" : route,
     { cn, t, titles } = useLabels();
@@ -434,7 +446,8 @@ export function LakeFrame({
         className={
           mode === "bar" &&
           (path === target ||
-            (href === "/blog" && /^\/(zh\/)?blog\//.test(path)))
+            (href === "/projects" && path.startsWith("/projects/")) ||
+            (href === (readingNote ? "/notes" : "/blog") && /^\/(zh\/)?blog\//.test(path)))
             ? "here"
             : undefined
         }
@@ -690,7 +703,7 @@ export function LakeFrame({
   );
   return (
     <LakeContext.Provider value={{ settings, clock, open, cue, view }}>
-      {site}
+      <NoteContext.Provider value={setReadingNote}>{site}</NoteContext.Provider>
     </LakeContext.Provider>
   );
 }

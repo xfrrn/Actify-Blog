@@ -29,6 +29,10 @@ try {
   await change("publish", { locale: "zh" });
   assert.equal(post.published.zh.title, zh.title);
   assert.equal(post.locked, true);
+  const first = async (kind) => (await publishedContent(kind))[0].first_published;
+  const initial = await first("posts");
+  assert.ok(Date.parse(initial.zh));
+  assert.equal(initial.en, undefined);
   const version = post.version;
   await change("save", { slug: post.slug, data: { zh: { ...zh, title: "未发布修改" }, en: { ...zh, title: "English" } } });
   assert.equal(post.published.zh.title, zh.title, "Autosave cannot alter published data");
@@ -40,6 +44,8 @@ try {
   await assert.rejects(() => change("save", { slug: post.slug, data: { zh: { ...zh, cover: "https://" } } }));
   await change("publish", { locale: "en" });
   assert.equal(post.published.zh.title, zh.title);
+  assert.ok(Date.parse((await first("posts")).en));
+  assert.equal((await first("posts")).zh, initial.zh);
   await change("unpublish", { locale: "zh" });
   assert.ok(!post.published.zh && post.published.en);
   await change("trash"); assert.equal(post.published, null);
@@ -48,6 +54,7 @@ try {
   assert.equal(post.locked, true, "Withdrawn URLs remain locked");
   await change("publish", { locale: "zh" });
   assert.equal(post.published.zh.title, "未发布修改");
+  assert.equal((await first("posts")).zh, initial.zh, "republication preserves the first instant");
   const meta = markdownMetadata(zh.content);
   assert.deepEqual(meta.toc.map((item) => item.offset), [0, zh.content.lastIndexOf("## 中文标题")]);
   assert.deepEqual(meta.toc.map((item) => item.id), ["section-中文标题", "section-中文标题-2"]);
@@ -58,8 +65,11 @@ try {
   project = await updateContent("projects", project.id, { version: project.version, action: "save", slug: "project-check", data: { ...project.data, name: "Test", description: { zh: "中文简介", en: "English" }, featured: true } });
   project = await updateContent("projects", project.id, { version: project.version, action: "publish" });
   assert.equal(project.published.featured, true);
+  const projectTime = (await first("projects")).project;
+  assert.ok(Date.parse(projectTime));
   project = await updateContent("projects", project.id, { version: project.version, action: "save", slug: project.slug, data: { ...project.data, name: "New" } });
   assert.equal(project.published.name, "Test");
+  assert.equal((await first("projects")).project, projectTime);
   process.env.ADMIN_USERNAME = "cms-admin";
   process.env.ADMIN_PASSWORD = "";
   await assert.rejects(login("cms-admin", "anything"), (error) => error.status === 503);
@@ -133,5 +143,13 @@ try {
   await assert.rejects(login(process.env.ADMIN_USERNAME,process.env.ADMIN_PASSWORD),error=>error.status===401);
   await writeFile(join(backupPath, "uploads", (await readdir(join(backupPath, "uploads")))[0]), "corrupt");
   await assert.rejects(restoreBackup(backupPath, join(root, "bad-restore")), /corrupted/);
+  // Simulate upgrading an older blog in this temporary restored database.
+  const restored = await database();
+  await restored.query("ALTER TABLE content RENAME COLUMN first_published TO fixture_previous_times");
+  await closeDatabase();
+  const migrated = await first("posts");
+  assert.equal(migrated.zh, initial.zh, "backfill keeps the first release, not the most recent revision");
+  assert.ok(Date.parse(migrated.en), "backfill retains withdrawn translations");
+  assert.deepEqual(await first("projects"), {}, "legacy projects have no reliable timestamp");
   console.log("CMS checks passed: draft isolation, publication, translations, conflicts, URL locking, projects, auth, throttling, decoded uploads, backup and restore.");
 } finally { await testDb.cleanup(); }

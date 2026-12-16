@@ -53,8 +53,8 @@ export async function generateMetadata({
       description,
       type: "article",
       locale: post.language === "zh" ? "zh_CN" : "en_US",
-      publishedTime: new Date(post.date).toISOString(),
-      modifiedTime: new Date(post.updatedAt || post.date).toISOString(),
+      publishedTime: new Date(post.publishedAt || post.date).toISOString(),
+      modifiedTime: new Date(post.updatedAt || post.publishedAt || post.date).toISOString(),
       authors: [post.author || DATA.name],
       tags: post.tags,
       section: post.category,
@@ -117,8 +117,8 @@ export default async function Blog({
     "@type": "BlogPosting",
     headline: post.title,
     inLanguage: post.language === "zh" ? "zh-CN" : "en",
-    datePublished: post.date,
-    dateModified: post.updatedAt || post.date,
+    datePublished: post.publishedAt || post.date,
+    dateModified: post.updatedAt || post.publishedAt || post.date,
     description: post.description,
     image: new URL(
       post.shareImage ||

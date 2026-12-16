@@ -36,6 +36,7 @@ import "./writing.css";
 import { Button } from "@/components/ui/button";
 import dynamic from "next/dynamic";
 import { LanguageProvider } from "@/components/layout/language-provider";
+import { PublicationTime } from "@/components/blog/publication-time";
 import { isNote } from "@/lib/notes";
 import { markdownMetadata, noteDefaults } from "@/lib/markdown";
 import {
@@ -212,7 +213,7 @@ export function PostEditor({
         !note && !post.description.trim()
           ? "文章摘要"
           : !post.date
-            ? "发布日期"
+            ? "归档日期"
             : !note && !post.title.trim()
               ? "文章标题"
               : "Markdown 正文";
@@ -700,13 +701,17 @@ export function PostEditor({
               <details className="draft-extra">
                 <summary>封面、作者与日期</summary>
                 <div className="grid gap-4 mt-4">
-                  {" "}
+                  <p className="admin-muted text-xs">
+                    {editor.server.firstPublished?.[locale] ? (
+                      <PublicationTime at={editor.server.firstPublished[locale]} locale="zh" label />
+                    ) : "发布时自动记录北京时间"} · 归档日期用于排序和年月归档
+                  </p>
                   <label className="admin-field">
-                    发布日期
+                    归档日期
                     <input
                       type="date"
                       className="admin-input mt-2"
-                      aria-label="发布日期"
+                      aria-label="归档日期"
                       value={post.date}
                       onChange={(e) => update({ date: e.target.value })}
                     />

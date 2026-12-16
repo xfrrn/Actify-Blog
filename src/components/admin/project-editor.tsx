@@ -1,4 +1,5 @@
 "use client";
+import { PublicationTime } from "@/components/blog/publication-time";
 import { swapLayout } from "@/components/layout/motion";
 import Link from "next/link";
 import { useState } from "react";
@@ -91,7 +92,9 @@ export function ProjectEditor({
       )}
       <h1 className="admin-title mt-9">{project.name || "新作品"}</h1>
       <p className="admin-muted mt-2">
-        填好介绍，让读者知道你做了什么、可以在哪里体验。
+        {editor.server.firstPublished?.project ? (
+          <PublicationTime at={editor.server.firstPublished.project} locale="zh" label />
+        ) : "填好介绍，让读者知道你做了什么、可以在哪里体验。"}
       </p>
       <div className="mt-8 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_360px]">
         <fieldset

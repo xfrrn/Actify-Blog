@@ -33,7 +33,7 @@ export default async function Preview({
       <div className="draft-reading">
         <PostReading
           slug={entry.slug}
-          post={{ ...post, ...category }}
+          post={{ ...post, ...category, publishedAt: entry.firstPublished?.[locale] }}
           locale={locale}
           name={settings.name}
           avatar={settings.avatar}

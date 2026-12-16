@@ -1,4 +1,6 @@
 "use client";
+import { ReaderActions } from "@/components/lake/discover";
+import { CopyPage } from "./reader-tools";
 import { Portrait } from "./portrait";
 import { ReaderEntry } from "@/components/lake/reader-account";
 import { useEffect, useRef, useState } from "react";
@@ -22,7 +24,11 @@ import type {
   Thread,
 } from "@/lib/discussion";
 
-async function send(target: DiscussionTarget, action: EventType, extra: object = {}) {
+async function send(
+  target: DiscussionTarget,
+  action: EventType,
+  extra: object = {},
+) {
   try {
     const r = await fetch("/api/discussion", {
       method: "POST",
@@ -36,10 +42,16 @@ async function send(target: DiscussionTarget, action: EventType, extra: object =
     return 0;
   }
 }
-async function load<T>(target: DiscussionTarget, query: Record<string, string>): Promise<T> {
-  const r = await fetch("/api/discussion?" + new URLSearchParams({ ...target, ...query }), {
-    signal: AbortSignal.timeout(12000),
-  });
+async function load<T>(
+  target: DiscussionTarget,
+  query: Record<string, string>,
+): Promise<T> {
+  const r = await fetch(
+    "/api/discussion?" + new URLSearchParams({ ...target, ...query }),
+    {
+      signal: AbortSignal.timeout(12000),
+    },
+  );
   if (!r.ok) throw Error();
   return r.json();
 }
@@ -95,10 +107,23 @@ function Compose({
           } catch {}
           say(zh ? "已提交，审核通过后公开。" : "Submitted for review.");
         } else if (result === 429)
-          say(zh ? "操作太频繁，请稍后再试。" : "Please wait before trying again.");
+          say(
+            zh
+              ? "操作太频繁，请稍后再试。"
+              : "Please wait before trying again.",
+          );
         else if (result === 409 || result === 404)
-          say(zh ? "内容已变化，请刷新后重试。" : "The discussion changed. Refresh and try again.");
-        else say(zh ? "提交失败，已保留填写的内容。" : "Could not send. Your draft is still here.");
+          say(
+            zh
+              ? "内容已变化，请刷新后重试。"
+              : "The discussion changed. Refresh and try again.",
+          );
+        else
+          say(
+            zh
+              ? "提交失败，已保留填写的内容。"
+              : "Could not send. Your draft is still here.",
+          );
       }}
     >
       {reply && (
@@ -106,7 +131,11 @@ function Compose({
           <CornerDownRight size={15} />
           {zh ? "回复 " : "Reply to "}
           {reply.author}
-          <button type="button" onClick={close} aria-label={zh ? "取消回复" : "Cancel reply"}>
+          <button
+            type="button"
+            onClick={close}
+            aria-label={zh ? "取消回复" : "Cancel reply"}
+          >
             <X size={15} />
           </button>
         </div>
@@ -114,6 +143,7 @@ function Compose({
       <input name="website" hidden tabIndex={-1} autoComplete="off" />
       <textarea
         ref={field}
+        id={reply ? undefined : "comment-body"}
         name="body"
         required
         disabled={busy}
@@ -138,7 +168,11 @@ function Compose({
           } catch {}
         }}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing)
+          if (
+            e.key === "Enter" &&
+            (e.ctrlKey || e.metaKey) &&
+            !e.nativeEvent.isComposing
+          )
             e.currentTarget.form?.requestSubmit();
         }}
       />
@@ -155,7 +189,10 @@ function Compose({
           onChange={(e) => setName(e.target.value)}
         />
         <small>{text.length} / 1500</small>
-        <button className="talk-send" disabled={busy || !name.trim() || !text.trim()}>
+        <button
+          className="talk-send"
+          disabled={busy || !name.trim() || !text.trim()}
+        >
           <Send size={15} />
           {busy
             ? zh
@@ -229,7 +266,10 @@ function Entry({
                 disabled={busy}
                 onClick={async () => {
                   lock(true);
-                  if ((await send(target, "report", { parent: item.id })) === 200) onReport();
+                  if (
+                    (await send(target, "report", { parent: item.id })) === 200
+                  )
+                    onReport();
                   else {
                     fail(true);
                     lock(false);
@@ -250,7 +290,9 @@ function Entry({
             </>
           )}
           {failed && (
-            <span role="status">{zh ? "暂时无法举报，请稍后再试" : "Please try later"}</span>
+            <span role="status">
+              {zh ? "暂时无法举报，请稍后再试" : "Please try later"}
+            </span>
           )}
         </div>
       </div>
@@ -258,33 +300,102 @@ function Entry({
   );
 }
 
-export function Discussion({
+export function ReadingActions({
   target,
-  page,
-  note,
+  helpful,
 }: {
   target: DiscussionTarget;
-  page: DiscussionPage;
-  note?: boolean;
+  helpful: number;
 }) {
-  const { kind, slug, locale } = target,
-    zh = locale === "zh";
-  const [threads, update] = useState(page.threads),
-    [more, showMore] = useState(page.more);
-  const [reply, respond] = useState<number>(),
-    [voted, vote] = useState(false),
-    [added, add] = useState(0);
-  const [status, say] = useState(""),
-    [busy, setBusy] = useState<number>();
-  const router = useRouter(),
-    voteKey = "lake:helpful:" + kind + ":" + slug;
+  const { kind, slug, locale } = target;
+  const zh = locale === "zh";
+  const [voted, vote] = useState(false);
+  const [added, add] = useState(0);
+  const [error, say] = useState("");
+  const voteKey = "lake:helpful:" + kind + ":" + slug;
   useEffect(() => {
-    const t = { kind, slug, locale };
     const frame = requestAnimationFrame(() => {
       try {
         vote(localStorage.getItem(voteKey) === "1");
       } catch {}
     });
+    return () => cancelAnimationFrame(frame);
+  }, [voteKey]);
+
+  return (
+    <>
+      <div
+        className="read-actions"
+        role="group"
+        aria-label={zh ? "内容互动" : "Actions"}
+        data-project={kind === "projects" || undefined}
+      >
+        <div className="talk-strip">
+          <button
+            aria-pressed={voted}
+            disabled={voted}
+            onClick={async () => {
+              say("");
+              vote(true);
+              if ((await send(target, "helpful")) === 200) {
+                add(1);
+                try {
+                  localStorage.setItem(voteKey, "1");
+                } catch {}
+              } else {
+                vote(false);
+                say(
+                  zh
+                    ? "请求失败，请稍后再试。"
+                    : "Could not load. Please try again.",
+                );
+              }
+            }}
+          >
+            <Heart size={17} fill={voted ? "currentColor" : "none"} />
+            <span>
+              {zh ? (voted ? "已喜欢" : "喜欢") : voted ? "Liked" : "Like"}{" "}
+              <b>{helpful + added}</b>
+            </span>
+          </button>
+
+          <a className="read-comment" href="#comment-body">
+            <MessageCircle size={17} />
+            <span>{zh ? "写评论" : "Comment"}</span>
+          </a>
+        </div>
+        <div className="read-commands">
+          {kind !== "projects" && <ReaderActions slug={slug} />}
+          <CopyPage zh={zh} />
+        </div>
+      </div>
+      {error && (
+        <p className="talk-status" role="alert">
+          {error}
+        </p>
+      )}
+    </>
+  );
+}
+
+export function Discussion({
+  target,
+  page,
+}: {
+  target: DiscussionTarget;
+  page: DiscussionPage;
+}) {
+  const { kind, slug, locale } = target,
+    zh = locale === "zh";
+  const [threads, update] = useState(page.threads),
+    [more, showMore] = useState(page.more);
+  const [reply, respond] = useState<number>();
+  const [status, say] = useState(""),
+    [busy, setBusy] = useState<number>();
+  const router = useRouter();
+  useEffect(() => {
+    const t = { kind, slug, locale };
+
     const timer = setTimeout(() => {
       if (document.visibilityState === "visible") void send(t, "read");
     }, 4000);
@@ -292,13 +403,14 @@ export function Discussion({
     const click = () => void send(t, "project");
     link?.addEventListener("click", click);
     return () => {
-      cancelAnimationFrame(frame);
       clearTimeout(timer);
       link?.removeEventListener("click", click);
     };
-  }, [kind, slug, locale, voteKey]);
+  }, [kind, slug, locale]);
 
-  const fail = zh ? "请求失败，请稍后再试。" : "Could not load. Please try again.";
+  const fail = zh
+    ? "请求失败，请稍后再试。"
+    : "Could not load. Please try again.";
   async function next(thread?: Thread) {
     if (busy !== undefined) return;
     setBusy(thread?.id ?? 0);
@@ -311,11 +423,15 @@ export function Discussion({
         });
         update((list) =>
           list.map((t) =>
-            t.id === thread.id ? { ...t, replies: [...t.replies, ...r.replies], more: r.more } : t,
+            t.id === thread.id
+              ? { ...t, replies: [...t.replies, ...r.replies], more: r.more }
+              : t,
           ),
         );
       } else {
-        const r = await load<DiscussionPage>(target, { before: String(threads.at(-1)?.id) });
+        const r = await load<DiscussionPage>(target, {
+          before: String(threads.at(-1)?.id),
+        });
         update((list) => [...list, ...r.threads]);
         showMore(r.more);
       }
@@ -336,56 +452,16 @@ export function Discussion({
   }
   return (
     <section className="talk" id="comments" aria-labelledby="talk-heading">
-      <div className="talk-strip">
-        <button
-          aria-pressed={voted}
-          disabled={voted}
-          onClick={async () => {
-            vote(true);
-            if ((await send(target, "helpful")) === 200) {
-              add(1);
-              try {
-                localStorage.setItem(voteKey, "1");
-              } catch {}
-            } else {
-              vote(false);
-              say(fail);
-            }
-          }}
-        >
-          <Heart size={17} fill={voted ? "currentColor" : "none"} />
-          {voted
-            ? zh
-              ? "已支持"
-              : "Liked"
-            : kind === "projects"
-              ? zh
-                ? "喜欢这个作品"
-                : "Like project"
-              : zh
-                ? note
-                  ? "喜欢这条短记"
-                  : "有帮助"
-                : note
-                  ? "Like note"
-                  : "Helpful"}
-          <b>{page.helpful + added}</b>
-        </button>
-        <a href="#reading-top">
-          {zh ? "回到顶部" : "Back to top"}
-          <ArrowUp size={15} />
-        </a>
-      </div>
       <div className="talk-heading">
         <h2 id="talk-heading">
           <MessageCircle size={21} />
           {zh ? "评论" : "Comments"} <span>{page.total}</span>
         </h2>
-        <div className="reader-byline">
-          <small>{zh ? "可用昵称留言，审核后公开" : "Guest comments welcome · Moderated"}</small>
-          <ReaderEntry mode="comment" />
-        </div>
+        <ReaderEntry mode="comment" />
       </div>
+      <small className="talk-hint">
+        {zh ? "可用昵称留言，审核后公开" : "Guest comments welcome · Moderated"}
+      </small>
       <Compose target={target} />
       <p role="status" className={status ? "talk-status" : ""}>
         {status}
@@ -398,14 +474,29 @@ export function Discussion({
             onReply={() => respond(reply === t.id ? undefined : t.id)}
             onReport={() => reported(t.id)}
           />
-          {reply === t.id && <Compose target={target} reply={t} close={() => respond(undefined)} />}
+          {reply === t.id && (
+            <Compose
+              target={target}
+              reply={t}
+              close={() => respond(undefined)}
+            />
+          )}
           {!!t.replies.length && (
             <div className="talk-replies">
               {t.replies.map((c) => (
-                <Entry item={c} key={c.id} target={target} onReport={() => reported(c.id)} />
+                <Entry
+                  item={c}
+                  key={c.id}
+                  target={target}
+                  onReport={() => reported(c.id)}
+                />
               ))}
               {t.more && (
-                <button className="talk-load" disabled={busy !== undefined} onClick={() => next(t)}>
+                <button
+                  className="talk-load"
+                  disabled={busy !== undefined}
+                  onClick={() => next(t)}
+                >
                   {busy === t.id ? "…" : zh ? "更多回复" : "More replies"}
                 </button>
               )}
@@ -414,10 +505,20 @@ export function Discussion({
         </div>
       ))}
       {more && (
-        <button className="talk-load" disabled={busy !== undefined} onClick={() => next()}>
+        <button
+          className="talk-load"
+          disabled={busy !== undefined}
+          onClick={() => next()}
+        >
           {busy === 0 ? "…" : zh ? "加载更多评论" : "More comments"}
         </button>
       )}
+      <div className="talk-end">
+        <a href="#reading-top">
+          {zh ? "回到顶部" : "Back to top"}
+          <ArrowUp size={15} />
+        </a>
+      </div>
     </section>
   );
 }

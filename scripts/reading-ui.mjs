@@ -91,8 +91,58 @@ export async function checkReading({
   ];
   for (const path of previews)
     assert.equal((await api.get(path, { maxRedirects: 0 })).status(), 307);
+  const checkTime = async () => {
+    const stamp = loc(".reading .read-byline .publication-time");
+    assert.match(await stamp.innerText(), /\d{2}:\d{2}/);
+    assert.match(await stamp.getAttribute("datetime"), /T\d{2}:\d{2}:\d{2}\.\d{3}Z/);
+  };
+  const capture = async (name) => {
+    if (!process.env.READING_SHOTS) return;
+    await p.evaluate(() => document.fonts.ready);
+    await p.screenshot({ path: process.env.READING_SHOTS + "/" + name + ".png" });
+  };
+  await p.addInitScript(() => localStorage.setItem("lake-font", "25"));
+  const checkDefaultType = async () => {
+    assert.equal(await loc(".read-font").count(), 0);
+    assert.equal(await loc("[data-prose]").evaluate((el) => el.style.fontSize), "");
+  };
+  const checkActions = async (count) => {
+    await checkDefaultType();
+    const actions = loc(".read-actions :is(a,button)");
+    assert.equal(await actions.count(), count);
+    const boxes = await actions.evaluateAll((nodes) => nodes.map((node) => {
+      const { x, y, width, height } = node.getBoundingClientRect();
+      return { x, y, width, height, text: node.innerText.trim() };
+    }));
+    for (const [i, box] of boxes.entries()) {
+      assert.ok(box.width >= 44 && box.height >= 44 && box.text, JSON.stringify(box));
+      assert.ok(Math.abs(box.y - boxes[0].y) < 2, "aligned actions");
+      if (i > 0) assert.ok(box.x >= boxes[i - 1].x + boxes[i - 1].width - 1, "separate targets");
+      if (p.viewportSize().width < 600) assert.ok(Math.abs(box.width - boxes[0].width) < 1);
+    }
+  };
+  await goto("/zh/blog/quiet-hour");
+  await loc('.lake-nav a.here[href="/notes"]').waitFor();
+  await checkTime();
+  const paper = loc(".note-paper");
+  assert.equal((await paper.innerText()).split("窗外的雨").length, 2);
+  assert.equal((await paper.innerText()).split("短记").length, 2);
+  assert.equal(await paper.locator(".note-intro,.lucide-clock-3").count(), 0);
+  assert.equal(await paper.locator("time").innerText(), "2026年12月16日 00:07");
+  await checkActions(4);
+  await capture("note-desktop");
+  await fit();
+  await goto(work);
+  await loc('.lake-nav a.here[href="/projects"]').waitFor();
+  await capture("project-desktop");
+  await goto("/zh/blog/small-light");
+  assert.equal(await loc(".note-paper h1.sr-only").count(), 1);
+  await loc(".note-paper strong").waitFor();
   await goto(art);
+  await checkTime();
   await loc(".read-outline[open]").waitFor();
+  await checkActions(4);
+  await capture("article-desktop");
   const source = await (await api.get(art)).text();
   assert.match(source, /<p[^>]*id="para-1"/);
   assert.match(source, /<a[^>]*href="#para-3"/);
@@ -109,14 +159,15 @@ export async function checkReading({
   await button("加载更多评论").click();
   await p.getByText("older-0").waitFor();
   assert.equal(await loc(".talk-thread").count(), 11);
-  await button("增大字号").click();
-  await p.waitForFunction(() => document.querySelector("[data-prose]").style.fontSize === "18px");
-  await button("恢复默认字号").click();
+  await checkDefaultType();
   await p.waitForFunction(() => getComputedStyle(document.querySelector("[data-prose]")).fontSize === "17px");
   await loc(".read-outline a").nth(2).click();
   await loc(".read-outline a").nth(2).and(loc("[aria-current]")).waitFor();
-  await loc(".read-count").click();
-  assert.ok(p.url().endsWith("#comments"));
+  await loc(".read-comment").scrollIntoViewIfNeeded();
+  await capture("article-actions");
+  await loc(".read-comment").click();
+  await loc("#comments > form textarea:focus").waitFor();
+  assert.ok(p.url().endsWith("#comment-body"));
   await loc(".talk-strip button").click();
   await loc(".talk-strip button[aria-pressed=true]").waitFor();
   await loc(".talk-thread").first().getByText("回复", { exact: true }).click();
@@ -133,20 +184,43 @@ export async function checkReading({
   await loc(".talk-strip button[aria-pressed=true]").waitFor();
   assert.equal(await loc(".talk-entry").filter({ hasText: "一份回复草稿" }).count(), 0);
   console.log(
-    "PASS article, pagination, font, outline, draft, moderation gate, same-slug isolation",
+    "PASS article, pagination, default typography, outline, draft, moderation gate, same-slug isolation",
   );
   await p.setViewportSize({ width: 375, height: 740 });
+  await goto("/zh/blog/quiet-hour");
+  await loc(".note-paper").waitFor();
+  await fit();
+  const authorLeft = (await paper.locator(".read-author").boundingBox()).x;
+  assert.ok(Math.abs(authorLeft - (await paper.locator("article").boundingBox()).x) < 1);
+  await checkActions(4);
+  await capture("note-mobile");
+  await button("收藏").click();
+  await button("已收藏").waitFor();
+  await button("已收藏").click();
+  await button("收藏").waitFor();
+  await loc(".read-share button").click();
+  await loc('.read-share :is(input:visible, button[aria-label="已复制"])').waitFor();
+  await loc(".read-comment").click();
+  await loc("#comments > form textarea:focus").waitFor();
+  assert.ok(p.url().endsWith("#comment-body"));
+  await loc(".talk-end a").click();
+  assert.ok(p.url().endsWith("#reading-top"));
   await goto("/notes");
-  await loc(".note-talk").click();
+  assert.equal((await loc('.story[href$="/small-light"]').innerText()).split("山下亮起").length, 2);
+  await loc('.note-talk[href$="/evening#comments"]').click();
   await loc("#comments").waitFor();
   await fit();
   assert.ok(p.url().endsWith("/zh/blog/" + note.slug + "#comments"));
+  assert.equal(await loc(".note-intro").count(), 1);
   const form = loc("#comments > form");
   await form.locator("[name=author]").fill("Actify");
   await form.locator("textarea").fill("读者的短记评论 <em>文本</em>");
   await send(form);
   await goto(work);
+  await checkTime();
   await fit();
+  await checkActions(3);
+  await capture("project-mobile");
   await loc(".read-gallery img").first().click();
   await loc("dialog.read-zoom[open] img").waitFor();
   await button("下一张").click();
@@ -211,8 +285,9 @@ export async function checkReading({
   for (const path of previews) {
     await goto(path);
     await loc(".draft-reading .read-hero").waitFor();
+    await checkDefaultType();
     assert.equal(await loc(".draft-reading [data-paragraph]").count(), 0);
-    assert.equal(await loc(".talk,.read-count").count(), 0);
+    assert.equal(await loc(".talk,.read-actions,.read-comment").count(), 0);
     await fit();
   }
   await p.waitForTimeout(4100);
@@ -228,14 +303,30 @@ export async function checkReading({
     localStorage.setItem("actify:lake:v1", JSON.stringify({ light: true, paused: true })),
   );
   await goto(art);
+  await checkActions(4);
   await loc(".lake.day").waitFor();
+  assert.ok(await loc(".read-outline summary").evaluate((el) => {
+    const text = Array.from(el.childNodes).find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    return range.getClientRects().length === 1;
+  }), "mobile outline label stays on one line");
+  await capture("article-mobile");
   await fit();
   await loc(".read-outline summary").click();
   await loc(".read-outline a").first().click();
   await fit();
+  await goto("/zh/blog/small-light");
+  await loc(".lake.day").waitFor();
+  await fit();
+  await checkActions(4);
+  await capture("note-light");
+  console.log("PASS note hierarchy, deduplication, navigation, publication times and 320px fit");
   await ctx.clearCookies();
   await goto(work);
   await p.getByRole("heading", { name: "Comments", exact: false }).waitFor();
+  await checkActions(3);
+  await fit();
   assert.equal(await loc(".talk-thread").count(), 0);
   await change(project, "unpublish");
   assert.equal((await api.get(work)).status(), 404);

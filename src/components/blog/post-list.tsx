@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PostArrow } from "./archive-timeline";
 import { Badge } from "@/components/ui/badge";
-import { formatDate } from "@/lib/utils";
+import { PublicationTime } from "./publication-time";
 import type { Post } from "@/lib/posts";
 
 import { messages, type Locale } from "@/lib/i18n";
@@ -38,16 +38,16 @@ export function PostList({
               {post.title}
               <PostArrow />
             </h3>
-            <p className="text-sm leading-relaxed text-muted-foreground wrap-anywhere">
+            {post.description !== post.title && <p className="text-sm leading-relaxed text-muted-foreground wrap-anywhere">
               {post.description}
-            </p>
+            </p>}
             <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
               {post.language !== locale && (
                 <span>
                   {post.language === "zh" ? t.originalZh : t.originalEn}
                 </span>
               )}
-              <time dateTime={post.date}>{formatDate(post.date, locale)}</time>
+              <PublicationTime at={post.publishedAt} date={post.date} locale={locale} />
               <span>
                 {post.readingMinutes} {t.minRead}
               </span>

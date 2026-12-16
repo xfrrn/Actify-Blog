@@ -72,6 +72,7 @@ export type ContentRecord<K extends Kind = Kind> = {
   version: number;
   data: ContentData<K>;
   published: ContentData<K> | null;
+  firstPublished?: Partial<Record<"zh" | "en" | "project", string>>;
   deletedAt: string | null;
   updatedAt: string;
 };
@@ -101,7 +102,7 @@ export const emptyTranslation = (): Translation => ({
   title: "",
   description: "",
   content: "",
-  date: new Date().toISOString().slice(0, 10),
+  date: new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Shanghai" }),
   category: "",
   tags: [],
   cover: "",

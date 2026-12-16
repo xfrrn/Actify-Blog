@@ -20,6 +20,8 @@ await sql.query("UPDATE schedule SET due=now()");
 assert.equal((await Promise.all([publishDue(),publishDue()])).reduce((a,b)=>a+b),1);
 post=await getContent("posts",id);
 assert.equal(post.published.zh.title,draft.title);
+assert.ok(Date.parse(post.firstPublished.zh) < Date.parse(due), "Use actual release, not the original schedule");
+assert.equal(post.firstPublished.en,undefined);
 const stats=async()=>(await sql.query("SELECT reading_stats FROM content WHERE id=$1",[id])).rows[0].reading_stats;
 assert.deepEqual(await stats(),{zh:{wordCount:2,readingMinutes:1}});
 assert.equal(post.published.en,undefined);

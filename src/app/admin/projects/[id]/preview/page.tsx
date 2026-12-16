@@ -22,7 +22,7 @@ export default async function Preview({
     <LanguageProvider locale={locale}>
       <div className="draft-reading">
         <ProjectReading
-          item={{ ...entry.data, description: entry.data.description[locale] }}
+          item={{ ...entry.data, publishedAt: entry.firstPublished?.project, description: entry.data.description[locale] }}
           locale={locale}
           slug={entry.slug}
           edit={"/admin/projects/" + id}

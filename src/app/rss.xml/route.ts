@@ -39,7 +39,7 @@ export async function GET(request: Request) {
       <link>${url}</link>
       <guid isPermaLink="true">${url}</guid>
       <description>${escapeXml(post.description)}</description>
-      <pubDate>${new Date(post.date).toUTCString()}</pubDate>
+      <pubDate>${new Date(post.publishedAt || post.date).toUTCString()}</pubDate>
       ${[...(post.category ? [post.category] : []), ...post.tags].map((tag) => `<category>${escapeXml(tag)}</category>`).join("")}
     </item>`;
     })

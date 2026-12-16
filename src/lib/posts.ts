@@ -29,12 +29,19 @@ const postSettings = cache(async () => {
 });
 
 const fullTextSource = cache(async () => {
-  const [settings, entries] = await Promise.all([postSettings(), publishedContent("posts")]);
+  const [settings, entries] = await Promise.all([
+    postSettings(),
+    publishedContent("posts"),
+  ]);
   return { ...settings, entries };
 });
 
 type Card = Omit<Translation, "content">;
-type Entry<T> = { slug: string; published: Partial<Record<Locale, T>> };
+type Entry<T> = {
+  slug: string;
+  first_published?: Partial<Record<Locale, string>>;
+  published: Partial<Record<Locale, T>>;
+};
 export function selectPosts<T extends Card>(
   {
     entries,
@@ -44,15 +51,18 @@ export function selectPosts<T extends Card>(
   locale: Locale,
 ) {
   const translations = entries.flatMap((entry) =>
-    (Object.entries(entry.published) as [Locale, T][]).map(([language, post]) => ({
-      ...post,
-      ...postCategory(post.category, categories, locale),
-      tags: [...new Set(post.tags.map((k) => aliases.get(k) || k))],
-      languages: Object.keys(entry.published!),
-      slug: entry.slug,
-      language: language as Locale,
-      draft: false,
-    })),
+    (Object.entries(entry.published) as [Locale, T][]).map(
+      ([language, post]) => ({
+        ...post,
+        publishedAt: entry.first_published?.[language],
+        ...postCategory(post.category, categories, locale),
+        tags: [...new Set(post.tags.map((k) => aliases.get(k) || k))],
+        languages: Object.keys(entry.published!),
+        slug: entry.slug,
+        language: language as Locale,
+        draft: false,
+      }),
+    ),
   );
   return selectPostTranslations(translations, locale);
 }
@@ -71,7 +81,7 @@ export const postSource = cache(async (bodySlug = "") => {
     postSettings(),
     db.query<Entry<Listing>>(
       `
-      SELECT slug, CASE WHEN slug=$1 OR reading_stats IS NULL OR NOT
+      SELECT slug, first_published, CASE WHEN slug=$1 OR reading_stats IS NULL OR NOT
         (reading_stats ?& ARRAY(SELECT jsonb_object_keys(published)))
         THEN published ELSE
         (SELECT jsonb_object_agg(lang,(post - 'content') || jsonb_build_object('size', reading_stats -> lang))
@@ -83,8 +93,9 @@ export const postSource = cache(async (bodySlug = "") => {
   ]);
   return { ...settings, entries: rows };
 });
-export const getPostCards = cache(async (locale: Locale = "en", bodySlug = "") =>
-  selectPosts(await postSource(bodySlug), locale),
+export const getPostCards = cache(
+  async (locale: Locale = "en", bodySlug = "") =>
+    selectPosts(await postSource(bodySlug), locale),
 );
 export function withSize<T extends Listing>(post: T) {
   const { wordCount, readingMinutes } =
@@ -121,6 +132,8 @@ export const getPosts = cache(async (locale: Locale = "en") =>
 );
 export type Post = Awaited<ReturnType<typeof getPosts>>[number];
 export async function getPost(slug: string, locale: Locale = "en") {
-  const post = (await getPostCards(locale, slug)).find((post) => post.slug === slug);
+  const post = (await getPostCards(locale, slug)).find(
+    (post) => post.slug === slug,
+  );
   return post && "content" in post ? post : undefined;
 }

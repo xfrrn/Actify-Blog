@@ -2,6 +2,7 @@
 "use client";
 import { useLanguage } from "@/components/layout/language-provider";
 
+import { PublicationTime } from "@/components/blog/publication-time";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { ArrowUpRight } from "lucide-react";
@@ -45,6 +46,7 @@ interface Props {
   href?: string;
   description: string;
   dates?: string;
+  publishedAt?: string;
   tags: readonly string[];
   image?: string;
   video?: string;
@@ -65,13 +67,14 @@ export function ProjectCard({
   href,
   description,
   dates,
+  publishedAt,
   tags,
   image,
   video,
   links,
   className,
 }: Props) {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const media = video ? (
     <video src={video} autoPlay loop muted playsInline className="h-full w-full object-cover" />
   ) : (
@@ -122,6 +125,7 @@ export function ProjectCard({
           <div className="flex flex-col gap-1">
             {!hideHeading && <Heading className="font-semibold wrap-anywhere">{title}</Heading>}
             {dates && <time className="text-xs text-muted-foreground">{dates}</time>}
+            {publishedAt && <span className="text-xs text-muted-foreground"><PublicationTime at={publishedAt} locale={locale} label /></span>}
             {status && <Badge variant="secondary" className="mt-1 w-fit text-[11px]">{status === "Building" ? t.building : status === "Live" ? t.live : status === "Archived" ? t.archived : status}</Badge>}
           </div>
           {href && <Link

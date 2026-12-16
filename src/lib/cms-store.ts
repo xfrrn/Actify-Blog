@@ -16,6 +16,7 @@ import type {
   PostData,
   ProjectData,
 } from "./cms-types.ts";
+import type { Locale } from "./i18n";
 import type { PoolClient } from "pg";
 
 export class CmsError extends Error {
@@ -66,6 +67,7 @@ type Row = {
   version: number;
   data: PostData | ProjectData;
   published: PostData | ProjectData | null;
+  first_published: Partial<Record<Locale | "project", string>>;
   deleted_at: string | null;
   updated_at: string;
 };
@@ -78,6 +80,7 @@ function record<K extends Kind>(row: Row): ContentRecord<K> {
     version: row.version,
     data: row.data as ContentRecord<K>["data"],
     published: row.published as ContentRecord<K>["published"],
+    firstPublished: row.first_published,
     deletedAt: row.deleted_at,
     updatedAt: row.updated_at,
   };
@@ -286,6 +289,8 @@ export async function updateContent<K extends Kind>(
       const result = await db.query<Row>(
         `UPDATE content SET slug=$1, data=$2, published=$3, deleted_at=$4, locked=$5,
           version=version+1, updated_at=$6,
+          first_published=CASE WHEN $10::text IS NULL THEN first_published
+            ELSE jsonb_build_object($10::text,now()) || first_published END,
           reading_stats=CASE WHEN $8 THEN $9::jsonb ELSE reading_stats END
           WHERE id=$7 RETURNING *`,
         [
@@ -300,6 +305,7 @@ export async function updateContent<K extends Kind>(
           refreshStats && published
             ? readingStats(published as PostData)
             : null,
+          input.action === "publish" ? (kind === "projects" ? "project" : locale) : null,
         ],
       );
       if (published && ["publish", "unpublish"].includes(input.action))
@@ -325,9 +331,10 @@ export async function publishedContent<K extends Kind>(kind: K) {
       await database()
     ).query<{
       slug: string;
+      first_published: Row["first_published"];
       published: NonNullable<ContentRecord<K>["published"]>;
     }>(
-      "SELECT slug,published FROM content WHERE kind = $1 AND deleted_at IS NULL AND published IS NOT NULL",
+      "SELECT slug,published,first_published FROM content WHERE kind = $1 AND deleted_at IS NULL AND published IS NOT NULL",
       [kind],
     )
   ).rows;
@@ -346,7 +353,8 @@ export async function publishDue() {
       );
       for (const { locale } of jobs.rows) {
         const result = await db.query(
-          `UPDATE content c SET published=coalesce(c.published,'{}'::jsonb)||jsonb_build_object(s.locale,s.snapshot),locked=true,version=version+1,updated_at=$3
+          `UPDATE content c SET first_published=jsonb_build_object(s.locale,now()) || c.first_published,
+          published=coalesce(c.published,'{}'::jsonb)||jsonb_build_object(s.locale,s.snapshot),locked=true,version=version+1,updated_at=$3
         FROM schedule s WHERE c.id=s.content_id AND c.id=$1 AND s.locale=$2 AND c.slug=s.slug AND c.data->s.locale=s.snapshot AND c.deleted_at IS NULL AND c.kind='posts' RETURNING c.version,c.published`,
           [id, locale, new Date().toISOString()],
         );

@@ -60,6 +60,7 @@ export function ProjectGrid({
                 status={project.status}
                 description={project.description}
                 dates={project.dates}
+                publishedAt={project.publishedAt}
                 tags={project.technologies}
                 image={project.image}
                 video={project.video}

@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
+import { PublicationTime } from "@/components/blog/publication-time";
 import Link from "next/link";
 import { Pixel } from "./frame";
 import { formatDate } from "@/lib/utils";
@@ -15,6 +16,7 @@ export type Story = Pick<
   | "coverAlt"
   | "category"
   | "date"
+  | "publishedAt"
   | "title"
   | "description"
   | "tags"
@@ -31,6 +33,10 @@ export function Stories({
   notes?: boolean;
 }) {
   return posts.map((post, i) => {
+    // A note's generated excerpt often begins with the entire first paragraph.
+    const excerpt = notes && post.description.startsWith(post.title + " ")
+      ? post.description.slice(post.title.length).trimStart()
+      : post.description;
     const card = (
       <Link
         key={post.slug}
@@ -46,10 +52,16 @@ export function Stories({
         <div lang={post.language}>
           <div className="byline flex-wrap">
             {post.category && <b>{post.category}</b>}
-            <time dateTime={post.date}>{formatDate(post.date, locale)}</time>
+            <PublicationTime at={post.publishedAt} date={post.date} locale={locale} />
           </div>
-          <h3>{post.title}</h3>
-          <p className="line-clamp-2">{post.description}</p>
+          {notes && excerpt !== post.title && excerpt.startsWith(post.title) ? (
+            <h3 className="line-clamp-3">{excerpt}</h3>
+          ) : (
+            <>
+              <h3>{post.title}</h3>
+              {excerpt && excerpt !== post.title && <p className="line-clamp-2">{excerpt}</p>}
+            </>
+          )}
         </div>
       </Link>
     );

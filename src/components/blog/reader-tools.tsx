@@ -9,8 +9,6 @@ import {
   Copy,
   Link2,
   ListTree,
-  Minus,
-  Plus,
   X,
 } from "lucide-react";
 import type { PostContentMetadata } from "@/lib/remark-code-meta";
@@ -64,8 +62,7 @@ export function CopyPage({ zh }: { zh: boolean }) {
 type Props = { slug: string; cn: boolean; toc: PostContentMetadata["toc"]; preview?: boolean };
 type Photo = { src: string; alt: string };
 export function ReaderTools({ cn, slug, toc, preview = false }: Props) {
-  const [size, set] = useState(17),
-    [offset, resume] = useState(0),
+  const [offset, resume] = useState(0),
     [active, select] = useState(""),
     [status, say] = useState("");
   const tools = useRef<HTMLDivElement>(null),
@@ -85,8 +82,6 @@ export function ReaderTools({ cn, slug, toc, preview = false }: Props) {
           const last = Number(localStorage.getItem(key)) || 0;
           const jump = location.hash === "#resume" && last > 150;
           resume(location.hash ? 0 : last);
-          const font = Number(localStorage.getItem("lake-font")) || 17;
-          set(Math.min(25, Math.max(14, font)));
           if (jump) restore = requestAnimationFrame(() => scrollTo(0, last));
         } catch {}
     });
@@ -124,14 +119,6 @@ export function ReaderTools({ cn, slug, toc, preview = false }: Props) {
       root.removeEventListener("click", click);
     };
   }, [slug, cn, preview]);
-
-  useEffect(() => {
-    const root = tools.current?.closest<HTMLElement>(".reading");
-    const article = root?.querySelector<HTMLElement>("[data-prose]");
-    if (!article || !root) return;
-    if (size !== 17) article.style.fontSize = size + "px";
-    else article.style.removeProperty("font-size");
-  }, [size, slug]);
 
   useEffect(() => {
     const root = tools.current?.closest<HTMLElement>(".reading");
@@ -207,15 +194,8 @@ export function ReaderTools({ cn, slug, toc, preview = false }: Props) {
     }
   }, [status]);
 
-  function resize(font: number) {
-    set(font);
-    if (!preview)
-      try {
-        localStorage.setItem("lake-font", String(font));
-      } catch {}
-  }
   return (
-    <aside className="read-rail">
+    <div className="read-rail" role={wide ? "complementary" : undefined}>
       <div ref={tools} className="read-tools">
         {wide && (
           <details className="read-outline" ref={outline}>
@@ -243,29 +223,6 @@ export function ReaderTools({ cn, slug, toc, preview = false }: Props) {
             </nav>
           </details>
         )}
-        <div className="read-font">
-          <button
-            disabled={size <= 14}
-            aria-label={cn ? "减小字号" : "Smaller text"}
-            onClick={() => resize(size - 1)}
-          >
-            <Minus size={14} />
-          </button>
-          <button
-            aria-label={cn ? "恢复默认字号" : "Reset text size"}
-            title={cn ? "恢复默认字号" : "Reset text size"}
-            onClick={() => resize(17)}
-          >
-            Aa <span>{size}</span>
-          </button>
-          <button
-            disabled={size >= 25}
-            aria-label={cn ? "增大字号" : "Larger text"}
-            onClick={() => resize(size + 1)}
-          >
-            <Plus size={14} />
-          </button>
-        </div>
         {wide && !preview && (
           <a className="rail-comments" href="#comments">
             {cn ? "前往评论" : "Jump to comments"} ↓
@@ -290,7 +247,7 @@ export function ReaderTools({ cn, slug, toc, preview = false }: Props) {
         </div>
       )}
       <ImageViewer key={slug} cn={cn} />
-    </aside>
+    </div>
   );
 }
 

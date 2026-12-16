@@ -50,6 +50,20 @@ export async function database() {
       id serial PRIMARY KEY,content_id text NOT NULL REFERENCES content(id) ON DELETE CASCADE,
       locale text NOT NULL CHECK(locale IN ('zh','en')),version integer NOT NULL, reason text NOT NULL,snapshot jsonb NOT NULL,created_at timestamptz NOT NULL DEFAULT now());
     CREATE INDEX IF NOT EXISTS revisions_lookup ON revisions(content_id,locale,id DESC);
+    -- Keep publication history separate from editable snapshots and draft timestamps.
+    DO $migration$
+    BEGIN
+      IF NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid='content'::regclass
+          AND attname='first_published' AND NOT attisdropped) THEN
+        ALTER TABLE content ADD COLUMN first_published jsonb NOT NULL DEFAULT '{}';
+        UPDATE content c SET first_published=history.times
+        FROM (SELECT content_id,jsonb_object_agg(locale,first_at) AS times
+          FROM (SELECT content_id,locale,min(created_at) AS first_at FROM revisions
+            WHERE reason='publish' GROUP BY content_id,locale) firsts
+          GROUP BY content_id) history
+        WHERE c.id=history.content_id AND c.kind='posts';
+      END IF;
+    END $migration$;
     CREATE TABLE IF NOT EXISTS schedule(
       content_id text NOT NULL REFERENCES content(id) ON DELETE CASCADE,locale text NOT NULL CHECK(locale IN ('zh','en')),
       due timestamptz NOT NULL,slug text NOT NULL,snapshot jsonb NOT NULL,error text, PRIMARY KEY(content_id,locale));
