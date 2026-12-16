@@ -1,0 +1,110 @@
+import { postCategory } from "./categories";
+import { database } from "./cms-db";
+import { siteConfig } from "./site-config";
+import type { ContentSummary, ContentRecord, Kind } from "./cms-types";
+
+export type LibraryPage = {
+  items: ContentSummary[];
+  total: number;
+  categories: string[];
+};
+
+// Keep the legacy category aliases and hidden categories visible to editors.
+// A label in the recycle bin can still match a filter, but cannot add an option.
+async function categoryOptions(filter: string) {
+  const db = await database();
+  const [{ settings }, { rows }] = await Promise.all([
+    siteConfig(),
+    db.query<{ value: string; active: boolean }>(`
+      SELECT DISTINCT unnest(ARRAY[data#>>'{zh,category}',data#>>'{en,category}']) AS value,
+             deleted_at IS NULL AS active
+      FROM content WHERE kind='posts'`),
+  ]);
+  const names = new Set<string>();
+  const matches = new Set<string>();
+  for (const { value, active } of rows) {
+    if (!value) continue;
+    const label = postCategory(value, settings.categories, "zh", true).category;
+    if (active && label) names.add(label);
+    if (filter && label === filter) matches.add(value);
+  }
+  return { categories: [...names].sort(), matches: [...matches] };
+}
+
+const columns = `id, kind, slug, version, updated_at AS "updatedAt", deleted_at AS "deletedAt"`;
+const postCards = `published IS NOT NULL AS published,
+  coalesce(nullif(data#>>'{zh,title}',''), nullif(data#>>'{en,title}',''),'未命名文章') AS name,
+  coalesce(nullif(data#>>'{zh,cover}',''),data#>>'{en,cover}') AS image,
+  CASE WHEN published ? 'zh' THEN '已发布' WHEN data ? 'zh' THEN '草稿' ELSE '未创建' END AS zh,
+  CASE WHEN published ? 'en' THEN '已发布' WHEN data ? 'en' THEN '草稿' ELSE '未创建' END AS en`;
+const projectCards = `published IS NOT NULL AS published, coalesce(nullif(data->>'name',''),'未命名作品') AS name,
+  data->>'image' AS image, (data->>'featured')::boolean AS featured`;
+
+export async function libraryPage(
+  kind: Kind,
+  params = new URLSearchParams(),
+  page = 1,
+): Promise<LibraryPage> {
+  return listPage(kind, params, page, true);
+}
+
+export async function listPage<Cards extends boolean>(
+  kind: Kind,
+  params: URLSearchParams,
+  page: number,
+  cards: Cards,
+) {
+  type Item = Cards extends true ? ContentSummary : ContentRecord;
+  const db = await database();
+  const status = params.get("status");
+  const q = params.get("q") || "";
+  const filter = kind === "posts" ? params.get("category") || "" : "";
+  const locale = params.get("locale");
+  const options =
+    kind === "posts"
+      ? categoryOptions(filter)
+      : { categories: [], matches: [] };
+  const matches = filter ? (await options).matches : null;
+  // Check title, language, publication and category on the SAME translation.
+  // Avoid detoasting draft and published JSON for the default, unfiltered page.
+  const posts = `EXISTS (SELECT 1 FROM (VALUES ('zh'),('en')) AS t(lang)
+    WHERE data ? lang AND ($3::text IS NULL OR lang=$3)
+    AND ($4::text[] IS NULL OR data->lang->>'category'=ANY($4))
+    AND ($5='' OR strpos(lower(data->lang->>'title'),lower($5))>0)
+    AND ($2!='published' OR published ? lang)
+    AND ($2!='draft' OR data->lang IS DISTINCT FROM published->lang))`;
+  const projects = `($2!='published' OR published IS NOT NULL)
+    AND ($2!='draft' OR data IS DISTINCT FROM published)
+    AND ($5='' OR strpos(lower(data->>'name'),lower($5))>0)`;
+  const projection = cards
+    ? kind === "posts"
+      ? postCards
+      : projectCards
+    : "locked, data, published";
+  // Materialize IDs only. Even the full-record API reads bodies for at most one page.
+  const [
+    { categories },
+    {
+      rows: [result],
+    },
+  ] = await Promise.all([
+    options,
+    db.query<{ total: number; items: Item[] }>(
+      `
+      WITH hits AS (
+        SELECT id, updated_at FROM content
+        WHERE kind=$1 AND (deleted_at IS NOT NULL)=($2='trash')
+        AND CASE WHEN $1='projects' THEN ${projects}
+                 WHEN $3::text IS NULL AND $4::text[] IS NULL AND $5='' AND $2 NOT IN ('draft','published') THEN true
+                 ELSE ${posts} END
+      ), batch AS (SELECT id FROM hits ORDER BY updated_at DESC,id DESC LIMIT 20 OFFSET $6)
+      SELECT (SELECT count(*)::int FROM hits) AS total,
+             coalesce((SELECT json_agg(item) FROM (
+               SELECT ${columns}, ${projection} FROM content JOIN batch USING (id)
+               ORDER BY updated_at DESC,id DESC
+             ) item),'[]'::json) AS items`,
+      [kind, status || "all", locale || null, matches, q, (page - 1) * 20],
+    ),
+  ]);
+  return { ...result, categories };
+}

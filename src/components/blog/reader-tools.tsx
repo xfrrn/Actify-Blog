@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useLayoutEffect } from "react";
 import {
   Check,
   ChevronLeft,
@@ -67,11 +67,8 @@ export function ReaderTools({ cn, slug, toc, preview = false }: Props) {
   const [size, set] = useState(17),
     [offset, resume] = useState(0),
     [active, select] = useState(""),
-    [status, say] = useState(""),
-    [slides, images] = useState<Photo[]>([]),
-    [index, slide] = useState(0);
-  const box = useRef<HTMLDialogElement>(null),
-    tools = useRef<HTMLDivElement>(null),
+    [status, say] = useState("");
+  const tools = useRef<HTMLDivElement>(null),
     outline = useRef<HTMLDetailsElement>(null);
   const wide = toc.length >= 2;
 
@@ -93,7 +90,7 @@ export function ReaderTools({ cn, slug, toc, preview = false }: Props) {
           if (jump) restore = requestAnimationFrame(() => scrollTo(0, last));
         } catch {}
     });
-    let position = scrollY;
+    let position = 0;
     let moved = false;
     const track = () => {
       position = scrollY;
@@ -104,14 +101,6 @@ export function ReaderTools({ cn, slug, toc, preview = false }: Props) {
       moved = false;
       savePosition(key, Math.round(position));
     };
-    const pics = Array.from(
-      root.querySelectorAll<HTMLImageElement>("img[data-zoom], [data-prose] img:not(a img)"),
-    );
-    const zoom = (t: HTMLImageElement) => {
-      images(pics.map((p) => ({ src: p.currentSrc || p.src, alt: p.alt })));
-      slide(pics.indexOf(t));
-      box.current?.showModal();
-    };
     const click = (e: MouseEvent) => {
       const t = e.target;
       if (t instanceof HTMLAnchorElement && t.hasAttribute("data-paragraph")) {
@@ -120,59 +109,19 @@ export function ReaderTools({ cn, slug, toc, preview = false }: Props) {
           .then(() => say(cn ? "段落链接已复制" : "Paragraph link copied"))
           .catch(() => {});
       }
-      if (t instanceof HTMLImageElement && pics.includes(t)) zoom(t);
     };
-    const keydown = (e: KeyboardEvent) => {
-      const t = e.target;
-      if (
-        t instanceof HTMLImageElement &&
-        pics.includes(t) &&
-        (e.key === "Enter" || e.key === " ")
-      ) {
-        e.preventDefault();
-        zoom(t);
-      }
-    };
-    for (const p of pics) {
-      p.tabIndex = 0;
-      p.setAttribute("role", "button");
-      p.setAttribute("aria-label", (cn ? "放大图片 " : "Enlarge image ") + p.alt);
-    }
-    const anchors = preview
-      ? []
-      : Array.from(article.querySelectorAll("p")).map((p, i) => {
-          p.id = "para-" + (i + 1);
-          const a = document.createElement("a");
-          a.href = "#" + p.id;
-          a.textContent = "¶";
-          a.title = cn ? "复制段落链接" : "Copy paragraph link";
-          a.setAttribute("aria-label", a.title);
-          a.dataset.paragraph = "";
-          p.append(a);
-          return a;
-        });
-    if (/^#para-\d+$/.test(location.hash))
-      document.getElementById(location.hash.slice(1))?.scrollIntoView();
     if (!preview) {
       addEventListener("scroll", track, { passive: true });
       addEventListener("pagehide", save);
     }
     root.addEventListener("click", click);
-    root.addEventListener("keydown", keydown);
     return () => {
       cancelAnimationFrame(frame);
       cancelAnimationFrame(restore);
       removeEventListener("scroll", track);
       removeEventListener("pagehide", save);
       save();
-      anchors.forEach((a) => a.remove());
-      for (const p of pics) {
-        p.removeAttribute("tabindex");
-        p.removeAttribute("role");
-        p.removeAttribute("aria-label");
-      }
       root.removeEventListener("click", click);
-      root.removeEventListener("keydown", keydown);
     };
   }, [slug, cn, preview]);
 
@@ -180,7 +129,8 @@ export function ReaderTools({ cn, slug, toc, preview = false }: Props) {
     const root = tools.current?.closest<HTMLElement>(".reading");
     const article = root?.querySelector<HTMLElement>("[data-prose]");
     if (!article || !root) return;
-    article.style.fontSize = size + "px";
+    if (size !== 17) article.style.fontSize = size + "px";
+    else article.style.removeProperty("font-size");
   }, [size, slug]);
 
   useEffect(() => {
@@ -191,10 +141,10 @@ export function ReaderTools({ cn, slug, toc, preview = false }: Props) {
     const list = outline.current;
     if (!list) return;
     let wasWide: boolean | undefined;
-    const adapt = () => {
+    const adapt = ([entry]: ResizeObserverEntry[]) => {
       // Opening the outline changes the container height. Do not undo that user choice.
-      const next = root.clientWidth >= 890;
-      if (next !== wasWide) list.open = next;
+      const next = entry.contentRect.width >= 890;
+      if (next !== wasWide && (wasWide !== undefined || next)) list.open = next;
       wasWide = next;
     };
     const heads = Array.from(article.querySelectorAll<HTMLElement>("h2[id],h3[id]"));
@@ -231,8 +181,6 @@ export function ReaderTools({ cn, slug, toc, preview = false }: Props) {
       for (const heading of heads) observer.observe(heading);
     };
     list.addEventListener("toggle", watch);
-    adapt();
-    watch();
     window.addEventListener("resize", watch);
     const resize = new ResizeObserver(adapt);
     resize.observe(root);
@@ -266,8 +214,6 @@ export function ReaderTools({ cn, slug, toc, preview = false }: Props) {
         localStorage.setItem("lake-font", String(font));
       } catch {}
   }
-  const move = (n: number) => slide((i) => (i + n + slides.length) % slides.length);
-  const current = slides[index];
   return (
     <aside className="read-rail">
       <div ref={tools} className="read-tools">
@@ -343,38 +289,86 @@ export function ReaderTools({ cn, slug, toc, preview = false }: Props) {
           {status}
         </div>
       )}
-      <dialog
-        aria-label={cn ? "图片预览" : "Image preview"}
-        ref={box}
-        className="read-zoom"
-        onClose={() => images([])}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowLeft") move(-1);
-          if (e.key === "ArrowRight") move(1);
-        }}
-        onClick={(e) => {
-          if (e.target === e.currentTarget || e.target instanceof HTMLImageElement)
-            box.current?.close();
-        }}
-      >
-        <button aria-label={cn ? "关闭" : "Close"} onClick={() => box.current?.close()}>
-          <X />
-        </button>
-        {current && <img src={current.src} alt={current.alt} />}
-        {slides.length > 1 && (
-          <div>
-            <button aria-label={cn ? "上一张" : "Previous"} onClick={() => move(-1)}>
-              <ChevronLeft />
-            </button>
-            <span>
-              {index + 1} / {slides.length}
-            </span>
-            <button aria-label={cn ? "下一张" : "Next"} onClick={() => move(1)}>
-              <ChevronRight />
-            </button>
-          </div>
-        )}
-      </dialog>
+      <ImageViewer key={slug} cn={cn} />
     </aside>
+  );
+}
+
+// Changing the photograph must not reconcile the entire article outline.
+function ImageViewer({ cn }: { cn: boolean }) {
+  const box = useRef<HTMLDialogElement>(null);
+  const [slides, images] = useState<Photo[]>([]);
+  const [index, slide] = useState(0);
+  useLayoutEffect(() => {
+    if (slides.length && box.current && !box.current.open) box.current.showModal();
+  }, [slides]);
+  useEffect(() => {
+    const root = box.current?.closest<HTMLElement>(".reading");
+    if (!root) return;
+    const pics = Array.from(
+      root.querySelectorAll<HTMLImageElement>("img[data-zoom], [data-prose] img:not(a img)"),
+    );
+    const activate = (e: MouseEvent | KeyboardEvent) => {
+      const t = e.target;
+      if (!(t instanceof HTMLImageElement) || !pics.includes(t)) return;
+      if ("key" in e && e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      images(pics.map((p) => ({ src: p.currentSrc || p.src, alt: p.alt })));
+      slide(pics.indexOf(t));
+    };
+    for (const p of pics) {
+      p.tabIndex = 0;
+      p.setAttribute("role", "button");
+      p.setAttribute("aria-label", (cn ? "放大图片 " : "Enlarge image ") + p.alt);
+    }
+    root.addEventListener("click", activate);
+    root.addEventListener("keydown", activate);
+    return () => {
+      for (const p of pics) {
+        p.removeAttribute("tabindex");
+        p.removeAttribute("role");
+        p.removeAttribute("aria-label");
+      }
+      root.removeEventListener("click", activate);
+      root.removeEventListener("keydown", activate);
+    };
+  }, [cn]);
+  const move = (n: number) => slide((i) => (i + n + slides.length) % slides.length);
+  const current = slides[index];
+  return (
+    <dialog
+      aria-label={cn ? "图片预览" : "Image preview"}
+      ref={box}
+      className="read-zoom"
+      onClose={(e) => {
+        if (!e.currentTarget.open) images([]);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowLeft") move(-1);
+        if (e.key === "ArrowRight") move(1);
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget || e.target instanceof HTMLImageElement)
+          box.current?.close();
+      }}
+    >
+      <button aria-label={cn ? "关闭" : "Close"} onClick={() => box.current?.close()}>
+        <X />
+      </button>
+      {current && <img src={current.src} alt={current.alt} />}
+      {slides.length > 1 && (
+        <div>
+          <button aria-label={cn ? "上一张" : "Previous"} onClick={() => move(-1)}>
+            <ChevronLeft />
+          </button>
+          <span>
+            {index + 1} / {slides.length}
+          </span>
+          <button aria-label={cn ? "下一张" : "Next"} onClick={() => move(1)}>
+            <ChevronRight />
+          </button>
+        </div>
+      )}
+    </dialog>
   );
 }

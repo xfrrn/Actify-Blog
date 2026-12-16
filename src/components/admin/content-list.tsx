@@ -1,11 +1,11 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 import { Pixel } from "@/components/lake/frame";
-import { swapLayout, usePaneMotion } from "@/components/layout/motion";
+import { swapLibrary, usePaneMotion } from "@/components/layout/motion";
 import { LayoutGrid, List } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import {
   Plus,
   ArrowUpRight,
@@ -14,6 +14,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import type { LibraryPage } from "@/lib/admin-library";
 import type { Kind, ContentRecord, ContentSummary } from "@/lib/cms-types";
 import { adminApi, jsonBody, message } from "./api";
 
@@ -57,14 +58,26 @@ export function Pagination({
     </div>
   );
 }
-export function ContentList({ kind }: { kind: Kind }) {
+// History navigation can restore a previously rendered RSC snapshot.
+const displayed = new WeakSet<LibraryPage>();
+const date = new Intl.DateTimeFormat("zh-CN", {
+  timeZone: "Asia/Shanghai",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+export function ContentList({
+  kind,
+  initial,
+}: {
+  kind: Kind;
+  initial: LibraryPage;
+}) {
   const router = useRouter();
   const [cards, layout] = useState(kind === "projects");
-  const [result, setResult] = useState<{
-    items: ContentSummary[];
-    total: number;
-    categories: string[];
-  }>({ items: [], total: 0, categories: [] });
+  const [result, setResult] = useState(initial);
   const [q, setQ] = useState("");
   const collection = usePaneMotion<HTMLDivElement>(result);
   const [status, setStatus] = useState("all");
@@ -72,11 +85,11 @@ export function ContentList({ kind }: { kind: Kind }) {
   const [locale, setLocale] = useState("");
   const [page, setPage] = useState(1);
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
-  const request = useRef(0);
+  const request = useRef<AbortController | null>(null);
   const cancelLoad = useCallback(() => {
-    ++request.current;
+    request.current?.abort();
   }, []);
   const previousSearch = useRef(q);
   const query = new URLSearchParams({
@@ -88,21 +101,29 @@ export function ContentList({ kind }: { kind: Kind }) {
     page: String(page),
   }).toString();
   const load = useCallback(async () => {
-    const sequence = ++request.current;
+    cancelLoad();
+    const controller = new AbortController();
+    request.current = controller;
     setLoading(true);
     try {
-      const value = await adminApi<typeof result>(`${kind}?${query}`);
-      if (sequence === request.current) {
+      const value = await adminApi<LibraryPage>(`${kind}?${query}`, {
+        signal: controller.signal,
+      });
+      if (!controller.signal.aborted) {
         setResult(value);
         setError("");
       }
     } catch (error) {
-      if (sequence === request.current) setError(message(error));
+      if (!controller.signal.aborted) setError(message(error));
     } finally {
-      if (sequence === request.current) setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
-  }, [kind, query]);
+  }, [kind, query, cancelLoad]);
   useEffect(() => {
+    if (!displayed.has(initial)) {
+      displayed.add(initial);
+      return cancelLoad;
+    }
     const typing = !!q && previousSearch.current !== q;
     previousSearch.current = q;
     const timer = setTimeout(() => void load(), typing ? 180 : 0);
@@ -110,7 +131,7 @@ export function ContentList({ kind }: { kind: Kind }) {
       cancelLoad();
       clearTimeout(timer);
     };
-  }, [load, cancelLoad, q]);
+  }, [load, cancelLoad, q, initial]);
   async function create() {
     setBusy(true);
     try {
@@ -121,25 +142,28 @@ export function ContentList({ kind }: { kind: Kind }) {
       setBusy(false);
     }
   }
-  async function change(entry: ContentSummary, action: "trash" | "restore") {
-    if (
-      action === "trash" &&
-      !confirm("移入回收站后将从网站撤下，之后可以恢复为草稿。确定继续吗？")
-    )
-      return;
-    setBusy(true);
-    try {
-      await adminApi(
-        `${kind}/${entry.id}`,
-        jsonBody({ version: entry.version, action }),
-      );
-      await load();
-    } catch (error) {
-      setError(message(error));
-    } finally {
-      setBusy(false);
-    }
-  }
+  const change = useCallback(
+    async (entry: ContentSummary, action: "trash" | "restore") => {
+      if (
+        action === "trash" &&
+        !confirm("移入回收站后将从网站撤下，之后可以恢复为草稿。确定继续吗？")
+      )
+        return;
+      setBusy(true);
+      try {
+        await adminApi(
+          `${kind}/${entry.id}`,
+          jsonBody({ version: entry.version, action }),
+        );
+        await load();
+      } catch (error) {
+        setError(message(error));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [kind, load],
+  );
   const title = kind === "posts" ? "文章" : "作品";
   return (
     <div className="admin-page">
@@ -233,7 +257,7 @@ export function ContentList({ kind }: { kind: Kind }) {
             title="列表视图"
             aria-label="列表视图"
             aria-pressed={!cards}
-            onClick={() => cards && swapLayout("library", () => layout(false))}
+            onClick={() => cards && swapLibrary(collection.current, () => layout(false))}
           >
             <List size={17} />
           </button>
@@ -241,7 +265,7 @@ export function ContentList({ kind }: { kind: Kind }) {
             title="卡片视图"
             aria-label="卡片视图"
             aria-pressed={cards}
-            onClick={() => !cards && swapLayout("library", () => layout(true))}
+            onClick={() => !cards && swapLibrary(collection.current, () => layout(true))}
           >
             <LayoutGrid size={17} />
           </button>
@@ -268,88 +292,7 @@ export function ContentList({ kind }: { kind: Kind }) {
         aria-busy={loading}
         className={cards ? "library-cards" : "library-list"}
       >
-        {result.items.map((entry, index) => {
-          const { name, image: art } = entry;
-          return (
-            <div
-              key={entry.id}
-              className="group flex flex-col items-start gap-4 py-6 sm:flex-row sm:flex-wrap sm:items-center"
-            >
-              <Link
-                href={"/admin/" + kind + "/" + entry.id}
-                aria-label={"打开" + name}
-                className="shelf-art"
-              >
-                {art ? (
-                  <img src={art} alt="" loading="lazy" decoding="async" />
-                ) : (
-                  <Pixel kind={[1, 6, 0, 7][index % 4]} />
-                )}
-              </Link>
-              <div className="min-w-0 w-full flex-1 sm:w-auto sm:basis-[220px]">
-                <Link
-                  href={`/admin/${kind}/${entry.id}`}
-                  className="text-base font-medium tracking-tight break-words hover:underline underline-offset-4"
-                >
-                  {name}
-                </Link>
-                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                  {entry.kind === "posts" ? (
-                    (["zh", "en"] as const).map((lang) => (
-                      <span key={lang}>
-                        {lang === "zh" ? "中文" : "EN"} · {entry[lang]}
-                      </span>
-                    ))
-                  ) : (
-                    <>
-                      <span>{entry.published ? "已公开" : "草稿"}</span>
-                      {entry.featured && <span>首页精选</span>}
-                    </>
-                  )}
-                  <time dateTime={entry.updatedAt}>
-                    {new Date(entry.updatedAt).toLocaleString("zh-CN", {
-                      month: "2-digit",
-                      day: "2-digit",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </time>
-                </div>
-              </div>
-              <div className="flex items-center gap-3 text-xs">
-                <Link
-                  href={`/admin/${kind}/${entry.id}`}
-                  className="hover:underline"
-                >
-                  编辑
-                </Link>
-                {entry.published && (
-                  <a
-                    href={
-                      kind === "posts"
-                        ? `/blog/${entry.slug}`
-                        : `/projects/${entry.slug}`
-                    }
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={`查看${name}`}
-                  >
-                    <ArrowUpRight className="size-4" />
-                  </a>
-                )}
-                <button
-                  disabled={busy}
-                  className="text-muted-foreground hover:text-foreground disabled:opacity-50"
-                  onClick={() =>
-                    change(entry, entry.deletedAt ? "restore" : "trash")
-                  }
-                >
-                  {entry.deletedAt ? "恢复为草稿" : "移入回收站"}
-                </button>
-              </div>
-            </div>
-          );
-        })}
+        <LibraryRows items={result.items} busy={busy} change={change} />
       </div>
       {!result.items.length && !error && (
         <div className="py-20 text-center">
@@ -370,3 +313,87 @@ export function ContentList({ kind }: { kind: Kind }) {
     </div>
   );
 }
+
+const LibraryRows = memo(function LibraryRows({
+  items,
+  busy,
+  change,
+}: {
+  items: ContentSummary[];
+  busy: boolean;
+  change: (entry: ContentSummary, action: "trash" | "restore") => void;
+}) {
+  return items.map((entry, index) => {
+    const { kind, name, image: art } = entry;
+    const updated = Date.parse(entry.updatedAt);
+    return (
+      <div
+        key={entry.id}
+        className="group flex flex-col items-start gap-4 py-6 sm:flex-row sm:flex-wrap sm:items-center"
+      >
+        <Link
+          href={"/admin/" + kind + "/" + entry.id}
+          aria-label={"打开" + name}
+          className="shelf-art"
+        >
+          {art ? (
+            <img src={art} alt="" loading="lazy" decoding="async" />
+          ) : (
+            <Pixel kind={[1, 6, 0, 7][index % 4]} />
+          )}
+        </Link>
+        <div className="min-w-0 w-full flex-1 sm:w-auto sm:basis-[220px]">
+          <Link
+            href={`/admin/${kind}/${entry.id}`}
+            className="text-base font-medium tracking-tight break-words hover:underline underline-offset-4"
+          >
+            {name}
+          </Link>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            {entry.kind === "posts" ? (
+              (["zh", "en"] as const).map((lang) => (
+                <span key={lang}>
+                  {lang === "zh" ? "中文" : "EN"} · {entry[lang]}
+                </span>
+              ))
+            ) : (
+              <>
+                <span>{entry.published ? "已公开" : "草稿"}</span>
+                {entry.featured && <span>首页精选</span>}
+              </>
+            )}
+            <time dateTime={entry.updatedAt}>
+              {Number.isFinite(updated) ? date.format(updated) : "日期未知"}
+            </time>
+          </div>
+        </div>
+        <div className="flex items-center gap-3 text-xs">
+          <Link href={`/admin/${kind}/${entry.id}`} className="hover:underline">
+            编辑
+          </Link>
+          {entry.published && (
+            <a
+              href={
+                kind === "posts"
+                  ? `/blog/${entry.slug}`
+                  : `/projects/${entry.slug}`
+              }
+              target="_blank"
+              rel="noreferrer"
+              aria-label={`查看${name}`}
+            >
+              <ArrowUpRight className="size-4" />
+            </a>
+          )}
+          <button
+            disabled={busy}
+            className="text-muted-foreground hover:text-foreground disabled:opacity-50"
+            onClick={() => change(entry, entry.deletedAt ? "restore" : "trash")}
+          >
+            {entry.deletedAt ? "恢复为草稿" : "移入回收站"}
+          </button>
+        </div>
+      </div>
+    );
+  });
+});

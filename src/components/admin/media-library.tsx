@@ -54,12 +54,15 @@ export function MediaLibrary({
     if (pending) confirmation.current?.showModal();
   }, [pending]);
   const input = useRef<HTMLInputElement>(null);
-  const request = useRef(0);
+  const request = useRef<AbortController | null>(null);
+  const previousQuery = useRef(query);
   const cancelLoad = useCallback(() => {
-    ++request.current;
+    request.current?.abort();
   }, []);
   const load = useCallback(async () => {
-    const sequence = ++request.current;
+    cancelLoad();
+    const controller = new AbortController();
+    request.current = controller;
     try {
       const result = await adminApi<{
         items: Media[];
@@ -67,8 +70,9 @@ export function MediaLibrary({
         folders: string[];
       }>(
         `media?page=${page}&q=${encodeURIComponent(query)}&unused=${unused}&folder=${encodeURIComponent(folder)}`,
+        { signal: controller.signal },
       );
-      if (sequence === request.current) {
+      if (!controller.signal.aborted) {
         if (folder && !result.folders.includes(folder)) {
           selectFolder("");
           setPage(1);
@@ -80,13 +84,18 @@ export function MediaLibrary({
         setTotal(result.total);
       }
     } catch (error) {
-      if (sequence === request.current) setError(message(error));
+      if (!controller.signal.aborted) setError(message(error));
     }
-  }, [page, query, unused, folder]);
+  }, [page, query, unused, folder, cancelLoad]);
   useEffect(() => {
-    void load();
-    return cancelLoad;
-  }, [load, cancelLoad]);
+    const typing = query && previousQuery.current !== query;
+    previousQuery.current = query;
+    const timer = setTimeout(load, typing ? 180 : 0);
+    return () => {
+      clearTimeout(timer);
+      cancelLoad();
+    };
+  }, [load, cancelLoad, query]);
   async function remove() {
     if (!pending || pending.uses !== 0 || deleting || busy || onSelect) return;
     setDeleting(true);

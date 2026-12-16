@@ -212,14 +212,18 @@ export async function PostReading({
         )}
       </Hero>
       <div className="read-sheet" data-outline={toc.length >= 2 || undefined}>
-        <ReaderTools slug={slug} cn={zh} toc={toc} preview={!!edit} />
+        <ReaderTools slug={slug} cn={zh} toc={toc.map(({ id, title, depth }) => ({ id, title, depth }))} preview={!!edit} />
         <div className="read-text">
           <article
             data-prose
             lang={locale}
             className="prose max-w-none dark:prose-invert wrap-anywhere"
           >
-            <MarkdownBody content={post.content} images={sizes} />
+            <MarkdownBody
+              content={post.content}
+              images={sizes}
+              paragraphLabel={edit ? undefined : zh ? "复制段落链接" : "Copy paragraph link"}
+            />
           </article>
           {!!post.tags.length && (
             <div className="read-tags">
@@ -315,7 +319,7 @@ export async function ProjectReading({
         {!p.github && (!p.demo || archived) && p.technologies.join(" · ")}
       </Hero>
       <div className="read-sheet" data-outline={toc.length >= 2 || undefined}>
-        <ReaderTools slug={"project:" + slug} cn={zh} toc={toc} preview={!!edit} />
+        <ReaderTools slug={"project:" + slug} cn={zh} toc={toc.map(({ id, title, depth }) => ({ id, title, depth }))} preview={!!edit} />
         <div className="read-text">
           {archived && p.archivedReason && <p className="read-notice">{p.archivedReason}</p>}
           {p.video && (
@@ -334,7 +338,11 @@ export async function ProjectReading({
             lang={locale}
             className="prose max-w-none dark:prose-invert wrap-anywhere"
           >
-            <MarkdownBody content={text} images={sizes} />
+            <MarkdownBody
+              content={text}
+              images={sizes}
+              paragraphLabel={edit ? undefined : zh ? "复制段落链接" : "Copy paragraph link"}
+            />
           </article>
           {!!pics.length && (
             <div className="read-gallery">

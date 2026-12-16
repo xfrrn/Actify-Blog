@@ -70,6 +70,8 @@ Markdown 支持目录、GFM 表格、任务列表、代码高亮和代码标题�
 - [源码结构](docs/structure.md)
 - [SEO 与域名验收](docs/seo-launch.md)
 - [全站交互性能审计、生产构建基准和复测方法](docs/performance-2026-12-14.md)
+- [移动端交互、长文滚动与页面切换复测](docs/mobile-performance-2026-12-16.md)
+- [工作台、内容列表、素材与卡片动效复测](docs/studio-performance-2026-12-16.md)
 
 ## 检查
 

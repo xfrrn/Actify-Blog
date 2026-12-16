@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { PostArrow } from "./archive-timeline";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/utils";
 import type { Post } from "@/lib/posts";
@@ -36,10 +36,7 @@ export function PostList({
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <h3 className="text-lg font-medium tracking-tight wrap-anywhere">
               {post.title}
-              <ChevronRight
-                className="ml-1 inline-block size-4 text-muted-foreground opacity-0 -translate-x-2 transition-all duration-200 group-hover:opacity-100 group-hover:translate-x-0"
-                aria-hidden
-              />
+              <PostArrow />
             </h3>
             <p className="text-sm leading-relaxed text-muted-foreground wrap-anywhere">
               {post.description}

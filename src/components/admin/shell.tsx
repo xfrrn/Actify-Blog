@@ -7,6 +7,7 @@ import {
   useContext,
   useEffect,
   useRef,
+  useMemo,
   useState,
   type ReactNode,
 } from "react";
@@ -50,6 +51,14 @@ const themes = ["夜间", "日间", "自动"] as const;
 import { Button } from "@/components/ui/button";
 import { adminApi, message } from "./api";
 
+const PendingContext = createContext((_count: number) => {});
+// The dashboard already queried the counter for its summary tile.
+export function PendingSync({ count }: { count: number }) {
+  const update = useContext(PendingContext);
+  useEffect(() => update(count), [update, count]);
+  return null;
+}
+
 const DirtyContext = createContext({
   dirty: false,
   setDirty: (_value: boolean) => {},
@@ -60,6 +69,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const content = useRouteMotion<HTMLElement>(pathname);
   const router = useRouter();
   const [dirty, setDirty] = useState(false);
+  const dirtyContext = useMemo(() => ({ dirty, setDirty }), [dirty]);
   const [pending, setPending] = useState(0);
   const [error, setError] = useState("");
   const [theme, mode] = useState(0),
@@ -99,21 +109,26 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }, [isLogin]);
   useEffect(() => {
     if (isLogin) return;
+    let sequence = 0;
     const refresh = () => {
+      const id = ++sequence;
       void adminApi<{ pending: number }>("session")
-        .then((value) => setPending(value.pending))
+        .then((value) => {
+          if (id === sequence) setPending(value.pending);
+        })
         .catch(() => {});
     };
-    refresh();
+    if (window.location.pathname !== "/admin") refresh();
     const timer = window.setInterval(() => {
       if (!document.hidden) refresh();
     }, 60000);
     window.addEventListener("actify-feedback", refresh);
     return () => {
+      ++sequence;
       clearInterval(timer);
       window.removeEventListener("actify-feedback", refresh);
     };
-  }, [pathname, isLogin]);
+  }, [isLogin]);
   useEffect(() => {
     if (!dirty) return;
     const unload = (event: BeforeUnloadEvent) => {
@@ -153,7 +168,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     }
   }
   return (
-    <DirtyContext.Provider value={{ dirty, setDirty }}>
+    <DirtyContext.Provider value={dirtyContext}>
       <div
         data-theme={theme === 1 || (theme === 2 && day) ? "light" : "dark"}
         className={
@@ -313,7 +328,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             </p>
           )}
           <main id="main-content" ref={content} className="min-w-0">
-            {children}
+            <PendingContext.Provider value={setPending}>{children}</PendingContext.Provider>
           </main>
         </div>
       </div>

@@ -12,6 +12,7 @@ import { usePathname } from "next/navigation";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   createContext,
@@ -299,7 +300,15 @@ export function LakeFrame({
     [now, setNow] = useState<Date | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null),
     dlg = useRef<HTMLDialogElement>(null);
-  const [searchSession, resetSearch] = useState(0);
+  const [panelSession, beginPanel] = useState(0);
+  useLayoutEffect(() => {
+    // Mount the controls before the browser resolves modal focus and layout.
+    const dialog = dlg.current;
+    if (!panel || !dialog || dialog.open) return;
+    const search = dialog.querySelector<HTMLInputElement>('input[type="search"]');
+    if (search) search.autofocus = true;
+    dialog.showModal();
+  }, [panel, panelSession]);
   const open = useCallback((name: Panel) => {
     if (dlg.current?.open) {
       if (dlg.current.dataset.lakePanel !== name) {
@@ -311,9 +320,8 @@ export function LakeFrame({
     }
     // Escape followed immediately by Ctrl+K can reuse the outgoing search.
     // Mount a fresh input so focus and its query start in the right place.
-    if (name === "search") resetSearch((id) => id + 1);
+    beginPanel((id) => id + 1);
     setPanel(name);
-    dlg.current?.showModal();
   }, []);
   const close = () => dlg.current?.close();
   const [signedIn, announceSignIn] = useState(false);
@@ -673,7 +681,7 @@ export function LakeFrame({
                 </a>
               ))}
             {(panel === "search" || panel === "saved") && (
-              <Discover key={panel + searchSession} saved={panel === "saved"} close={close} />
+              <Discover key={panel + panelSession} saved={panel === "saved"} close={close} />
             )}
           </dialog>
         )}

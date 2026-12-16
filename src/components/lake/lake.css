@@ -14,7 +14,8 @@
     sans-serif;
   color: var(--ink);
 }
-.lake :is(.bar, .world, dialog, .lake-footer) :is(a, button) {
+.lake :is(.bar, .world, dialog, .lake-footer) a,
+.lake :is(.bar, .world, dialog, .lake-footer) button {
   color: inherit;
   cursor: pointer;
   text-decoration: none;
@@ -23,7 +24,8 @@
     background 0.2s,
     transform 0.2s;
 }
-.lake :is(.bar, .world, dialog, .lake-footer) :is(a, button):hover {
+.lake :is(.bar, .world, dialog, .lake-footer) a:hover,
+.lake :is(.bar, .world, dialog, .lake-footer) button:hover {
   color: var(--peach);
 }
 .lake :is(.bar, .world, dialog, .lake-footer) button:active {
@@ -343,6 +345,7 @@
   pointer-events: none;
 }
 .lake .spot:hover span,
+.lake .spot:active span,
 .lake .spot:focus-visible span {
   opacity: 1;
   transform: none;
@@ -1341,6 +1344,7 @@
   opacity: 0.76;
 }
 .lake .archive-categories a:hover,
+.lake .archive-categories a:active,
 .lake .archive-categories [aria-current] {
   color: var(--peach);
   border-color: var(--peach);

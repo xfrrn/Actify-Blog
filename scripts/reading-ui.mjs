@@ -93,6 +93,14 @@ export async function checkReading({
     assert.equal((await api.get(path, { maxRedirects: 0 })).status(), 307);
   await goto(art);
   await loc(".read-outline[open]").waitFor();
+  const source = await (await api.get(art)).text();
+  assert.match(source, /<p[^>]*id="para-1"/);
+  assert.match(source, /<a[^>]*href="#para-3"/);
+  assert.equal(await loc("article [node]").count(), 0);
+  assert.equal(await loc("[data-prose] table td code").textContent(), "light");
+  assert.equal(await loc("[data-prose] pre code.language-ts").count(), 1);
+  assert.equal(await loc("[data-prose] blockquote #para-3 [data-paragraph]").count(), 1);
+  assert.equal(await loc("[data-prose] p").count(), await loc("[data-paragraph]").count());
   await fit();
   assert.equal(await loc(".talk-thread").count(), 8);
   assert.equal(await loc(".talk-replies .talk-entry").count(), 3);
@@ -103,6 +111,8 @@ export async function checkReading({
   assert.equal(await loc(".talk-thread").count(), 11);
   await button("增大字号").click();
   await p.waitForFunction(() => document.querySelector("[data-prose]").style.fontSize === "18px");
+  await button("恢复默认字号").click();
+  await p.waitForFunction(() => getComputedStyle(document.querySelector("[data-prose]")).fontSize === "17px");
   await loc(".read-outline a").nth(2).click();
   await loc(".read-outline a").nth(2).and(loc("[aria-current]")).waitFor();
   await loc(".read-count").click();
@@ -141,6 +151,12 @@ export async function checkReading({
   await loc("dialog.read-zoom[open] img").waitFor();
   await button("下一张").click();
   await loc('dialog img[src$="/lake-shore.svg"]').waitFor();
+  await p.keyboard.press("Escape");
+  await loc("dialog.read-zoom").waitFor({ state: "hidden" });
+  await loc(".read-gallery img").last().press("Enter");
+  await loc('dialog.read-zoom[open] img[src$="/lake-shore.svg"]').waitFor();
+  await p.keyboard.press("ArrowLeft");
+  await loc('dialog.read-zoom[open] img[src$="/actify-portfolio.png"]').waitFor();
   await p.keyboard.press("Escape");
   await loc("dialog.read-zoom").waitFor({ state: "hidden" });
   await form.locator("[name=author]").fill("木兰");
@@ -195,6 +211,7 @@ export async function checkReading({
   for (const path of previews) {
     await goto(path);
     await loc(".draft-reading .read-hero").waitFor();
+    assert.equal(await loc(".draft-reading [data-paragraph]").count(), 0);
     assert.equal(await loc(".talk,.read-count").count(), 0);
     await fit();
   }

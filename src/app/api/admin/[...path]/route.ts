@@ -1,5 +1,5 @@
 import { ownerReply } from "@/lib/discussion";
-import { postCategory } from "@/lib/categories";
+import { listPage } from "@/lib/admin-library";
 import { desk, editStories } from "@/lib/lake-ai/service";
 import { impact } from "@/lib/world/impact";
 import { moderate, reviewItem, reviewQueue } from "@/lib/drift/store";
@@ -34,11 +34,6 @@ import {
 } from "@/lib/cms-store";
 import { database } from "@/lib/cms-db";
 import { deleteMedia, getMedia, listMedia, uploadImage } from "@/lib/media";
-import {
-  summarizeContent,
-  type PostData,
-  type ProjectData,
-} from "@/lib/cms-types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -360,66 +355,7 @@ async function handle(request: Request, context: Context) {
           await updateContent(kind, id, edit.parse(await readJson(request))),
         );
       if (method === "GET") {
-        const entries = await allContent(kind);
-        const query = (params.get("q") || "").toLocaleLowerCase();
-        const status = params.get("status") || "all";
-        const locale = params.get("locale");
-        const category = params.get("category");
-        const catalog =
-          kind === "posts" ? (await siteConfig()).settings.categories : [];
-        const label = (value: string) =>
-          postCategory(value, catalog, "zh", true).category;
-        const categories = [
-          ...new Set(
-            kind === "posts"
-              ? entries.flatMap((entry) =>
-                  !entry.deletedAt
-                    ? Object.values(entry.data as PostData)
-                        .map((translation) => label(translation.category))
-                        .filter(Boolean)
-                    : [],
-                )
-              : [],
-          ),
-        ].sort();
-        const filtered = entries.filter((entry) => {
-          if (status === "trash" ? !entry.deletedAt : entry.deletedAt)
-            return false;
-          if (kind === "posts")
-            return Object.entries(entry.data as PostData).some(
-              ([lang, post]) => {
-                const published = (entry.published as PostData | null)?.[
-                  lang as "zh" | "en"
-                ];
-                return (
-                  (!locale || lang === locale) &&
-                  (!category || label(post.category) === category) &&
-                  post.title.toLocaleLowerCase().includes(query) &&
-                  (status !== "published" || !!published) &&
-                  (status !== "draft" ||
-                    JSON.stringify(post) !== JSON.stringify(published))
-                );
-              },
-            );
-          if (status === "published" && !entry.published) return false;
-          if (
-            status === "draft" &&
-            JSON.stringify(entry.data) === JSON.stringify(entry.published)
-          )
-            return false;
-          return (entry.data as ProjectData).name
-            .toLocaleLowerCase()
-            .includes(query);
-        });
-        const items = filtered.slice((page - 1) * 20, page * 20);
-        return json({
-          items:
-            params.get("view") === "cards"
-              ? items.map(summarizeContent)
-              : items,
-          total: filtered.length,
-          categories,
-        });
+        return json(await listPage(kind, params, page, params.get("view") === "cards"));
       }
     }
     throw new CmsError(404, "接口不存在。");

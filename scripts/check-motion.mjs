@@ -150,7 +150,9 @@ export async function checkMotion(browser, origin, username, password) {
   await nav("posts");
   await until("page-arrival");
   await el(".shelf-art").waitFor();
-  await swap("library", button("卡片视图"));
+  await reset();
+  await button("卡片视图").click();
+  await until("library");
   await el(".library-cards").waitFor();
   await button("列表视图").click();
   await el(".library-list").waitFor();

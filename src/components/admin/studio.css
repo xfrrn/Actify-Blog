@@ -241,12 +241,24 @@
   border-radius: 4px;
 }
 .studio-nav nav b {
-  animation: ping-mail 2.6s ease-in-out infinite;
+  position: relative;
+}
+.studio-nav nav b::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: 0 0 14px #fc8a5c66;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio-nav nav b::after {
+    animation: ping-mail 2.6s ease-in-out infinite;
+  }
 }
 @keyframes ping-mail {
-  50% {
-    box-shadow: 0 0 14px #fc8a5c66;
-  }
+  50% { opacity: 1; }
 }
 .studio-person {
   margin-top: auto;

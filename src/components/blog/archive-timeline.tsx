@@ -2,7 +2,25 @@
 import { useLanguage } from "@/components/layout/language-provider";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useLinkStatus } from "next/link";
+import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+// Share the existing arrow between hover, finger-down and the real router wait.
+export function PostArrow() {
+  const { pending } = useLinkStatus();
+  return (
+    <ChevronRight
+      className={cn(
+        "ml-1 inline-block size-4 transition-[opacity,translate] duration-150",
+        pending
+          ? "text-[var(--peach)]"
+          : "text-muted-foreground opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 group-active:opacity-100 group-active:translate-x-0",
+      )}
+      aria-hidden
+    />
+  );
+}
 
 export function ArchiveTimeline({ months, children }: {
   months: { id: string; label: string; count: number }[];
@@ -13,13 +31,15 @@ export function ArchiveTimeline({ months, children }: {
   const nav = useRef<HTMLElement>(null);
 
   useEffect(() => {
+    if (months.length < 2) return;
     const sections = months.map(({ id }) => document.getElementById(id)).filter((element) => element !== null);
     let frame = 0;
     function update() {
       const line = window.innerWidth < 640 ? (nav.current?.offsetHeight ?? 0) + 32 : 80;
       let current: string | undefined = sections[0]?.id;
       for (const section of sections) {
-        if (section.getBoundingClientRect().top <= line) current = section.id;
+        if (section.getBoundingClientRect().top > line) break;
+        current = section.id;
       }
       if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) {
         current = sections.at(-1)?.id;
@@ -30,7 +50,7 @@ export function ArchiveTimeline({ months, children }: {
     function schedule() {
       if (!frame) frame = requestAnimationFrame(update);
     }
-    update();
+    schedule();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     return () => {
@@ -42,12 +62,13 @@ export function ArchiveTimeline({ months, children }: {
 
   useEffect(() => {
     // Keep the active month visible within a long archive without moving the page.
+    if (months.length < 2) return;
     const link = nav.current?.querySelector<HTMLElement>('[aria-current="location"]');
     if (!link?.parentElement) return;
     const list = link.parentElement;
     if (window.innerWidth < 640) list.scrollLeft = link.offsetLeft - list.offsetLeft;
     else list.scrollTop = link.offsetTop - list.offsetTop - list.clientHeight / 2;
-  }, [active]);
+  }, [active, months.length]);
 
   return (
     <div className="grid items-start gap-8 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:gap-6">

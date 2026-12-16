@@ -30,7 +30,8 @@ export function useRouteMotion<T extends HTMLElement>(path: string, paused = fal
     lastPath.current = path;
     if (!changed || paused || reduced() || !el.animate) return;
 
-    if (previous?.isConnected && active && active !== previous) {
+    const hiddenNav = active?.closest(".lake-nav") && matchMedia("(max-width: 800px)").matches;
+    if (!hiddenNav && previous?.isConnected && active && active !== previous) {
       const from = previous.getBoundingClientRect();
       const to = active.getBoundingClientRect();
       if (from.width && to.width) {
@@ -82,7 +83,35 @@ export function usePaneMotion<T extends HTMLElement>(value: unknown, selector?: 
   return ref;
 }
 
-type Swap = "theme" | "library" | "editor" | "preview" | "settings" | "panel";
+// A library toggle changes one grid. Capture only nearby covers and animate
+// their real elements, leaving the rest of the page live and interactive.
+export function swapLibrary(grid: HTMLElement | null, change: () => void) {
+  if (!grid || reduced() || !grid.animate) return change();
+  const covers = Array.from(grid.querySelectorAll<HTMLElement>(".shelf-art")).slice(0, 9);
+  const before = covers.map((el) => el.getBoundingClientRect());
+  // Read all starting positions before cancelling in-flight moves so a
+  // second click can continue from the current visual position.
+  for (const el of [grid, ...covers]) {
+    el.getAnimations().forEach((a) => {
+      if (a.id === "library" || a.id === "pane-arrival") a.cancel();
+    });
+  }
+  flushSync(change);
+  const after = covers.map((el) => el.getBoundingClientRect());
+  const visible = (r: DOMRect) => r.bottom > 0 && r.top < innerHeight;
+  grid.animate([{ opacity: 0.6 }, { opacity: 1 }], { id: "library", duration: 180, easing: ease });
+  covers.forEach((el, i) => {
+    const a = before[i], b = after[i];
+    if (!a.width || !b.width || !visible(a) || !visible(b)) return;
+    const transform = `translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`;
+    el.animate(
+      [{ transformOrigin: "0 0", transform }, { transformOrigin: "0 0", transform: "none" }],
+      { id: "library", duration: 225, easing: ease },
+    );
+  });
+}
+
+type Swap = "theme" | "editor" | "preview" | "settings" | "panel";
 let running: ViewTransition | undefined;
 
 // Snapshot only explicit synchronous layout changes. Never await network requests,

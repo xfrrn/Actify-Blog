@@ -105,13 +105,17 @@ const usageSql = `
     UNION ALL SELECT '预约发布' FROM schedule WHERE strpos(snapshot::text,m.filename)>0
     UNION ALL SELECT '实验记录' FROM experiments WHERE strpos(details::text,m.filename)>0
   ) refs`;
-const withUsage = `SELECT m.*,u.uses,coalesce(u.sources,'{}') AS sources
-  FROM media m CROSS JOIN LATERAL (${usageSql}) u`;
+const withUsage = (
+  source: "media" | "batch",
+) => `SELECT m.*,u.uses,coalesce(u.sources,'{}') AS sources
+  FROM ${source} m CROSS JOIN LATERAL (${usageSql}) u`;
 
 export async function getMedia(id: string) {
   const {
     rows: [item],
-  } = await (await database()).query<Media>(withUsage + " WHERE m.id=$1", [id]);
+  } = await (
+    await database()
+  ).query<Media>(withUsage("media") + " WHERE m.id=$1", [id]);
   if (!item) throw new CmsError(404, "素材不存在。");
   return { ...item, url: item.url || "/media/" + item.filename };
 }
@@ -134,7 +138,7 @@ export async function deleteMedia(id: string) {
       throw new CmsError(404, "素材不存在或已删除，请刷新列表。");
     const {
       rows: [item],
-    } = await db.query<Media>(withUsage + " WHERE m.id=$1", [id]);
+    } = await db.query<Media>(withUsage("media") + " WHERE m.id=$1", [id]);
     if (item.uses !== 0)
       throw new CmsError(
         409,
@@ -167,31 +171,32 @@ export async function deleteMedia(id: string) {
 }
 export async function listMedia(page = 1, q = "", unused = false, folder = "") {
   const db = await database();
-  const query =
-    withUsage +
-    ` WHERE strpos(lower(m.name||' '||m.alt),lower($1))>0
-    AND ($3='' OR (strpos(m.name,'/')>0 AND split_part(m.name,'/',1)=$3))
-    AND (NOT $2::boolean OR u.uses=0)`;
-  const { rows } = await db.query<Media>(
-    query + " ORDER BY created_at DESC,id DESC LIMIT 24 OFFSET $4",
-    [q, unused, folder, (page - 1) * 24],
+  // In normal browsing only the visible page needs a reference scan. When
+  // filtering unused images, reuse the exact same scan for count and results.
+  const candidates = unused ? withUsage("media") : "SELECT m.* FROM media m";
+  const pageRows = unused ? "SELECT * FROM batch" : withUsage("batch");
+  const {
+    rows: [result],
+  } = await db.query<{ folders: string[]; items: Media[]; total: number }>(
+    `WITH matches AS (
+       ${candidates}
+       WHERE strpos(lower(m.name||' '||m.alt),lower($1))>0
+         AND ($2='' OR (strpos(m.name,'/')>0 AND split_part(m.name,'/',1)=$2))
+         ${unused ? "AND u.uses=0" : ""}
+     ), batch AS (
+       SELECT * FROM matches ORDER BY created_at DESC,id DESC LIMIT 24 OFFSET $3
+     )
+     SELECT ARRAY(SELECT DISTINCT split_part(name,'/',1) folder FROM media WHERE strpos(name,'/')>1 ORDER BY folder) AS folders,
+       (SELECT count(*)::int FROM matches) AS total,
+       coalesce(json_agg(item ORDER BY item.created_at DESC,item.id DESC),'[]'::json) AS items
+     FROM (${pageRows}) item`,
+    [q, folder, (page - 1) * 24],
   );
   return {
-    folders: (
-      await db.query(
-        "SELECT DISTINCT split_part(name,'/',1) folder FROM media WHERE strpos(name,'/')>1 ORDER BY folder",
-      )
-    ).rows.map((r) => r.folder),
-    items: rows.map((row) => ({
+    ...result,
+    items: result.items.map((row) => ({
       ...row,
       url: row.url || "/media/" + row.filename,
     })),
-    total: (
-      await db.query("SELECT count(*)::int n FROM (" + query + ") matched", [
-        q,
-        unused,
-        folder,
-      ])
-    ).rows[0].n,
   };
 }

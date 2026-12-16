@@ -145,7 +145,9 @@ export function Discover({ saved, close }: { saved: boolean; close: () => void }
   const input = useRef<HTMLInputElement>(null),
     list = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    input.current?.focus();
+    // The native modal already focused the field on open. An in-place panel
+    // switch keeps the same open dialog and needs an explicit focus change.
+    if (input.current && document.activeElement !== input.current) input.current.focus();
   }, []);
   const needle = q.trim().toLowerCase();
   useEffect(() => {

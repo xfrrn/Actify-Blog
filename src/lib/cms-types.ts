@@ -76,40 +76,12 @@ export type ContentRecord<K extends Kind = Kind> = {
   updatedAt: string;
 };
 // List cards do not need either full draft or published Markdown.
-export function summarizeContent(entry: ContentRecord) {
-  const { id, slug, version, updatedAt, deletedAt } = entry;
-  const base = {
-    id,
-    slug,
-    version,
-    updatedAt,
-    deletedAt,
-    published: !!entry.published,
-  };
-  if (entry.kind === "projects") {
-    const project = entry.data as ProjectData;
-    return {
-      ...base,
-      kind: "projects" as const,
-      name: project.name || "未命名作品",
-      image: project.image,
-      featured: project.featured,
-    };
-  }
-  const draft = entry.data as PostData;
-  const live = entry.published as PostData | null;
-  const status = (key: "zh" | "en") =>
-    live?.[key] ? "已发布" : draft[key] ? "草稿" : "未创建";
-  return {
-    ...base,
-    kind: "posts" as const,
-    name: draft.zh?.title || draft.en?.title || "未命名文章",
-    image: draft.zh?.cover || draft.en?.cover,
-    zh: status("zh"),
-    en: status("en"),
-  };
-}
-export type ContentSummary = ReturnType<typeof summarizeContent>;
+export type ContentSummary = Pick<
+  ContentRecord, "id" | "slug" | "version" | "updatedAt" | "deletedAt"
+> & { published: boolean; name: string; image: string | null } & (
+  | { kind: "posts"; zh: string; en: string }
+  | { kind: "projects"; featured: boolean }
+);
 export type Media = {
   uses?: number;
   sources?: string[];

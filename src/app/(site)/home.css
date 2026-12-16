@@ -446,8 +446,9 @@
   margin-top: 0 !important;
   border: 0;
 }
-.lake[data-paused="true"]
-  :is(.shoreline i, .letter-trip .flying-letter, .mail-letter) {
+.lake[data-paused="true"] .shoreline i,
+.lake[data-paused="true"] .letter-trip .flying-letter,
+.lake[data-paused="true"] .mail-letter {
   animation: none;
   transition: none;
 }

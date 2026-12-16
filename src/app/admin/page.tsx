@@ -6,14 +6,15 @@ import { ChevronRight } from "lucide-react";
 import { Scenery, IconTile } from "@/components/admin/scenery";
 import { Pixel } from "@/components/lake/frame";
 import { siteConfig } from "@/lib/site-config";
-const date = (value: string) =>
-  new Date(value).toLocaleString("zh-CN", {
-    timeZone: "Asia/Shanghai",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+import { DeskQueue } from "@/components/admin/desk-queue";
+import { PendingSync } from "@/components/admin/shell";
+const date = new Intl.DateTimeFormat("zh-CN", {
+  timeZone: "Asia/Shanghai",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+});
 export default async function AdminPage() {
   await requireAdminPage();
   const db = await database();
@@ -68,41 +69,50 @@ FROM content WHERE deleted_at IS NULL ORDER BY updated_at DESC`),
         </h2>
         {rows.length === 0 ? (
           <p className="studio-empty">{empty}</p>
+        ) : id !== "recent" ? (
+          <DeskQueue
+            rows={rows.map((v) => ({
+              id: v.id,
+              kind: v.kind,
+              title: v.title,
+              time: v.due || v.updated_at,
+              locale: v.locale,
+              error: v.error,
+            }))}
+          />
         ) : (
-          (id === "recent" ? rows.slice(0, 10) : rows).map((v) => (
+          rows.slice(0, 10).map((v) => (
             <Link
               className="entry"
               href={"/admin/" + v.kind + "/" + v.id}
               key={v.id + (v.locale || "")}
             >
-              {id === "recent" &&
-                (v.cover ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={v.cover} alt="" className="thumb" />
-                ) : (
-                  <Pixel
-                    kind={
-                      v.kind === "projects"
-                        ? 0
-                        : 1 + (Number.parseInt(v.id.slice(0, 1), 16) % 3)
-                    }
-                  />
-                ))}
+              {v.cover ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={v.cover} alt="" className="thumb" />
+              ) : (
+                <Pixel
+                  kind={
+                    v.kind === "projects"
+                      ? 0
+                      : 1 + (Number.parseInt(v.id.slice(0, 1), 16) % 3)
+                  }
+                />
+              )}
               <div className="min-w-0">
                 <span className="truncate block">{v.title}</span>
-                {id === "recent" && (
-                  <small>
-                    {v.kind === "posts" ? "文章" : "作品"} ·{" "}
-                    {v.draft ? (v.live ? "有未发布修改" : "草稿") : "已发布"}{" "}
-                    {v.chars > 0
-                      ? " · " + v.chars.toLocaleString() + " 字符"
-                      : ""}
-                  </small>
-                )}
+                <small>
+                  {v.kind === "posts" ? "文章" : "作品"} ·{" "}
+                  {v.draft ? (v.live ? "有未发布修改" : "草稿") : "已发布"}{" "}
+                  {v.chars > 0
+                    ? " · " + v.chars.toLocaleString() + " 字符"
+                    : ""}
+                </small>
               </div>
               <small>
-                {v.error ||
-                  (v.due ? v.locale + " · " + date(v.due) : date(v.updated_at))}
+                {Number.isFinite(Date.parse(v.updated_at))
+                  ? date.format(Date.parse(v.updated_at))
+                  : "日期未知"}
               </small>
               <ChevronRight size={14} />
             </Link>
@@ -113,6 +123,7 @@ FROM content WHERE deleted_at IS NULL ORDER BY updated_at DESC`),
   }
   return (
     <div className="desk dashboard">
+      <PendingSync count={Number(feedback.n)} />
       <div className="studio-head">
         <h1 className="admin-title">工作台</h1>
         <Link href="/admin/home">首页定制　↗</Link>

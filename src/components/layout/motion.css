@@ -93,11 +93,6 @@
     }
   }
 
-  /* Name only the pieces that change position. Don't duplicate the editor
-     or render every card in a long collection into its own layer. */
-  :root[data-actify-swap="library"] :is(.library-cards, .library-list) > :nth-child(-n + 9) .shelf-art {
-    view-transition-name: match-element;
-  }
   :root[data-actify-swap="editor"] .draft-side {
     view-transition-name: inspector;
   }

@@ -13,6 +13,7 @@ import {
 import { Copy, Check } from "lucide-react";
 import { Button } from "../ui/button";
 import { requestHighlight } from "./highlight-client";
+import { whenNearCode } from "./nearby-code";
 import { cn } from "@/lib/utils";
 
 type CodeBlockProps = ComponentProps<"pre">;
@@ -57,22 +58,9 @@ export function CodeBlock({ children, ...props }: CodeBlockProps) {
         if (html) setHighlighted({ source, html });
       });
     };
-    if (typeof IntersectionObserver === "undefined") {
-      start();
-      return cancel;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          observer.disconnect();
-          start();
-        }
-      },
-      { rootMargin: "1100px 0px" },
-    );
-    observer.observe(node);
+    const stop = whenNearCode(node, start);
     return () => {
-      observer.disconnect();
+      stop?.();
       cancel?.();
     };
   }, [codeText, className, source]);

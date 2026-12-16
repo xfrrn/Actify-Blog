@@ -1,0 +1,792 @@
+{
+  "baseline": "cb1d468",
+  "candidate": "local",
+  "order": [
+    "before",
+    "after",
+    "after",
+    "before",
+    "before",
+    "after"
+  ],
+  "runs": {
+    "touch": [
+      {
+        "version": "before",
+        "homeLCP": 712,
+        "throughRouteINP": 344,
+        "INP": 344,
+        "CLS": 0,
+        "toList": 433,
+        "category": 177,
+        "toPost": 904,
+        "search": 259.1,
+        "scroll": {
+          "fps": 87.4,
+          "p95": 33.3,
+          "over33": 4,
+          "script": 259.7,
+          "layout": 27.6,
+          "style": 181.8,
+          "task": 1623.3,
+          "layouts": 15
+        },
+        "codeHighlighted": [
+          1,
+          16,
+          16
+        ],
+        "articleNodes": 1301,
+        "articleHTML": 172714,
+        "longTasks": 15,
+        "longTaskMs": 2412,
+        "directLCP": 496,
+        "documents": 1
+      },
+      {
+        "version": "after",
+        "homeLCP": 996,
+        "throughRouteINP": 232,
+        "INP": 232,
+        "CLS": 0,
+        "toList": 607,
+        "category": 234,
+        "toPost": 737,
+        "search": 248.5,
+        "scroll": {
+          "fps": 112.4,
+          "p95": 8.5,
+          "over33": 0,
+          "script": 178.5,
+          "layout": 1.7,
+          "style": 103.5,
+          "task": 1160.3,
+          "layouts": 1
+        },
+        "codeHighlighted": [
+          1,
+          2,
+          3
+        ],
+        "articleNodes": 989,
+        "articleHTML": 175733,
+        "longTasks": 11,
+        "longTaskMs": 2229,
+        "directLCP": 332,
+        "documents": 1
+      },
+      {
+        "version": "after",
+        "homeLCP": 928,
+        "throughRouteINP": 352,
+        "INP": 352,
+        "CLS": 0,
+        "toList": 734,
+        "category": 320,
+        "toPost": 1071,
+        "search": 200.6,
+        "scroll": {
+          "fps": 105.6,
+          "p95": 16.8,
+          "over33": 0,
+          "script": 197.3,
+          "layout": 0,
+          "style": 106,
+          "task": 1371.4,
+          "layouts": 0
+        },
+        "codeHighlighted": [
+          1,
+          1,
+          3
+        ],
+        "articleNodes": 989,
+        "articleHTML": 175733,
+        "longTasks": 15,
+        "longTaskMs": 3025,
+        "directLCP": 440,
+        "documents": 1
+      },
+      {
+        "version": "before",
+        "homeLCP": 1040,
+        "throughRouteINP": 368,
+        "INP": 368,
+        "CLS": 0,
+        "toList": 650,
+        "category": 314,
+        "toPost": 1179,
+        "search": 309.7,
+        "scroll": {
+          "fps": 96.7,
+          "p95": 25,
+          "over33": 2,
+          "script": 278.8,
+          "layout": 27.9,
+          "style": 133.3,
+          "task": 1478.3,
+          "layouts": 15
+        },
+        "codeHighlighted": [
+          1,
+          16,
+          16
+        ],
+        "articleNodes": 1301,
+        "articleHTML": 172714,
+        "longTasks": 20,
+        "longTaskMs": 3484,
+        "directLCP": 332,
+        "documents": 1
+      },
+      {
+        "version": "before",
+        "homeLCP": 856,
+        "throughRouteINP": 360,
+        "INP": 360,
+        "CLS": 0,
+        "toList": 790,
+        "category": 289,
+        "toPost": 1156,
+        "search": 268.4,
+        "scroll": {
+          "fps": 90.3,
+          "p95": 25.1,
+          "over33": 6,
+          "script": 281.3,
+          "layout": 59.2,
+          "style": 197,
+          "task": 1615.9,
+          "layouts": 15
+        },
+        "codeHighlighted": [
+          1,
+          16,
+          16
+        ],
+        "articleNodes": 1301,
+        "articleHTML": 172714,
+        "longTasks": 19,
+        "longTaskMs": 3157,
+        "directLCP": 408,
+        "documents": 1
+      },
+      {
+        "version": "after",
+        "homeLCP": 672,
+        "throughRouteINP": 368,
+        "INP": 368,
+        "CLS": 0,
+        "toList": 769,
+        "category": 312,
+        "toPost": 1007,
+        "search": 383,
+        "scroll": {
+          "fps": 111.3,
+          "p95": 15.9,
+          "over33": 1,
+          "script": 202,
+          "layout": 1.1,
+          "style": 94.1,
+          "task": 1232.1,
+          "layouts": 1
+        },
+        "codeHighlighted": [
+          1,
+          2,
+          3
+        ],
+        "articleNodes": 989,
+        "articleHTML": 175733,
+        "longTasks": 19,
+        "longTaskMs": 2909,
+        "directLCP": 472,
+        "documents": 1
+      }
+    ],
+    "narrow": [
+      {
+        "version": "before",
+        "homeLCP": 912,
+        "throughRouteINP": 248,
+        "INP": 304,
+        "CLS": 0,
+        "toList": 473,
+        "category": 230,
+        "toPost": 1041,
+        "search": 363.8,
+        "scroll": {
+          "fps": 44.3,
+          "p95": 41.8,
+          "over33": 10,
+          "script": 344.5,
+          "layout": 46.7,
+          "style": 289.8,
+          "task": 1912.6,
+          "layouts": 15
+        },
+        "codeHighlighted": [
+          1,
+          16,
+          16
+        ],
+        "articleNodes": 1301,
+        "articleHTML": 172714,
+        "longTasks": 16,
+        "longTaskMs": 2827,
+        "directLCP": 252,
+        "documents": 1
+      },
+      {
+        "version": "after",
+        "homeLCP": 988,
+        "throughRouteINP": 144,
+        "INP": 176,
+        "CLS": 0,
+        "toList": 645,
+        "category": 188,
+        "toPost": 725,
+        "search": 286.3,
+        "scroll": {
+          "fps": 100.4,
+          "p95": 16.7,
+          "over33": 0,
+          "script": 281.3,
+          "layout": 0,
+          "style": 211.9,
+          "task": 1630.5,
+          "layouts": 0
+        },
+        "codeHighlighted": [
+          1,
+          1,
+          3
+        ],
+        "articleNodes": 989,
+        "articleHTML": 175733,
+        "longTasks": 14,
+        "longTaskMs": 2322,
+        "directLCP": 316,
+        "documents": 1
+      },
+      {
+        "version": "after",
+        "homeLCP": 824,
+        "throughRouteINP": 176,
+        "INP": 176,
+        "CLS": 0,
+        "toList": 449,
+        "category": 235,
+        "toPost": 732,
+        "search": 369.6,
+        "scroll": {
+          "fps": 77.6,
+          "p95": 25,
+          "over33": 1,
+          "script": 307.1,
+          "layout": 0,
+          "style": 230.9,
+          "task": 1821.2,
+          "layouts": 0
+        },
+        "codeHighlighted": [
+          1,
+          1,
+          3
+        ],
+        "articleNodes": 989,
+        "articleHTML": 175733,
+        "longTasks": 14,
+        "longTaskMs": 2091,
+        "directLCP": 292,
+        "documents": 1
+      },
+      {
+        "version": "before",
+        "homeLCP": 1016,
+        "throughRouteINP": 256,
+        "INP": 256,
+        "CLS": 0,
+        "toList": 580,
+        "category": 273,
+        "toPost": 760,
+        "search": 299,
+        "scroll": {
+          "fps": 62.1,
+          "p95": 33.4,
+          "over33": 4,
+          "script": 300.3,
+          "layout": 46,
+          "style": 301.5,
+          "task": 1891.7,
+          "layouts": 15
+        },
+        "codeHighlighted": [
+          1,
+          16,
+          16
+        ],
+        "articleNodes": 1301,
+        "articleHTML": 172714,
+        "longTasks": 11,
+        "longTaskMs": 2267,
+        "directLCP": 348,
+        "documents": 1
+      },
+      {
+        "version": "before",
+        "homeLCP": 964,
+        "throughRouteINP": 152,
+        "INP": 208,
+        "CLS": 0,
+        "toList": 522,
+        "category": 250,
+        "toPost": 879,
+        "search": 271.6,
+        "scroll": {
+          "fps": 63.8,
+          "p95": 33.4,
+          "over33": 4,
+          "script": 323.6,
+          "layout": 39.6,
+          "style": 308.1,
+          "task": 1913.8,
+          "layouts": 15
+        },
+        "codeHighlighted": [
+          1,
+          16,
+          16
+        ],
+        "articleNodes": 1301,
+        "articleHTML": 172714,
+        "longTasks": 14,
+        "longTaskMs": 2368,
+        "directLCP": 364,
+        "documents": 1
+      },
+      {
+        "version": "after",
+        "homeLCP": 1032,
+        "throughRouteINP": 136,
+        "INP": 144,
+        "CLS": 0,
+        "toList": 488,
+        "category": 177,
+        "toPost": 808,
+        "search": 237.7,
+        "scroll": {
+          "fps": 84.5,
+          "p95": 25,
+          "over33": 0,
+          "script": 295.3,
+          "layout": 0,
+          "style": 244.4,
+          "task": 1806.2,
+          "layouts": 0
+        },
+        "codeHighlighted": [
+          1,
+          1,
+          3
+        ],
+        "articleNodes": 989,
+        "articleHTML": 175733,
+        "longTasks": 10,
+        "longTaskMs": 2053,
+        "directLCP": 380,
+        "documents": 1
+      }
+    ],
+    "earlierTouch": [
+      {
+        "version": "before",
+        "homeLCP": 984,
+        "throughRouteINP": 352,
+        "INP": 352,
+        "CLS": 0,
+        "toList": 779,
+        "category": 145,
+        "toPost": 806,
+        "search": 291,
+        "scroll": {
+          "fps": 94.6,
+          "p95": 25.1,
+          "over33": 5,
+          "script": 301.9,
+          "layout": 49.9,
+          "style": 188.4,
+          "task": 1494.3,
+          "layouts": 15
+        },
+        "codeHighlighted": [
+          1,
+          16,
+          16
+        ],
+        "articleNodes": 1301,
+        "articleHTML": 172714,
+        "longTasks": 16,
+        "longTaskMs": 2903,
+        "directLCP": 524,
+        "documents": 1
+      },
+      {
+        "version": "after",
+        "homeLCP": 900,
+        "throughRouteINP": 280,
+        "INP": 280,
+        "CLS": 0,
+        "toList": 594,
+        "category": 208,
+        "toPost": 840,
+        "search": 237.1,
+        "scroll": {
+          "fps": 114.4,
+          "p95": 9.7,
+          "over33": 0,
+          "script": 163.4,
+          "layout": 0,
+          "style": 75.8,
+          "task": 1089.4,
+          "layouts": 0
+        },
+        "codeHighlighted": [
+          1,
+          2,
+          3
+        ],
+        "articleNodes": 989,
+        "articleHTML": 188815,
+        "longTasks": 11,
+        "longTaskMs": 2168,
+        "directLCP": 364,
+        "documents": 1
+      },
+      {
+        "version": "after",
+        "homeLCP": 872,
+        "throughRouteINP": 192,
+        "INP": 192,
+        "CLS": 0,
+        "toList": 486,
+        "category": 175,
+        "toPost": 515,
+        "search": 275.6,
+        "scroll": {
+          "fps": 110.4,
+          "p95": 16.6,
+          "over33": 0,
+          "script": 200.4,
+          "layout": 1.2,
+          "style": 88.7,
+          "task": 1250.3,
+          "layouts": 1
+        },
+        "codeHighlighted": [
+          1,
+          2,
+          3
+        ],
+        "articleNodes": 989,
+        "articleHTML": 188815,
+        "longTasks": 9,
+        "longTaskMs": 1645,
+        "directLCP": 388,
+        "documents": 1
+      },
+      {
+        "version": "before",
+        "homeLCP": 1116,
+        "throughRouteINP": 392,
+        "INP": 392,
+        "CLS": 0,
+        "toList": 748,
+        "category": 315,
+        "toPost": 1090,
+        "search": 255.7,
+        "scroll": {
+          "fps": 90.8,
+          "p95": 33.3,
+          "over33": 4,
+          "script": 288,
+          "layout": 56.3,
+          "style": 174.3,
+          "task": 1599.2,
+          "layouts": 15
+        },
+        "codeHighlighted": [
+          1,
+          16,
+          16
+        ],
+        "articleNodes": 1301,
+        "articleHTML": 172714,
+        "longTasks": 20,
+        "longTaskMs": 3266,
+        "directLCP": 428,
+        "documents": 1
+      },
+      {
+        "version": "before",
+        "homeLCP": 840,
+        "throughRouteINP": 328,
+        "INP": 328,
+        "CLS": 0,
+        "toList": 734,
+        "category": 241,
+        "toPost": 844,
+        "search": 231,
+        "scroll": {
+          "fps": 107.6,
+          "p95": 16.7,
+          "over33": 1,
+          "script": 224.4,
+          "layout": 36.9,
+          "style": 143.2,
+          "task": 1249.1,
+          "layouts": 15
+        },
+        "codeHighlighted": [
+          1,
+          16,
+          16
+        ],
+        "articleNodes": 1301,
+        "articleHTML": 172714,
+        "longTasks": 13,
+        "longTaskMs": 2554,
+        "directLCP": 420,
+        "documents": 1
+      },
+      {
+        "version": "after",
+        "homeLCP": 776,
+        "throughRouteINP": 264,
+        "INP": 264,
+        "CLS": 0,
+        "toList": 512,
+        "category": 213,
+        "toPost": 935,
+        "search": 259.4,
+        "scroll": {
+          "fps": 114.3,
+          "p95": 8.5,
+          "over33": 0,
+          "script": 144.1,
+          "layout": 0,
+          "style": 66.5,
+          "task": 1062.7,
+          "layouts": 0
+        },
+        "codeHighlighted": [
+          1,
+          1,
+          3
+        ],
+        "articleNodes": 989,
+        "articleHTML": 188815,
+        "longTasks": 12,
+        "longTaskMs": 2141,
+        "directLCP": 320,
+        "documents": 1
+      }
+    ],
+    "earlierNarrow": [
+      {
+        "version": "before",
+        "homeLCP": 996,
+        "throughRouteINP": 168,
+        "INP": 208,
+        "CLS": 0,
+        "toList": 650,
+        "category": 284,
+        "toPost": 715,
+        "search": 281.8,
+        "scroll": {
+          "fps": 53.8,
+          "p95": 33.4,
+          "over33": 3,
+          "script": 321,
+          "layout": 43,
+          "style": 291.8,
+          "task": 1905.4,
+          "layouts": 15
+        },
+        "codeHighlighted": [
+          1,
+          16,
+          16
+        ],
+        "articleNodes": 1301,
+        "articleHTML": 172714,
+        "longTasks": 11,
+        "longTaskMs": 2188,
+        "directLCP": 328,
+        "documents": 1
+      },
+      {
+        "version": "after",
+        "homeLCP": 984,
+        "throughRouteINP": 200,
+        "INP": 208,
+        "CLS": 0,
+        "toList": 619,
+        "category": 239,
+        "toPost": 801,
+        "search": 251.1,
+        "scroll": {
+          "fps": 73.3,
+          "p95": 25.1,
+          "over33": 2,
+          "script": 268,
+          "layout": 0,
+          "style": 242.3,
+          "task": 1827.3,
+          "layouts": 0
+        },
+        "codeHighlighted": [
+          1,
+          1,
+          3
+        ],
+        "articleNodes": 989,
+        "articleHTML": 188815,
+        "longTasks": 13,
+        "longTaskMs": 2255,
+        "directLCP": 492,
+        "documents": 1
+      },
+      {
+        "version": "after",
+        "homeLCP": 884,
+        "throughRouteINP": 224,
+        "INP": 240,
+        "CLS": 0,
+        "toList": 691,
+        "category": 379,
+        "toPost": 932,
+        "search": 303.1,
+        "scroll": {
+          "fps": 84.4,
+          "p95": 25.1,
+          "over33": 2,
+          "script": 279.7,
+          "layout": 0,
+          "style": 223.7,
+          "task": 1773.2,
+          "layouts": 0
+        },
+        "codeHighlighted": [
+          2,
+          2,
+          3
+        ],
+        "articleNodes": 989,
+        "articleHTML": 188815,
+        "longTasks": 19,
+        "longTaskMs": 3026,
+        "directLCP": 572,
+        "documents": 1
+      },
+      {
+        "version": "before",
+        "homeLCP": 1000,
+        "throughRouteINP": 200,
+        "INP": 208,
+        "CLS": 0,
+        "toList": 534,
+        "category": 253,
+        "toPost": 800,
+        "search": 198.5,
+        "scroll": {
+          "fps": 72.6,
+          "p95": 33.3,
+          "over33": 4,
+          "script": 302.8,
+          "layout": 27.5,
+          "style": 233.4,
+          "task": 1806.7,
+          "layouts": 15
+        },
+        "codeHighlighted": [
+          1,
+          16,
+          16
+        ],
+        "articleNodes": 1301,
+        "articleHTML": 172714,
+        "longTasks": 10,
+        "longTaskMs": 2144,
+        "directLCP": 404,
+        "documents": 1
+      },
+      {
+        "version": "before",
+        "homeLCP": 984,
+        "throughRouteINP": 264,
+        "INP": 272,
+        "CLS": 0,
+        "toList": 813,
+        "category": 311,
+        "toPost": 1136,
+        "search": 348.6,
+        "scroll": {
+          "fps": 38.8,
+          "p95": 49.9,
+          "over33": 11,
+          "script": 310.2,
+          "layout": 45.2,
+          "style": 303.9,
+          "task": 1938.3,
+          "layouts": 15
+        },
+        "codeHighlighted": [
+          1,
+          16,
+          16
+        ],
+        "articleNodes": 1301,
+        "articleHTML": 172714,
+        "longTasks": 17,
+        "longTaskMs": 3166,
+        "directLCP": 440,
+        "documents": 1
+      },
+      {
+        "version": "after",
+        "homeLCP": 840,
+        "throughRouteINP": 168,
+        "INP": 168,
+        "CLS": 0,
+        "toList": 550,
+        "category": 250,
+        "toPost": 851,
+        "search": 333.4,
+        "scroll": {
+          "fps": 88.8,
+          "p95": 24.9,
+          "over33": 0,
+          "script": 266.3,
+          "layout": 0,
+          "style": 258.2,
+          "task": 1790.2,
+          "layouts": 0
+        },
+        "codeHighlighted": [
+          1,
+          1,
+          3
+        ],
+        "articleNodes": 989,
+        "articleHTML": 188815,
+        "longTasks": 10,
+        "longTaskMs": 2013,
+        "directLCP": 348,
+        "documents": 1
+      }
+    ]
+  },
+  "browser": "159.0.4402.55",
+  "cpu": "Intel(R) Core(TM) Ultra 5 336H"
+}

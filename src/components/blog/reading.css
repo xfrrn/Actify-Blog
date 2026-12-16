@@ -74,13 +74,15 @@
   align-items: center;
   gap: 6px;
 }
-.reading .read-top :is(a, button) {
+.reading .read-top a,
+.reading .read-top button {
   min-height: 38px;
 }
 .read-commands button:has(svg.lucide-check) {
   color: var(--peach);
 }
-.reading .read-commands :is(button, a),
+.reading .read-commands button,
+.reading .read-commands a,
 .lake .reading .read-commands .lake-button {
   margin: 0;
   padding: 4px 10px;
@@ -905,7 +907,8 @@ body:has(.read-zoom[open]) {
   .reading .read-commands {
     gap: 0;
   }
-  .reading .read-commands :is(button, a),
+  .reading .read-commands button,
+  .reading .read-commands a,
   .lake .reading .read-commands .lake-button {
     padding: 3px 7px;
     font-size: 13px;
@@ -985,16 +988,13 @@ body:has(.read-zoom[open]) {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .reading
-    :is(
-      .read-commands button,
-      .read-commands a,
-      .talk button,
-      .read-outline a,
-      .read-tags a,
-      .read-adjacent a,
-      .talk-form
-    ) {
+  .reading .read-commands button,
+  .reading .read-commands a,
+  .reading .talk button,
+  .reading .read-outline a,
+  .reading .read-tags a,
+  .reading .read-adjacent a,
+  .reading .talk-form {
     transition:
       background-color 0.15s,
       color 0.15s,

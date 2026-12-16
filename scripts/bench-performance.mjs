@@ -14,9 +14,11 @@ import assert from "node:assert/strict";
 
 const diagnostic = process.argv[2] === "diagnostic";
 const phone = process.argv[2] === "phone";
-const narrow = phone || process.argv[2] === "narrow";
-const rounds = diagnostic ? 1 : narrow ? 3 : Number(process.argv[2] || 4),
+const touch = process.argv[2] === "touch";
+const narrow = phone || touch || process.argv[2] === "narrow";
+const rounds = diagnostic ? 1 : narrow ? Number(process.argv[4] || 3) : Number(process.argv[2] || 4),
   output = process.argv[3];
+assert.ok(Number.isInteger(rounds) && rounds > 0, "Expected a positive number of rounds");
 for (const file of [".env.local", ".env"]) {
   try {
     process.loadEnvFile(file);
@@ -54,7 +56,7 @@ const init = `(()=>{
  requestAnimationFrame(frame);
  document.addEventListener("click",()=>out.clicked=performance.now(),true);
 })();`;
-const result = { runs: [], cpu: cpus()[0].model };
+const result = { runs: [], cpu: cpus()[0].model, mode: process.argv[2] || "default" };
 const ms = (n) => Math.round(n * 10) / 10;
 try {
   const pool = await database();
@@ -175,7 +177,9 @@ try {
       run = { throttle: slow && !phone ? 4 : 1, http: await network(), errors: [] };
     const ctx = await browser.newContext({
       viewport: { width: slow ? 390 : 1360, height: 880 },
-      deviceScaleFactor: 1,
+      deviceScaleFactor: touch ? 2 : 1,
+      isMobile: touch,
+      hasTouch: touch,
     });
     await ctx.addCookies([{ url: origin, name: "site-language", value: "zh" }]);
     if (!diagnostic) await ctx.addInitScript({ content: init });
@@ -241,13 +245,14 @@ try {
         layouts: after.LayoutCount - before.LayoutCount,
       };
     }
+    const activate = (target) => (touch ? target.tap() : target.click());
     const close = async () => {
       const b = page.locator('dialog[open] [aria-label="关闭"]');
-      if (await b.count()) await b.first().click();
+      if (await b.count()) await activate(b.first());
       else await page.keyboard.press("Escape");
       await page.locator("dialog[open]").first().waitFor({ state: "hidden" });
     };
-    const click = (sel) => page.locator(sel).first().click();
+    const click = (sel) => activate(page.locator(sel).first());
     const nav = async (sel, target) => {
       await click(sel);
       await page.waitForFunction((s) => !!document.querySelector(s), target);
@@ -410,6 +415,11 @@ try {
       const old = await isLight();
       for (let k = 0; k < 10; k++) {
         await click('dialog[open] [aria-label="切换主题"]');
+        // Native view transitions commit the change asynchronously.
+        await page.waitForFunction(
+          (light) => document.querySelector(".lake").classList.contains("day") === light,
+          k % 2 ? old : !old,
+        );
         assert.equal(await isLight(), k % 2 ? old : !old);
       }
       await page.getByRole("button", { name: "暂停动画" }).click();
@@ -487,7 +497,8 @@ try {
       await close();
     }
     phase = "search";
-    await page.keyboard.press("Control+k");
+    if (touch) await click('.bar [aria-label="站内搜索"]');
+    else await page.keyboard.press("Control+k");
     const search = page.locator('dialog[open] input[type="search"]');
     await search.waitFor();
     const t = performance.now();
@@ -518,7 +529,7 @@ try {
     );
     phase = "detail";
     run.toPost = await nav('a[href$="/blog/lab-0"]', "main#blog article");
-    // At 390px the first code block starts below the prefetch margin.
+    // On narrow screens, do not require a grammar to load before reading.
     await page
       .locator(slow ? "article pre code" : "code.shiki")
       .first()
@@ -563,12 +574,29 @@ try {
     await page.locator("dialog[open] img").first().waitFor();
     await close();
     const outline = page.locator("details.read-outline");
-    if (!(await outline.evaluate((el) => el.open))) await outline.locator("summary").click();
-    await outline.locator("a").first().click();
+    if (!(await outline.evaluate((el) => el.open))) await activate(outline.locator("summary"));
+    await activate(outline.locator("a").first());
     await page.waitForFunction(() => location.hash.startsWith("#section-"));
     await sleep(550);
     run.article = await stats();
     run.highlightedAfterSettling = await page.locator("code.shiki").count();
+    if (touch) {
+      // Outside the measured sequence, revisit skipped code in both directions.
+      phase = "revisit code";
+      const blocks = page.locator("article pre");
+      assert.equal(await blocks.count(), 16);
+      assert.equal(await page.locator("article [node]").count(), 0);
+      for (const index of [15, 8, 0]) {
+        const block = blocks.nth(index);
+        await block.scrollIntoViewIfNeeded();
+        await block.locator("code.shiki span").first().waitFor({ state: "attached" });
+        assert.match(await block.textContent(), new RegExp("n \\* " + (index * 3 + 1) + "\\)"));
+      }
+      await page.locator("#para-4 [data-paragraph]").tap();
+      await page.waitForFunction(() => location.hash === "#para-4");
+      assert.equal(await page.locator("#para-4").count(), 1);
+      assert.equal(documents, 1);
+    }
     phase = "memory";
     if (i === 0 && !slow) {
       run.heap = [await heap()];
@@ -584,7 +612,7 @@ try {
     }
     phase = "direct article";
     await page.goto(origin + "/zh/blog/lab-0");
-    // At 390px the first code block starts below the prefetch margin.
+    // Keep the direct visit comparable to the client navigation above.
     await page
       .locator(slow ? "article pre code" : "code.shiki")
       .first()

@@ -12,6 +12,7 @@ import { emptyTranslation, emptyProject } from "../src/lib/cms-types.ts";
 import { database } from "../src/lib/cms-db.ts";
 import { readingStats } from "../src/lib/markdown.ts";
 const baseline = process.argv.includes("--baseline");
+const studio = process.argv.includes("--studio");
 for (const file of [".env.local", ".env"]) {
   try {
     process.loadEnvFile(file);
@@ -129,7 +130,7 @@ try {
     baseURL: origin,
     viewport: { width: 1440, height: 960 },
     extraHTTPHeaders: { Origin: origin },
-    reducedMotion: "reduce",
+    reducedMotion: studio ? "no-preference" : "reduce",
   });
   await ctx.addCookies([{ url: origin, name: "site-language", value: "zh" }]);
   await ctx.route("**/*", (r) =>
@@ -184,17 +185,23 @@ try {
       }),
     );
   }
-  await measure("/");
-  await measure("/zh/blog");
-  await measure("/notes");
+  if (!studio) {
+    await measure("/");
+    await measure("/zh/blog");
+    await measure("/notes");
+  }
   const anon = await ctx.request.get("/admin/insights", { maxRedirects: 0 });
   assert.ok([303, 307].includes(anon.status()));
   assert.equal(
     (await ctx.request.post("/api/admin/login", { data: { username, password } })).status(),
     200,
   );
-  await measure("/admin/insights");
-  if (!baseline) {
+  if (studio) {
+    const { benchStudio } = await import("./bench-studio.mjs");
+    await benchStudio(p, db, baseline);
+    assert.equal(errors.length, 0);
+  } else await measure("/admin/insights");
+  if (!baseline && !studio) {
     await p.locator(".insight-metric").first().waitFor();
     assert.equal(await p.locator(".insight-ranks tbody tr").count(), 10);
     assert.doesNotMatch(await p.content(), /fixture-private|@example\.test|SEO-Worker/);
