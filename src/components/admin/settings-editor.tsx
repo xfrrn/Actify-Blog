@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useUnsavedChanges } from "./shell";
 import { adminApi, jsonBody, message } from "./api";
 import type { Config, SiteSettings } from "@/lib/site-config";
+import { isPublicCategory, categoryLabel, orderedCategories } from "@/lib/categories";
 import { nowPages as basePages, type UpdateItem } from "@/lib/now-links";
 import { LivePreview, type PreviewData } from "./live-preview";
 import { Undo2, Redo2 } from "lucide-react";
@@ -56,9 +57,9 @@ export function SettingsEditor({
   const nowPages: Record<string, string> = {
     ...basePages,
     ...Object.fromEntries(
-      s.categories
-        .filter((c) => c.visible)
-        .map((c) => ["/blog/category/" + c.slug, "分类 · " + c[lang]]),
+      orderedCategories(s.categories)
+        .filter((c) => isPublicCategory(c, s.categories))
+        .map((c) => ["/blog/category/" + c.slug, "分类 · " + categoryLabel(c, s.categories, lang)]),
     ),
   };
   function change(data: Partial<SiteSettings>) {

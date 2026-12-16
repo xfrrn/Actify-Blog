@@ -2,6 +2,7 @@ type ArchiveEntry = {
   date: string;
   slug: string;
   category?: string;
+  parentCategory?: string;
   draft?: boolean;
 };
 
@@ -36,14 +37,17 @@ export function archiveSlice<T>(entries: T[], page: number) {
 }
 
 export function filterArchivePosts<T extends ArchiveEntry>(posts: T[], category = "") {
-  return posts.filter((post) => !post.draft && (!category || post.category === category))
+  return posts.filter((post) => !post.draft && (!category || post.category === category || post.parentCategory === category))
     .sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
 }
 
 export function getArchiveCategories(posts: ArchiveEntry[]) {
   const counts = new Map<string, number>();
   for (const post of posts) {
-    if (!post.draft && post.category) counts.set(post.category, (counts.get(post.category) ?? 0) + 1);
+    if (post.draft) continue;
+    for (const name of [post.category, post.parentCategory]) {
+      if (name) counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
   }
   return Array.from(counts, ([name, count]) => ({ name, count }))
     .sort((a, b) => a.name.localeCompare(b.name, "zh-CN"));

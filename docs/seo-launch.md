@@ -4,7 +4,7 @@
 
 ## 文章分类与旧链接
 
-公开分类使用 `/blog/category/{slug}` 和 `/zh/blog/category/{slug}`，分别提供 canonical 与语言链接。只有当前语言列表中存在公开文章的可见分类进入 sitemap。空分类、标签筛选与旧的查询参数筛选使用 noindex, follow。检查 `/lab` 及 `/zh/lab` 返回 301，目标为相应语言的出海 SEO 分类，保留查询参数。移除或隐藏该分类后，旧入口最终回到文章列表。
+公开分类使用 `/blog/category/{slug}` 和 `/zh/blog/category/{slug}`，分别提供 canonical 与语言链接。一级和二级分类各有独立标识，网址不拼接上级路径，移动分类不改地址。只有当前语言列表中存在公开文章的可见分类进入 sitemap。仅子分类有文章的一级分类也可收录，详情页同时链接两级归档。空分类、标签筛选与旧的查询参数筛选使用 noindex, follow。检查 `/lab` 及 `/zh/lab` 返回 301，目标为相应语言的出海 SEO 分类，保留查询参数。移除或隐藏该分类后，旧入口最终回到文章列表。
 
 ## Cloudflare / DNS（必须手动完成）
 

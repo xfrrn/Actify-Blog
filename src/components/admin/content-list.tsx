@@ -252,7 +252,9 @@ export function ContentList({
             >
               <option value="">全部分类</option>
               {result.categories.map((name) => (
-                <option key={name}>{name}</option>
+                <option key={name} value={name}>
+                  {result.categoryParents && Object.hasOwn(result.categoryParents, name) ? result.categoryParents[name] + " / " : ""}{name}
+                </option>
               ))}
             </select>
             <select

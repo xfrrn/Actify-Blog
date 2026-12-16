@@ -3,7 +3,7 @@ import { Writer } from "./writer";
 import { swapLayout } from "@/components/layout/motion";
 import { ImpactButton } from "./impact-button";
 import { Revisions } from "./revisions";
-import { categoryOf, type Category } from "@/lib/categories";
+import { categoryOf, categoryLabel, orderedCategories, isPublicCategory, type Category } from "@/lib/categories";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -654,10 +654,10 @@ export function PostEditor({
                           · 原分类
                         </option>
                       )}
-                    {categories.map((c) => (
+                    {orderedCategories(categories).map((c) => (
                       <option value={"@" + c.slug} key={c.slug}>
-                        {c.icon} {c[locale]}
-                        {!c.visible ? "（已隐藏）" : ""}
+                        {c.icon} {categoryLabel(c, categories, locale)}
+                        {!isPublicCategory(c, categories) ? "（已隐藏）" : ""}
                       </option>
                     ))}
                   </select>

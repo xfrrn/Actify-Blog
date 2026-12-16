@@ -142,7 +142,7 @@ export async function PostReading({
   notice,
   project,
 }: Common & {
-  post: Translation & { categorySlug?: string; publishedAt?: string };
+  post: Translation & { categorySlug?: string; parentCategory?: string; parentSlug?: string; publishedAt?: string };
   name: string;
   avatar: string;
   notice?: string;
@@ -168,6 +168,12 @@ export async function PostReading({
       : null;
   const category = (
     <>
+      {post.parentSlug && (
+        <>
+          {edit ? post.parentCategory : <Link href={categoryPath(post.parentSlug, locale)}>{post.parentCategory}</Link>}
+          <b>/</b>
+        </>
+      )}
       {post.categorySlug && !edit ? (
         <Link href={categoryPath(post.categorySlug, locale)}>
           {post.category}

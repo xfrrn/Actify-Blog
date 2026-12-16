@@ -7,14 +7,13 @@ const name = z
   .min(1)
   .max(36)
   .refine((v) => !v.startsWith("@"), "名称不能以 @ 开头");
+const slug = z
+  .string()
+  .max(60)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "网址标识仅支持小写字母、数字和中间的连字符");
 const category = z.object({
-  slug: z
-    .string()
-    .max(60)
-    .regex(
-      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-      "网址标识仅支持小写字母、数字和中间的连字符",
-    ),
+  slug,
+  parent: slug.optional(),
   zh: name,
   en: name,
   icon: z.string().trim().min(1).max(12),
@@ -39,6 +38,12 @@ export const catalogSchema = z
           message: "网址标识已存在",
         });
       seen.add(c.slug);
+      if (c.parent && !list.some((root) => root.slug === c.parent && !root.parent))
+        ctx.addIssue({
+          code: "custom",
+          path: [i, "parent"],
+          message: "上级必须是已有一级分类，不能指向自身、子分类或已移除的分类。",
+        });
       for (const field of ["zh", "en"] as const) {
         const label = normalize(c[field]);
         if (labels.has(label) && labels.get(label) !== c.slug)
@@ -51,12 +56,7 @@ export const catalogSchema = z
       }
     }
   });
-export function blankCategory(
-  slug = "",
-  zh = "",
-  en = "",
-  icon = "✦",
-): Category {
+export function blankCategory(slug = "", zh = "", en = "", icon = "✦"): Category {
   return {
     slug,
     zh,
@@ -76,26 +76,55 @@ export const defaultCategories = [
   blankCategory("life", "生活随笔", "Life", "🌙"),
 ];
 export function categoryPath(slug: string, locale: Locale = "en") {
-  return (
-    (locale === "zh" ? "/zh/blog" : "/blog") + (slug ? "/category/" + slug : "")
-  );
+  return (locale === "zh" ? "/zh/blog" : "/blog") + (slug ? "/category/" + slug : "");
 }
 // New assignments store a stable key. Resolve older text without rewriting published snapshots.
 export function categoryOf(value: string, list: Category[]) {
   if (value.startsWith("@")) return list.find((c) => c.slug === value.slice(1));
   const key = normalize(value);
   if (!key) return;
-  const match = list.find(
-    (c) => normalize(c.zh) === key || normalize(c.en) === key,
-  );
+  const match = list.find((c) => normalize(c.zh) === key || normalize(c.en) === key);
   if (match) return match;
   const legacy = ["seo", "seo 实验", "seo lab"].includes(key)
     ? "seo"
-    : defaultCategories.find((c) =>
-        [normalize(c.zh), normalize(c.en)].includes(key),
-      )?.slug;
+    : defaultCategories.find((c) => [normalize(c.zh), normalize(c.en)].includes(key))
+        ?.slug;
   return legacy ? list.find((c) => c.slug === legacy) : undefined;
 }
+export function parentOf<T extends Category>(c: T, list: T[]) {
+  return c.parent ? list.find((p) => p.slug === c.parent && !p.parent) : undefined;
+}
+export function isPublicCategory(c: Category, list: Category[]) {
+  return c.visible && (!c.parent || parentOf(c, list)?.visible === true);
+}
+export function categoryIsland(c: Category, list: Category[]) {
+  const root = parentOf(c, list);
+  return c.island || root?.island || root?.slug || c.slug;
+}
+export function orderedCategories<T extends Category>(list: T[]) {
+  const children = new Map<string, T[]>();
+  for (const c of list) {
+    if (!c.parent) continue;
+    const group = children.get(c.parent) ?? [];
+    group.push(c);
+    children.set(c.parent, group);
+  }
+  // A slug being typed may temporarily match another root. Render each row only once.
+  const ordered: T[] = [];
+  for (const root of list) {
+    if (root.parent) continue;
+    ordered.push(root, ...(children.get(root.slug) ?? []));
+    children.delete(root.slug);
+  }
+  // Invalid in-progress rows must remain editable until the catalog is saved.
+  for (const group of children.values()) ordered.push(...group);
+  return ordered;
+}
+export function categoryLabel(c: Category, list: Category[], locale: Locale) {
+  const root = parentOf(c, list);
+  return root ? root[locale] + " / " + c[locale] : c[locale];
+}
+
 export function postCategory(
   value: string,
   list: Category[],
@@ -103,10 +132,19 @@ export function postCategory(
   admin = false,
 ) {
   const c = categoryOf(value, list);
-  if (c && (admin || c.visible))
-    return { category: c[locale], categorySlug: c.slug };
+  if (c && (admin || isPublicCategory(c, list))) {
+    const root = parentOf(c, list);
+    return {
+      category: c[locale],
+      categorySlug: c.slug,
+      parentCategory: root?.[locale] ?? "",
+      parentSlug: root?.slug ?? "",
+    };
+  }
   return {
     category: c || value.startsWith("@") ? "" : value,
     categorySlug: "",
+    parentCategory: "",
+    parentSlug: "",
   };
 }

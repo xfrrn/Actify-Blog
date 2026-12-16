@@ -1,4 +1,4 @@
-import { categoryPath, type Category } from "./categories";
+import { isPublicCategory, categoryPath, type Category } from "./categories";
 import type { Locale } from "./i18n";
 import type { SiteSettings } from "./site-config";
 import type { Post } from "./posts";
@@ -25,7 +25,7 @@ export function resolveUpdates(
       const slug =
         href === "/lab" ? "seo" : href.slice("/blog/category/".length);
       href = categoryPath(
-        categories.some((c) => c.slug === slug && c.visible) ? slug : "",
+        categories.some((c) => c.slug === slug && isPublicCategory(c, categories)) ? slug : "",
         locale,
       );
     } else if (href.startsWith("/blog/")) {

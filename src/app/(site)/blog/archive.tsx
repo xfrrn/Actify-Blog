@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
-import { categoryPath, categoryOf } from "@/lib/categories";
+import { categoryPath, categoryOf, isPublicCategory } from "@/lib/categories";
 import { Pixel } from "@/components/lake/frame";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -23,7 +23,7 @@ export type BlogSearchParams = Promise<ArchiveParams>;
 
 const loadArchive = cache(async (slug: string) => {
   const { data: DATA, t, locale, settings } = await getLanguage();
-  const catalog = settings.categories.filter((c) => c.visible);
+  const catalog = settings.categories.filter((c) => isPublicCategory(c, settings.categories));
   const active = catalog.find((c) => c.slug === slug);
   if (slug && !active) {
     if (slug === "seo") redirect(categoryPath("", locale));
@@ -64,7 +64,7 @@ export async function archiveMetadata({ slug = "", searchParams }: Props): Promi
       description,
       images: ["/blog/opengraph-image"],
     },
-    ...((slug && !posts.some((p) => p.categorySlug === slug)) || filtered
+    ...((slug && !posts.some((p) => p.categorySlug === slug || p.parentSlug === slug)) || filtered
       ? { robots: { index: false, follow: true } }
       : {}),
   };
@@ -83,7 +83,7 @@ export async function Archive({ slug = "", searchParams }: Props) {
   const matches = posts.filter((p) => {
     if ((tag && !p.tags.includes(tag)) || (year && !p.date.startsWith(year))) return false;
     if (!terms.length) return true;
-    const text = [p.title, p.description, ...p.tags].join(" ").toLowerCase();
+    const text = [p.title, p.description, p.category, p.parentCategory, ...p.tags].join(" ").toLowerCase();
     return terms.every((term) => text.includes(term));
   });
   const filtered = filterArchivePosts(matches, category);

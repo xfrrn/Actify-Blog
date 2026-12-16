@@ -1,4 +1,4 @@
-import { categoryOf, defaultCategories } from "./categories.ts";
+import { isPublicCategory, categoryOf, defaultCategories } from "./categories.ts";
 import { randomBytes, createHash, randomInt, timingSafeEqual } from "node:crypto";
 import { deliver } from "./reader-mail.ts";
 export { deliver, mailEnabled } from "./reader-mail.ts";
@@ -198,7 +198,7 @@ export async function digestPreview(locale: string, topic: string) {
       if (!topic || p.tags.includes(topic)) return true;
       const category = categoryOf(p.category, catalog);
       return category
-        ? category.visible && category === selected
+        ? isPublicCategory(category, catalog) && !!selected && (category === selected || category.parent === selected.slug)
         : p.category === topic && !topic.startsWith("@");
     })
     .map(

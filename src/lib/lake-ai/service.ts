@@ -5,7 +5,7 @@ import { command, episode, initial, type Desk, type Preferences, type State } fr
 import { recoveryOf, validateStory } from "./recovery.ts";
 import { compose, endpoint, hasVault, localModel, onDevice, seal, unseal } from "./model.ts";
 import { categories, precedents, readSource, syncStory } from "./source.ts";
-import { categoryOf } from "../categories.ts";
+import { categoryOf, isPublicCategory } from "../categories.ts";
 
 export const monthSQL = "to_char(now() AT TIME ZONE 'Asia/Shanghai','YYYY-MM')";
 export async function budget(db: PoolClient) {
@@ -34,6 +34,10 @@ export async function desk(page = 1): Promise<Desk> {
     const c = await config(db),
       bill = await budget(db);
     const list = await categories(db);
+    const allowed = (value: string | null) => {
+      const c = categoryOf(value ?? "", list);
+      return !c || isPublicCategory(c, list);
+    };
     const sources = (
       await db.query(`SELECT id,kind,version,published->>'name' as name,
       published->'zh'->>'title' AS zh,published->'en'->>'title' AS en,
@@ -44,9 +48,9 @@ export async function desk(page = 1): Promise<Desk> {
       const title =
         kind === "projects"
           ? name
-          : zh && zh_hidden !== "true" && categoryOf(zc ?? "", list)?.visible !== false
+          : zh && zh_hidden !== "true" && allowed(zc)
             ? zh
-            : en && en_hidden !== "true" && categoryOf(ec ?? "", list)?.visible !== false
+            : en && en_hidden !== "true" && allowed(ec)
               ? en
               : null;
       return title ? [{ id, kind, version, title }] : [];

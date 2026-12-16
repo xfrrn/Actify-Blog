@@ -50,7 +50,7 @@ export async function GET(request: Request) {
           snippet: start < 0 ? "" : body.slice(Math.max(0, start - 35), start + 90),
           slug: p.slug,
           title: p.title,
-          keywords: [p.description, p.category, ...p.tags].join(" "),
+          keywords: [p.description, p.parentCategory, p.category, ...p.tags].join(" "),
         };
       }),
       ...projects.map((p) => ({

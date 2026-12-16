@@ -1,5 +1,5 @@
 import { noteSql } from "./admin-notes";
-import { postCategory } from "./categories";
+import { postCategory, orderedCategories } from "./categories";
 import { database } from "./cms-db";
 import { siteConfig } from "./site-config";
 import type { ContentSummary, ContentRecord, Kind } from "./cms-types";
@@ -8,6 +8,7 @@ export type LibraryPage = {
   items: ContentSummary[];
   total: number;
   categories: string[];
+  categoryParents?: Record<string, string>;
 };
 
 // Keep the legacy category aliases and hidden categories visible to editors.
@@ -25,11 +26,21 @@ async function categoryOptions(filter: string) {
   const matches = new Set<string>();
   for (const { value, active } of rows) {
     if (!value) continue;
-    const label = postCategory(value, settings.categories, "zh", true).category;
-    if (active && label) names.add(label);
-    if (filter && label === filter) matches.add(value);
+    const {category, parentCategory} = postCategory(value, settings.categories, "zh", true);
+    if (active && category) names.add(category);
+    if (active && parentCategory) names.add(parentCategory);
+    if (filter && (category === filter || parentCategory === filter)) matches.add(value);
   }
-  return { categories: [...names].sort(), matches: [...matches] };
+  const catalog = orderedCategories(settings.categories);
+  const categories: string[] = [];
+  const parents = new Map<string, string>();
+  for (const c of catalog) {
+    if (!names.delete(c.zh)) continue;
+    categories.push(c.zh);
+    const parent = c.parent && catalog.find((p) => p.slug === c.parent);
+    if (parent) parents.set(c.zh, parent.zh);
+  }
+  return { categories: categories.concat([...names].sort()), categoryParents: Object.fromEntries(parents), matches: [...matches] };
 }
 
 const columns = `id, kind, slug, version, updated_at AS "updatedAt", deleted_at AS "deletedAt"`;
@@ -71,7 +82,7 @@ export async function listPage<Cards extends boolean>(
   const options =
     kind === "posts"
       ? categoryOptions(filter)
-      : { categories: [], matches: [] };
+      : { categories: [], categoryParents: {}, matches: [] };
   const matches = filter ? (await options).matches : null;
   const type = kind === "posts" ? params.get("type") : null;
   const scoped = type === "note" || type === "article";
@@ -94,7 +105,7 @@ export async function listPage<Cards extends boolean>(
     : "locked, data, published";
   // Materialize IDs only. Even the full-record API reads bodies for at most one page.
   const [
-    { categories },
+    { categories, categoryParents },
     {
       rows: [result],
     },
@@ -122,5 +133,5 @@ export async function listPage<Cards extends boolean>(
       [kind, status || "all", locale || null, matches, q, (page - 1) * 20],
     ),
   ]);
-  return { ...result, categories };
+  return { ...result, categories, categoryParents };
 }

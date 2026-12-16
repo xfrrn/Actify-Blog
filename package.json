@@ -46,6 +46,7 @@
     "test:editor": "node scripts/check-editor.mjs",
     "test:cms": "node scripts/check-cms.mjs",
     "test:r2": "node scripts/check-r2.mjs",
+    "test:categories": "node scripts/check-categories.mjs",
     "test:admin": "node scripts/check-admin.mjs"
   },
   "dependencies": {

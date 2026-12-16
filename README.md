@@ -25,7 +25,7 @@ Windows PowerShell 首次配置使用 `Copy-Item .env.example .env.local`。打�
 
 | 入口 | 用途 |
 | --- | --- |
-| `/admin/categories` | 文章分类、双语名称与简介、图标、排序、显示状态和文章数 |
+| `/admin/categories` | 两级文章分类、双语名称与简介、图标、排序、显示状态和文章数 |
 | `/admin/posts` | 写文章、筛选、管理草稿、回收和恢复 |
 | `/admin/notes` | 写短记、按标题或正文搜索、编辑和管理发布状态 |
 | [文章编辑页](docs/studio.md#写文章) | CodeMirror 6、Markdown 分栏预览、查找替换，停止输入 2 秒后自动保存，Ctrl / Cmd + S 手动保存 |

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { PoolClient } from "pg";
-import { categoryOf, defaultCategories, type Category } from "../categories.ts";
+import { categoryIsland, isPublicCategory, categoryOf, defaultCategories, type Category } from "../categories.ts";
 import { normalize } from "../world/engine.ts";
 import type { PostData, ProjectData } from "../cms-types.ts";
 import type { Precedent } from "./model.ts";
@@ -76,8 +76,8 @@ export function storySource(row: Raw, catalog: Category[]) {
       const post = (row.published as PostData)[locale];
       if (!post?.title || post.hideFromBlog) continue;
       const category = categoryOf(post.category || "", catalog);
-      if (category && !category.visible) continue;
-      const edition = category ? { ...post, category: "@" + (category.island || category.slug) } : post;
+      if (category && !isPublicCategory(category, catalog)) continue;
+      const edition = category ? { ...post, category: "@" + categoryIsland(category, catalog) } : post;
       const entry = normalize({ id, slug: row.slug, kind: "posts", published: { [locale]: edition } });
       if (!entry) continue;
       source = {

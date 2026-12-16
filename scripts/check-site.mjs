@@ -11,7 +11,7 @@ const allPosts = (await allContent("posts")).flatMap((entry) => Object.entries(e
   return { ...post, slug: entry.slug, language, draft: !!entry.deletedAt || !entry.published?.[language], ...markdownMetadata(post.content) };
 }));
 const allProjects = (await publishedContent("projects")).map((entry) => ({ ...entry.published, slug: entry.slug, draft: false }));
-const categories=[...new Set((await Promise.all(["en","zh"].map(async lang=>(await getPosts(lang)).filter(p=>p.categorySlug&&!p.hideFromBlog).map(p=>(lang==="zh"?"/zh":"")+"/blog/category/"+p.categorySlug)))).flat())];
+const categories=[...new Set((await Promise.all(["en","zh"].map(async lang=>(await getPosts(lang)).filter(p=>p.categorySlug&&!p.hideFromBlog).flatMap(p=>[p.parentSlug,p.categorySlug].filter(Boolean).map(slug=>(lang==="zh"?"/zh":"")+"/blog/category/"+slug))))).flat())];
 await closeDatabase();
 
 // Run against a running production server: node scripts/check-site.mjs http://localhost:3000

@@ -1,5 +1,5 @@
 import type { PoolClient } from "pg";
-import { categoryOf, defaultCategories, type Category } from "../categories.ts";
+import { categoryIsland, isPublicCategory, categoryOf, defaultCategories, type Category } from "../categories.ts";
 import { normalize, type PublicEntry, type Snapshot } from "./engine.ts";
 import type { Legend } from "../lake-ai/contract.ts";
 
@@ -42,10 +42,10 @@ export function place(row: LakeRow, categories: Category[], english = false) {
       continue;
     }
     const category = categoryOf(edition.category || "", categories);
-    if (category && !category.visible) delete published[lang];
+    if (category && !isPublicCategory(category, categories)) delete published[lang];
     else if (category) {
       sections[lang] = category;
-      published[lang] = { ...edition, category: "@" + (category.island || category.slug) };
+      published[lang] = { ...edition, category: "@" + categoryIsland(category, categories) };
     }
   }
   // Geography and chapter order are shared across languages.
@@ -53,7 +53,7 @@ export function place(row: LakeRow, categories: Category[], english = false) {
   const section = published.zh ? sections.zh : sections.en;
   if (entry && section && !defaultCategories.some((c) => c.slug === section.slug)) {
     const list = categories.filter(
-      (c) => c.visible && !defaultCategories.some((d) => d.slug === c.slug),
+      (c) => isPublicCategory(c, categories) && !defaultCategories.some((d) => d.slug === c.slug),
     );
     entry.district = {
       key: section.slug,

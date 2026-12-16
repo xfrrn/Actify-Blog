@@ -14,7 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const categories = (["en", "zh"] as const).flatMap((locale) =>
     selectPosts(source, locale)
       .filter((p) => !p.hideFromBlog && p.categorySlug)
-      .map((p) => categoryPath(p.categorySlug, locale)),
+      .flatMap((p) => [p.parentSlug, p.categorySlug].filter(Boolean).map((slug) => categoryPath(slug, locale))),
   );
   return [
     ...[

@@ -1343,6 +1343,23 @@
   font-variant-numeric: tabular-nums;
   opacity: 0.76;
 }
+.lake .archive-categories [data-branch] {
+  color: var(--peach);
+  border-color: var(--peach);
+}
+.lake .archive-children {
+  display: flex;
+  flex: 1 0 100%;
+  gap: .5rem;
+  align-items: center;
+  flex-wrap: wrap;
+  border-top: 1px dashed var(--border);
+  margin-top: .3rem;
+  padding-top: .9rem;
+  min-width: 0;
+}
+.lake .archive-children > span { color: var(--muted-foreground); font-size: .82rem; margin-right: .3rem; }
+.lake .archive-children a { min-height: 36px; border-radius: 18px; }
 .lake .archive-categories a:hover,
 .lake .archive-categories a:active,
 .lake .archive-categories [aria-current] {
