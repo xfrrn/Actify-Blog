@@ -78,6 +78,17 @@ export const initial: Preferences = {
 };
 export const states = ["queued", "working", "review", "live", "rejected", "failed", "budget"] as const;
 export type State = (typeof states)[number];
+export const maxCorrections = 2;
+export type Candidate = {
+  detail: string;
+  previous: string | null;
+  tool: string;
+  destination: string;
+  material: string;
+  mark: string;
+  zh: Wording & { item: string };
+  en: Wording & { item: string };
+};
 export type Desk = {
   settings: Preferences;
   version: number;
@@ -98,6 +109,13 @@ export type Desk = {
     version: number;
     current: boolean;
     result: Episode | null;
+    repair: {
+      faults: string[];
+      round: number;
+      draft: Candidate | null;
+      previous: { ref: string; subject: string }[];
+    } | null;
+    requests: number;
     message: string;
     model: string;
     locale: string;
@@ -109,6 +127,12 @@ export type Desk = {
   page: number;
 };
 export const command = z.discriminatedUnion("action", [
+  z.strictObject({
+    action: z.literal("repair"),
+    id: z.int().positive(),
+    version: z.int().positive(),
+    draft: z.record(z.string(), z.unknown()),
+  }),
   z.strictObject({
     action: z.literal("revise"),
     id: z.int().positive(),

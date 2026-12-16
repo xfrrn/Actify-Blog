@@ -181,12 +181,16 @@ try {
   assert.equal((await first()).status, "budget");
   assert.equal(fake.requests.length, 3);
   await config({ monthly: 1 });
+  const beforeRepair = fake.requests.length;
   fake.respond = () => ({ ...sample(), destination: "study" });
-  await processStory();
+  for (let i = 0; i < 3; i++) await processStory();
   assert.equal((await first()).status, "failed");
   await act("retry", await first());
+  assert.equal(fake.requests.length, beforeRepair + 3);
+  assert.match(fake.requests.at(-1).input.correction.faults.join(""), /制作地点/);
+  assert.equal(fake.requests.at(-1).input.correction.draft.zh.item, sample().zh.item);
   fake.respond = () => ({ ...sample(), unexpected: "<script>" });
-  await processStory();
+  for (let i = 0; i < 3; i++) await processStory();
   assert.equal((await first()).status, "failed");
   await act("retry", await first());
   fake.respond = () => null;
@@ -195,6 +199,103 @@ try {
   assert.ok((await desk()).held > 0);
   assert.equal(await processStory(), false);
   console.log("PASS sequel, edits, deduplication, budget stop, invalid output and failed provider");
+  await act("retry", await first());
+  const bad = () => ({
+    ...sample(),
+    zh: { ...sample().zh, npc: "客".repeat(45), item: "https://invalid.example" },
+  });
+  fake.respond = bad;
+  const startBill = await desk();
+  await Promise.all([processStory(), processStory()]);
+  const fix = await first();
+  assert.equal(fix.status, "queued");
+  assert.equal(fix.repair.round, 1);
+  assert.equal(fix.repair.draft.zh.item, "");
+  assert.match(fix.repair.faults.join(""), /中文 · 居民姓名超过 32/);
+  assert.doesNotMatch(JSON.stringify(fix), /invalid.example/);
+  fake.respond = () => sample();
+  await processStory();
+  assert.equal((await first()).status, "live");
+  assert.equal((await first()).repair, null);
+  assert.ok(Math.abs((await desk()).spent - startBill.spent - 0.00516) < 1e-8);
+  assert.equal(fake.requests.at(-1).input.correction.draft.zh.item, "");
+  assert.equal(await processStory(), false);
+  await act("withdraw", await first());
+  await act("reject", await first());
+  await act("retry", await first());
+  fake.respond = bad;
+  for (let i = 0; i < 3; i++) await processStory();
+  const failed = await first();
+  assert.equal(failed.status, "failed");
+  assert.equal(failed.repair.round, 3);
+  assert.equal(failed.result, null);
+  assert.equal(await processStory(), false);
+  assert.ok(!(await view())[0].legend);
+  const count = fake.requests.length;
+  const repair = { action: "repair", id: failed.id, version: failed.version, draft: sample() };
+  await assert.rejects(editStories({ ...repair, draft: bad() }), /居民姓名/);
+  await assert.rejects(
+    editStories({ ...repair, draft: { ...sample(), destination: "study" } }),
+    /制作地点/,
+  );
+  await editStories(repair);
+  await assert.rejects(editStories(repair));
+  assert.equal((await first()).status, "review");
+  assert.equal((await first()).result.zh.item, sample().zh.item);
+  assert.equal(fake.requests.length, count);
+  assert.ok(!(await view())[0].legend);
+  await act("reject", await first());
+  await act("retry", await first());
+  fake.respond = () => ({ ...sample(), zh: { ...sample().zh, npc: key } });
+  await processStory();
+  assert.equal((await first()).status, "failed");
+  assert.ok(!JSON.stringify(await desk()).includes(key));
+  assert.equal(await processStory(), false);
+  await act("retry", await first());
+  fake.respond = bad;
+  await processStory();
+  await config({ monthly: 2 });
+  assert.equal(await processStory(), false);
+  assert.equal((await first()).status, "failed");
+  assert.match((await first()).message, /设置已变化/);
+  await act("retry", await first());
+  await processStory();
+  const size = fake.requests.length;
+  await db.query("INSERT INTO lake_ai_usage(month,reserved,cost) VALUES($1,2000000,2000000)", [
+    (await desk()).month,
+  ]);
+  assert.equal(await processStory(), false);
+  assert.equal(fake.requests.length, size);
+  assert.match((await first()).message, /预算不足/);
+  assert.ok((await first()).repair.draft);
+  await config({ monthly: 5 });
+  await act("retry", await first());
+  fake.raw = '{"zh":';
+  await processStory();
+  const incomplete = await first();
+  assert.equal(incomplete.status, "queued");
+  assert.equal(incomplete.repair.draft, null);
+  assert.match(incomplete.repair.faults[0], /JSON/);
+  delete fake.raw;
+  fake.omitUsage = true;
+  const held = (await desk()).held;
+  await processStory();
+  assert.equal((await first()).status, "failed");
+  assert.ok((await desk()).held > held);
+  assert.match((await first()).message, /缺少用量/);
+  assert.equal(await processStory(), false);
+  delete fake.omitUsage;
+  await act("retry", await first());
+  fake.raw = "```json\n" + JSON.stringify(sample()) + "\n```";
+  await processStory();
+  assert.equal((await first()).status, "live");
+  delete fake.raw;
+  await act("withdraw", await first());
+  await act("reject", await first());
+  console.log("PASS truncated JSON, missing usage halts retries, fenced valid result");
+  console.log(
+    "PASS targeted retries, cap, per-attempt billing, safe draft, stale edits, forced review and budget/config stops",
+  );
   const due = await article("due");
   await change(due, "schedule", { locale: "zh", due: new Date(Date.now() + 600000).toISOString() });
   assert.equal(await processStory(), false);

@@ -1,39 +1,9 @@
-import type { PoolClient } from "pg";
-import type { StorySource } from "./source.ts";
+import { maxCorrections } from "./contract.ts";
+import { recoveryOf, type Recovery } from "./recovery.ts";
 import { transaction } from "../cms-db.ts";
-import { readSource, topics } from "./source.ts";
+import { readSource, precedents } from "./source.ts";
 import { budget, config, monthSQL } from "./service.ts";
-import {
-  compose,
-  localModel,
-  onDevice,
-  reserve,
-  unseal,
-  requestEpisode,
-  type Precedent,
-} from "./model.ts";
-
-export async function precedents(
-  db: PoolClient,
-  id: string,
-  source: StorySource,
-): Promise<Precedent[]> {
-  return (
-    await db.query(
-      `SELECT ref,title AS subject,result->'zh'->>'npc' AS npc,
-      result->'zh'->>'thread' AS thread, result->'zh'->>'ending' AS ending,
-      result->>'tool' AS tool, topics && $4::text[] AS "sameSeries" FROM lake_stories
-      WHERE active AND status='live' AND content_id<>$1 AND (zone=$2 OR topics && $3::text[])
-      ORDER BY "sameSeries" DESC,(topics && $3::text[]) DESC,(zone=$2) DESC,updated_at DESC,id DESC LIMIT 12`,
-      [
-        id,
-        source.zone,
-        topics(source),
-        "series" in source && source.series ? ["series/" + source.series.toLowerCase()] : [],
-      ],
-    )
-  ).rows;
-}
+import { compose, localModel, onDevice, reserve, unseal, requestEpisode } from "./model.ts";
 
 async function claim() {
   return transaction(async (db) => {
@@ -48,7 +18,7 @@ async function claim() {
     if (!p.enabled) return;
     const {
       rows: [job],
-    } = await db.query(`SELECT id,content_id,digest FROM lake_stories
+    } = await db.query(`SELECT id,content_id,digest,result FROM lake_stories
       WHERE active AND (status='queued' OR (status='budget' AND
       to_char(updated_at AT TIME ZONE 'Asia/Shanghai','YYYY-MM')<>${monthSQL}))
       ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1`);
@@ -71,11 +41,30 @@ async function claim() {
       return stop("密钥不可用，请检查密钥和服务商。");
     }
     const prior = await precedents(db, job.content_id, source);
-    const body = compose(source, prior, p);
+    const previous = recoveryOf(job.result);
+    if (previous && previous.config !== c.version)
+      return stop("生成设置已变化，已停止自动纠错。可手动修订或重新生成。");
+    const body = compose(source, prior, p, previous);
+    const hasSeries = prior.some((item) => item.sameSeries);
+    const attempt: Recovery = {
+      kind: "repair",
+      round: (previous?.round ?? 0) + 1,
+      config: c.version,
+      faults: previous?.faults ?? [],
+      draft: previous?.draft ?? null,
+      previous: prior
+        .filter((item) => item.sameSeries || !hasSeries)
+        .map(({ ref, subject }) => ({ ref, subject })),
+    };
     const cap = local ? 0 : reserve(p, body);
     const bill = await budget(db);
     if (!local && bill.spent + bill.held + cap > Math.floor(p.monthly * 1e6))
-      return stop("可用预算不足，需预留 ¥" + (cap / 1e6).toFixed(6) + "。下月自动再检查。", "budget");
+      return stop(
+        "可用预算不足，需预留 ¥" +
+          (cap / 1e6).toFixed(6) +
+          (previous ? "。纠错已停止，可手动修订。" : "。下月自动再检查。"),
+        previous ? "failed" : "budget",
+      );
     const {
       rows: [usage],
     } = await db.query(
@@ -86,11 +75,12 @@ async function claim() {
     const {
       rows: [updated],
     } = await db.query(
-      `UPDATE lake_stories SET status='working',message='',
+      `UPDATE lake_stories SET status='working',message='',result=$3,
       version=version+1,updated_at=now(),model=$2 WHERE id=$1 RETURNING version`,
-      [job.id, p.model],
+      [job.id, p.model, attempt],
     );
     return {
+      attempt,
       id: job.id,
       content: job.content_id,
       version: updated.version,
@@ -110,7 +100,7 @@ async function claim() {
 export async function processStory() {
   const job = await claim();
   if (!job) return false;
-  const { cost, result, message } = await requestEpisode(
+  const { cost, result, message, invalid } = await requestEpisode(
     job.p,
     job.key,
     job.body,
@@ -128,19 +118,41 @@ export async function processStory() {
     const current = await readSource(db, job.content);
     const valid = current?.digest === job.digest;
     const review = cfg.version !== job.config || !cfg.prefs.enabled || cfg.prefs.review || over;
+    // Only replay a completed, metered validation failure. The next claim rechecks
+    // the source, credentials and monthly budget and creates a new usage row.
+    const retry =
+      valid &&
+      invalid &&
+      cost !== null &&
+      !over &&
+      cfg.prefs.enabled &&
+      cfg.version === job.config &&
+      job.attempt.round <= maxCorrections;
+    const recovery: Recovery = invalid
+      ? {
+          ...job.attempt,
+          faults: invalid.faults,
+          draft: invalid.draft ?? job.attempt.draft,
+        }
+      : job.attempt;
+    let note = message;
+    if (invalid) {
+      if (retry) note = "校验未通过，等待自动纠错。";
+      else if (cost === null) note = "缺少用量，停止自动纠错。";
+      else if (cfg.version !== job.config || !cfg.prefs.enabled) note = "设置已变化，停止自动纠错。";
+      else note = "自动纠错已用尽。";
+    }
+    if (!valid) note = "原文已更新，结果未采用。";
+    if (over) note = "服务用量超出预留，已暂停生成，请核对单价。";
     await db.query(
       `UPDATE lake_stories SET result=$3,status=$4,message=$5,version=version+1,updated_at=now()
       WHERE id=$1 AND version=$2 AND status='working' AND active`,
       [
         job.id,
         job.version,
-        valid ? result : null,
-        !valid || !result ? "failed" : review ? "review" : "live",
-        over
-          ? "服务用量超出预留，已暂停生成，请核对单价。"
-          : valid
-            ? message
-            : "原文已更新，结果未采用。",
+        valid ? (result ?? recovery) : null,
+        retry ? "queued" : !valid || !result ? "failed" : review ? "review" : "live",
+        note,
       ],
     );
   });

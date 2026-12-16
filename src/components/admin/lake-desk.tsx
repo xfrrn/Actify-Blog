@@ -13,6 +13,7 @@ import {
 } from "@/lib/lake-ai/contract";
 import { adminApi, jsonBody, message } from "./api";
 import { useUnsavedChanges } from "./shell";
+import { StoryRepair, StorySteps } from "./story-repair";
 import { Scenery } from "./scenery";
 import { ImpactButton } from "./impact-button";
 import { swapLayout } from "@/components/layout/motion";
@@ -24,7 +25,7 @@ const stateText: Record<State, string> = {
   review: "待审核",
   live: "已入湖",
   rejected: "已搁置",
-  failed: "未生成",
+  failed: "生成失败",
   budget: "等待预算",
 };
 const ports: Record<string, string> = {
@@ -111,7 +112,8 @@ export function LakeDesk({ initial }: { initial: Desk }) {
     [source, choose] = useState("");
   const { setDirty } = useUnsavedChanges();
   const [revision, edit] = useState<Revision>();
-  const dirty = !!(revision || key || clear || JSON.stringify(draft) !== JSON.stringify(data.settings));
+  const [repairId, setRepairId] = useState<number>();
+  const dirty = !!(repairId || revision || key || clear || JSON.stringify(draft) !== JSON.stringify(data.settings));
   const pending = data.jobs.some((j) => j.current && (j.status === "working" || j.status === "queued"));
   const gen = useRef(0);
   useEffect(() => {
@@ -160,6 +162,7 @@ export function LakeDesk({ initial }: { initial: Desk }) {
         await adminApi("lake", jsonBody(action, "POST"));
         stored = true;
         edit(undefined);
+        setRepairId(undefined);
         setKey("");
         setClear(false);
       }
@@ -185,7 +188,7 @@ export function LakeDesk({ initial }: { initial: Desk }) {
       const question: Record<string, string> = {
         approve: "将这段剧情公开给所有玩家？",
         withdraw: "从玩家地图暂时撤下这段剧情？原文不受影响。",
-        retry: offline ? "重新在这台电脑上生成故事？" : "重新请求模型会占用预算，确定继续？",
+        retry: offline ? "重新在这台电脑上生成故事？" : "将替换现有失败稿并重新请求模型，校验失败时最多再纠错两次，均占用预算。确定继续？",
         reject: offline ? "搁置这项任务？" : "搁置这项任务？已发生的模型费用不会退回。",
       };
       return (
@@ -329,7 +332,7 @@ export function LakeDesk({ initial }: { initial: Desk }) {
               {(
                 [
                   ["enabled", "启用模型", "关闭后暂停新请求，已入湖的故事仍可玩。"],
-                  ["auto", "发布后自动生成", "只处理新发布的公开版本，包括定时发布。"],
+                  ["auto", "发布后自动生成", "含定时发布。校验失败最多自动纠错两次，每次请求单独计费。"],
                   ["review", "先由我审核", "关闭后，校验通过的新故事直接对玩家可见。"],
                 ] as const
               ).map(([name, label, note]) => (
@@ -500,7 +503,7 @@ export function LakeDesk({ initial }: { initial: Desk }) {
                 window.confirm(
                   offline
                     ? "使用本机模型为这篇内容生成故事？"
-                    : "使用已保存的模型生成支线？这将占用本月预算。",
+                    : "使用已保存的模型生成支线？含自动纠错最多请求三次，均占用本月预算。",
                 )
               )
                 void send(
@@ -514,6 +517,7 @@ export function LakeDesk({ initial }: { initial: Desk }) {
             生成故事
           </Button>
         </div>
+        <p className="story-policy">校验失败时最多自动纠错两次，每次单独核算预算。超时或用量不明时停止重试。手动修订不调用模型。</p>
         {!data.jobs.length && (
           <div className="studio-empty">
             暂无故事。开启模型后发布一篇文章，或选择已有的公开内容生成。
@@ -523,7 +527,7 @@ export function LakeDesk({ initial }: { initial: Desk }) {
           <details key={j.id} className="tale-job">
             <summary>
               <span data-state={j.current ? j.status : "past"}>
-                {j.current ? stateText[j.status] : "历史版本"}
+                {!j.current ? "历史版本" : j.status === "failed" && j.repair?.draft ? "待修订" : j.repair?.faults.length && ["queued", "working"].includes(j.status) ? "纠错中" : stateText[j.status]}
               </span>
               <strong>{j.result?.zh.title || j.title}</strong>
               <small>
@@ -534,8 +538,13 @@ export function LakeDesk({ initial }: { initial: Desk }) {
               <p>
                 原作 · {j.title}　{j.model}
               </p>
+              {j.current && <StorySteps job={j} />}
               {j.message && <p className="tale-error">{j.message}</p>}
-              {revision?.id === j.id && j.result ? (
+              {repairId === j.id ? (
+                <StoryRepair job={j} ports={ports} materials={materials} busy={busy} error={error}
+                  cancel={() => { setRepairId(undefined); warn(""); }}
+                  save={(draft) => void send({ action: "repair", id: j.id, version: j.version, draft }, "校验通过，已送审。未调用模型。")} />
+              ) : revision?.id === j.id && j.result ? (
                 <form
                   className="tale-preview"
                   onSubmit={(e) => {
@@ -589,7 +598,15 @@ export function LakeDesk({ initial }: { initial: Desk }) {
                     }}
                     blocked={busy || dirty || form}
                   />
-                  <div className="lake-row">{controls(j)}</div>
+                  <div className="lake-row">
+                    {j.current && j.repair?.draft && ["failed", "rejected"].includes(j.status) && (
+                      <Button size="sm" disabled={busy || dirty || form}
+                        onClick={() => { setRepairId(j.id); warn(""); say(""); }}>
+                        查看并修订失败稿
+                      </Button>
+                    )}
+                    {controls(j)}
+                  </div>
                 </>
               )}
             </div>

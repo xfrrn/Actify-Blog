@@ -3,6 +3,7 @@ import type { PoolClient } from "pg";
 import { categoryOf, defaultCategories, type Category } from "../categories.ts";
 import { normalize } from "../world/engine.ts";
 import type { PostData, ProjectData } from "../cms-types.ts";
+import type { Precedent } from "./model.ts";
 import type { Preferences } from "./contract.ts";
 
 export async function initStories(db: PoolClient) {
@@ -155,4 +156,26 @@ export async function refreshStories(db: PoolClient) {
   if (!rows.length) return;
   const list = await categories(db);
   for (const { content_id } of rows) await syncStory(db, content_id, "catalog", list);
+}
+
+export async function precedents(
+  db: PoolClient,
+  id: string,
+  source: StorySource,
+): Promise<Precedent[]> {
+  return (
+    await db.query(
+      `SELECT ref,title AS subject,result->'zh'->>'npc' AS npc,
+      result->'zh'->>'thread' AS thread, result->'zh'->>'ending' AS ending,
+      result->>'tool' AS tool, topics && $4::text[] AS "sameSeries" FROM lake_stories
+      WHERE active AND status='live' AND content_id<>$1 AND (zone=$2 OR topics && $3::text[])
+      ORDER BY "sameSeries" DESC,(topics && $3::text[]) DESC,(zone=$2) DESC,updated_at DESC,id DESC LIMIT 12`,
+      [
+        id,
+        source.zone,
+        topics(source),
+        "series" in source && source.series ? ["series/" + source.series.toLowerCase()] : [],
+      ],
+    )
+  ).rows;
 }

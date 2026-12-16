@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { createServer } from "node:net";
 import { setTimeout as wait } from "node:timers/promises";
 import { chromium } from "playwright-core";
-import { article, change, fixture } from "./lake-ai-fixture.mjs";
+import { article, change, fixture, sample } from "./lake-ai-fixture.mjs";
 import { processStory } from "../src/lib/lake-ai/worker.ts";
 import { desk } from "../src/lib/lake-ai/service.ts";
 import { fromPublished } from "../src/lib/world/engine.ts";
@@ -312,6 +312,34 @@ async function run() {
     0,
   );
   assert.equal((await read()).flags["gift.lens"], 1);
+  fake.respond = () => ({ ...sample(), zh: { ...sample().zh, title: "旧".repeat(60) } });
+  await publish(await article("broken-tale"));
+  for (let i = 0; i < 3; i++) await processStory();
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.goto("/admin/lake");
+  const broken = p.locator(".tale-job").filter({ hasText: "待修订" }).first();
+  await broken.locator("summary").click();
+  await broken.getByText(/中文 · 标题超过 55/).waitFor();
+  await broken.getByText("查看并修订失败稿").click();
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  const contrast = await p.locator(".story-policy").evaluate((el) => {
+    const fg = getComputedStyle(el).color;
+    const secondary = getComputedStyle(document.querySelector(".tale-job summary small")).color;
+    return fg === secondary;
+  });
+  assert.ok(contrast, "use the admin secondary foreground, not the muted surface");
+  await shot("repair-phone");
+  const beforeSave = fake.requests.length;
+  await broken.locator('[name="zh.title"]').fill("旧书修复记");
+  await broken.getByText("校验并送审").click();
+  await p
+    .locator(".tale-job")
+    .filter({ hasText: "旧书修复记" })
+    .getByText("待审核", { exact: true })
+    .waitFor();
+  assert.equal(fake.requests.length, beforeSave);
+  assert.ok(!(await list())[0].legend);
+  console.log("PASS mobile repair form, specific error, validation and review without model calls");
   assert.deepEqual(errors, []);
   console.log(
     "PASS journal, walkable checkpoints, material gate, craft, reload, item, inscription, EN mobile, unpublish",

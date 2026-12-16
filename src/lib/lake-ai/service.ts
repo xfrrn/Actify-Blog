@@ -2,8 +2,9 @@ import type { PoolClient } from "pg";
 import { database, transaction } from "../cms-db.ts";
 import { CmsError } from "../cms-store.ts";
 import { command, episode, initial, type Desk, type Preferences, type State } from "./contract.ts";
-import { endpoint, hasVault, localModel, onDevice, seal, unseal } from "./model.ts";
-import { categories, readSource, syncStory } from "./source.ts";
+import { recoveryOf, validateStory } from "./recovery.ts";
+import { compose, endpoint, hasVault, localModel, onDevice, seal, unseal } from "./model.ts";
+import { categories, precedents, readSource, syncStory } from "./source.ts";
 import { categoryOf } from "../categories.ts";
 
 export const monthSQL = "to_char(now() AT TIME ZONE 'Asia/Shanghai','YYYY-MM')";
@@ -55,12 +56,17 @@ export async function desk(page = 1): Promise<Desk> {
     const jobs = (
       await db.query(
         `SELECT id,ref,title,status,version,active AS current,result,
-      message,model,locale,zone, (SELECT coalesce(sum(coalesce(cost,reserved)),0)::float8/1000000
+      message,model,locale,zone, (SELECT count(*)::int FROM lake_ai_usage WHERE story_id=j.id) AS requests, (SELECT coalesce(sum(coalesce(cost,reserved)),0)::float8/1000000
       FROM lake_ai_usage WHERE story_id=j.id) AS cost FROM lake_stories j
       ORDER BY active DESC, updated_at DESC,id DESC LIMIT 16 OFFSET $1`,
         [(page - 1) * 16],
       )
-    ).rows;
+    ).rows.map((row) => {
+      const recovery = recoveryOf(row.result);
+      if (!recovery) return { ...row, repair: null };
+      const { faults, round, draft, previous } = recovery;
+      return { ...row, result: null, repair: { faults, round, draft, previous } };
+    });
     return {
       settings: c.prefs,
       version: c.version,
@@ -135,6 +141,20 @@ export async function editStories(input: unknown) {
     if (!job || job.version !== cmd.version) throw conflict();
     const source = await readSource(db, job.content_id);
     if (!source || source.digest !== job.digest) throw conflict();
+    if (cmd.action === "repair") {
+      if (!["failed", "rejected"].includes(job.status) || !recoveryOf(job.result)?.draft)
+        throw conflict();
+      const prior = await precedents(db, job.content_id, source);
+      const { title, excerpt } = JSON.parse(compose(source, prior, c.prefs).messages[1].content);
+      const { story, faults } = validateStory(cmd.draft, title + "\n" + excerpt, prior, source.zone);
+      if (!story) throw new CmsError(400, faults.join(" "));
+      await db.query(
+        `UPDATE lake_stories SET result=$2,status='review',message='',version=version+1,updated_at=now()
+         WHERE id=$1`,
+        [cmd.id, story],
+      );
+      return;
+    }
     if (cmd.action === "revise") {
       if (job.status !== "review" || !job.result) throw conflict();
       const result = episode.parse({

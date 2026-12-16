@@ -10,8 +10,7 @@ import {
   type PostData,
 } from "../cms-types.ts";
 import type { Episode, Preferences, State } from "../lake-ai/contract.ts";
-import { storySource } from "../lake-ai/source.ts";
-import { precedents } from "../lake-ai/worker.ts";
+import { storySource, precedents } from "../lake-ai/source.ts";
 import { fromPublished, regions, phases, levels, type Entry } from "./engine.ts";
 import { lakeSnapshot, projectLake, place, type LakeRow } from "./published.ts";
 import {
@@ -226,7 +225,7 @@ export async function impact(raw: unknown) {
       const {
         rows: [saved],
       } = await db.query<{ status: State; result: Episode | null }>(
-        "SELECT status,result FROM lake_stories WHERE content_id=$1 AND digest=$2",
+        "SELECT status,CASE WHEN status IN ('review','live','rejected') AND result ? 'zh' THEN result END AS result FROM lake_stories WHERE content_id=$1 AND digest=$2",
         [input.id, source.digest],
       );
       const prefs: Preferences | undefined = (

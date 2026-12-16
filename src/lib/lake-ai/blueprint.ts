@@ -3,7 +3,7 @@ import { episode, islands, materials, tools } from "./contract.ts";
 
 // The model supplies a real detail and the characters' story. The game supplies
 // the bilingual action and its proof from one symbol, so a riddle is always solvable.
-const marks = {
+export const marks = {
   bell: ["铜钟", "bronze bell"],
   anchor: ["船锚", "anchor"],
   moon: ["月亮", "moon"],

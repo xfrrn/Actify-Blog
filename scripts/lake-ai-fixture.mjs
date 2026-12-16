@@ -73,8 +73,8 @@ export async function fixture() {
     if (answer === null) return res.writeHead(503).end();
     res.writeHead(200, { "content-type": "application/json" }).end(
       JSON.stringify({
-        choices: [{ message: { content: JSON.stringify(answer) } }],
-        usage: { prompt_tokens: 1050, completion_tokens: 510 },
+        choices: [{ message: { content: fake.raw ?? JSON.stringify(answer) } }],
+        usage: fake.omitUsage ? undefined : { prompt_tokens: 1050, completion_tokens: 510 },
       }),
     );
   });
