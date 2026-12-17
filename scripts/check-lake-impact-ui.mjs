@@ -153,7 +153,7 @@ try {
     });
     if (process.argv.includes("--appearance")) {
       const { checkAppearance } = await import("./check-appearance.mjs");
-      await checkAppearance(browser, origin, username, password);
+      await checkAppearance(browser, origin, username, password, third.id);
     } else await checkMotion(browser, origin, username, password);
     assert.equal(fake.requests.length, 0);
   } else {

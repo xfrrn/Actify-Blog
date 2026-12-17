@@ -2,6 +2,16 @@
 
 移动端快速滑过长文时，代码原文始终可读、可复制，停下来后优先给附近的代码块上色。回滑时跳过的代码块会重新进入处理范围。公开正文的段落定位链接随页面一起返回，预览仍不提供公开分享。见[移动端性能复测](mobile-performance-2026-12-16.md)。
 
+## 前后台字体和排版
+
+[全局样式](../src/app/globals.css) 定义字体、字号和正文宽度。默认根字号为 16px 时，桌面文章标题 34px、正文 18px，390px 手机标题 28px、正文 17px。正文行高 1.9，主栏最多约 38 个全角字宽。有目录时保留右侧栏，短记按内容长度调整。首页卡片标题在 18–21px 之间变化，摘要 15–16px，元信息 13–14px。后台主标题 26px，常规界面 15px，编辑区 17px。前后台标题共用 570 字重。
+
+[根布局](../src/app/layout.tsx) 从本地 npm 包载入 [Nunito Sans](https://fontsource.org/fonts/nunito-sans)（拉丁字符、数字）、[Noto Sans SC](https://fontsource.org/fonts/noto-sans-sc)（中文）和 [JetBrains Mono](https://fontsource.org/fonts/jetbrains-mono)（代码）。字体使用带哈希的同源静态资源，许可文件随 [public/fonts](../public/fonts/) 分发。保留 Actify 字标和像素图。编辑器禁用自动中西文间距，代码禁用连字，字库不可用时回退到系统字体。
+
+中文先匹配随项目分发的 [735 字子集](../src/app/fonts/lake-sc.woff2)，其余按 Fontsource 的 Unicode 区间加载。构建和发文无需 Python。需要重新抽取常用界面字时，在独立 Python 环境安装 fonttools 4.62.1 和 Brotli，执行 `python scripts/subset-ui.py <NotoSansSC-VF.ttf 路径>`，检查生成的 WOFF2 并与脚本一起纳入版本控制。本次源文件为 Noto Sans SC 2.04，SHA-256 为 `763146584cf0710223441356b4395e279021b0806c196614377a7a0174ae074a`。脚本只统计源码，不读取数据库或文章草稿。
+
+使用下方隔离测试环境运行 `pnpm test:appearance`，记录中文首页字体就绪时 WOFF2 请求数和 Resource Timing 的 encodedBodySize 总和。2026-12-17 本地生产构建、Edge 新上下文、同一套模拟内容下，本轮字体初版 19 个文件共 941,572 字节，最终 5 个共 349,548 字节。这个对比只衡量本轮字体精简，不能推算正式站加载速度。文章字种、缓存和浏览器会影响实际请求量。再运行 `pnpm test:reading`、`pnpm test:editor`、`pnpm test:motion`、`pnpm test:insights-ui` 检查正文、写作、切换和后台布局。
+
 ## 短记和发布时间
 
 短记详情把署名、发布时间和正文放在同一张卡片里。自动从正文提取的标题保留给屏幕阅读器和列表，详情不重复排印。与标题或自动摘录相同的摘要不重复展示，独立填写的导语保留。短记不展示预计阅读分钟数。长篇带目录的短记继续使用阅读侧栏。文章和短记共用永久链接，由当前内容类型决定导航高亮。

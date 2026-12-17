@@ -149,6 +149,10 @@ export async function checkReading({
   assert.equal(await loc("article [node]").count(), 0);
   assert.equal(await loc("[data-prose] table td code").textContent(), "light");
   assert.equal(await loc("[data-prose] pre code.language-ts").count(), 1);
+  for (const selector of ["table td code", "pre code.language-ts"]) {
+    const family = await loc("[data-prose] " + selector).evaluate((node) => getComputedStyle(node).fontFamily);
+    assert.match(family, /JetBrains Mono/);
+  }
   assert.equal(await loc("[data-prose] blockquote #para-3 [data-paragraph]").count(), 1);
   assert.equal(await loc("[data-prose] p").count(), await loc("[data-paragraph]").count());
   await fit();
@@ -160,7 +164,7 @@ export async function checkReading({
   await p.getByText("older-0").waitFor();
   assert.equal(await loc(".talk-thread").count(), 11);
   await checkDefaultType();
-  await p.waitForFunction(() => getComputedStyle(document.querySelector("[data-prose]")).fontSize === "17px");
+  await p.waitForFunction(() => getComputedStyle(document.querySelector("[data-prose]")).fontSize === "18px");
   await loc(".read-outline a").nth(2).click();
   await loc(".read-outline a").nth(2).and(loc("[aria-current]")).waitFor();
   await loc(".read-comment").scrollIntoViewIfNeeded();

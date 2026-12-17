@@ -123,10 +123,10 @@ export function ProjectCard({
         )}
         <div className="flex items-start justify-between gap-2">
           <div className="flex flex-col gap-1">
-            {!hideHeading && <Heading className="font-semibold wrap-anywhere">{title}</Heading>}
-            {dates && <time className="text-xs text-muted-foreground">{dates}</time>}
-            {publishedAt && <span className="text-xs text-muted-foreground"><PublicationTime at={publishedAt} locale={locale} label /></span>}
-            {status && <Badge variant="secondary" className="mt-1 w-fit text-[11px]">{status === "Building" ? t.building : status === "Live" ? t.live : status === "Archived" ? t.archived : status}</Badge>}
+            {!hideHeading && <Heading className="font-[550] text-[length:var(--type-card)] leading-snug wrap-anywhere">{title}</Heading>}
+            {dates && <time className="text-[length:var(--type-meta)] text-muted-foreground">{dates}</time>}
+            {publishedAt && <span className="text-[length:var(--type-meta)] text-muted-foreground"><PublicationTime at={publishedAt} locale={locale} label /></span>}
+            {status && <Badge variant="secondary" className="mt-1 w-fit text-[13px]">{status === "Building" ? t.building : status === "Live" ? t.live : status === "Archived" ? t.archived : status}</Badge>}
           </div>
           {href && <Link
             href={href}
@@ -138,7 +138,7 @@ export function ProjectCard({
             <ArrowUpRight className="h-4 w-4" aria-hidden />
           </Link>}
         </div>
-        <div className={cn("flex-1 prose max-w-full text-pretty font-sans leading-relaxed text-muted-foreground dark:prose-invert", !hideHeading && "text-xs")}>
+        <div className={cn("flex-1 prose max-w-full text-pretty font-sans leading-relaxed text-muted-foreground dark:prose-invert", !hideHeading && "text-[length:var(--type-summary)]")}>
           <Markdown>{description}</Markdown>
         </div>
         {tags && tags.length > 0 && (
@@ -146,7 +146,7 @@ export function ProjectCard({
             {tags.map((tag) => (
               <Badge
                 key={tag}
-                className="text-[11px] font-medium border border-border h-6 w-fit px-2"
+                className="text-[13px] font-medium border border-border h-6 w-fit px-2"
                 variant="outline"
               >
                 {tag}

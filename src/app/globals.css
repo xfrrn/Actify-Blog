@@ -9,13 +9,13 @@
     @apply mx-auto max-w-[960px] px-5 py-10 sm:px-8 sm:py-14;
   }
   .admin-title {
-    @apply text-[28px] font-semibold tracking-tight;
+    @apply text-[28px] font-semibold tracking-normal;
   }
   .admin-field {
-    @apply block min-w-0 text-sm font-medium;
+    @apply block min-w-0 text-[15px] font-medium;
   }
   .admin-input {
-    @apply block w-full rounded-lg border border-input bg-background px-3 py-2.5 text-base font-normal outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 sm:text-sm;
+    @apply block w-full rounded-lg border border-input bg-background px-3 py-2.5 text-base font-normal outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 sm:text-[15px];
   }
   .admin-muted {
     @apply text-sm leading-relaxed text-muted-foreground;
@@ -166,7 +166,7 @@
   }
 
   .prose :not(pre) > code {
-    @apply m-0! mx-1! border rounded-md! px-1.5 py-0.5 bg-muted/60 dark:bg-muted/40 text-[13px]! font-mono text-foreground/90!;
+    @apply m-0! mx-1! border rounded-md! px-1.5 py-0.5 bg-muted/60 dark:bg-muted/40 text-[.89em]! font-mono text-foreground/90!;
   }
 
   .prose pre code {
@@ -177,7 +177,8 @@
     padding: 0;
     border: 0;
     background: transparent;
-    font-size: 13px;
+    font-size: .875rem;
+    line-height: 1.75;
     white-space: pre;
     overflow-wrap: normal;
     word-break: normal;
@@ -189,27 +190,27 @@
   }
 
   .prose h1 {
-    @apply text-2xl! font-semibold! tracking-tight! leading-tight!;
+    @apply text-2xl! font-semibold! tracking-normal! leading-snug!;
   }
 
   .prose h2 {
-    @apply text-xl! font-semibold! tracking-tight! leading-tight!;
+    @apply text-xl font-semibold! tracking-normal! leading-snug;
   }
 
   .prose h3 {
-    @apply text-lg! font-semibold! tracking-tight! leading-tight!;
+    @apply text-lg font-semibold! tracking-normal! leading-snug;
   }
 
   .prose h4 {
-    @apply text-base! font-medium! tracking-tight! leading-tight!;
+    @apply text-base! font-medium! tracking-normal! leading-snug!;
   }
 
   .prose h5 {
-    @apply text-base! font-medium! tracking-tight! leading-tight!;
+    @apply text-base! font-medium! tracking-normal! leading-snug!;
   }
 
   .prose h6 {
-    @apply text-base! font-medium! tracking-tight! leading-tight!;
+    @apply text-base! font-medium! tracking-normal! leading-snug!;
   }
 
   .prose a {
@@ -217,7 +218,7 @@
   }
 
   .prose blockquote {
-    @apply border-l-4 border-amber-500! pl-4 italic bg-muted/50 p-4 rounded-md rounded-l-none;
+    @apply border-l-[3px] border-primary/60 not-italic bg-muted/50 p-4 rounded-xl;
   }
 
   .prose blockquote p {
@@ -276,11 +277,54 @@
     @apply border-b-0;
   }
 }
-@theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* Small local subset for shared UI. Other characters use the unicode-range slices. */
+@font-face {
+  font-family: "Lake SC";
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  src: url("./fonts/lake-sc.woff2") format("woff2");
 }
-body {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+
+/* Latin first, then Chinese. Both faces support continuous heading weights. */
+:root {
+  --type-sans: "Nunito Sans Variable", "Lake SC", "Noto Sans SC Variable", "PingFang SC",
+    "Microsoft YaHei UI", system-ui, sans-serif;
+  --type-code: "JetBrains Mono Variable", Consolas, "Lake SC", "Noto Sans SC Variable", monospace;
+  --type-heading: 570;
+  --type-title: clamp(1.75rem, 1.4rem + 1vw, 2.125rem);
+  --type-section: clamp(1.25rem, 1rem + .7vw, 1.5rem);
+  --type-card: clamp(1.125rem, 1rem + .4vw, 1.3125rem);
+  --type-body: 1.125rem;
+  --type-summary: 1rem;
+  --type-meta: .875rem;
+  --type-measure: calc(38 * var(--type-body));
+}
+@media (max-width: 640px) {
+  :root {
+    --type-body: 1.0625rem;
+    --type-summary: .9375rem;
+    --type-meta: .8125rem;
+  }
+}
+@theme inline {
+  --font-sans: var(--type-sans);
+  --font-mono: var(--type-code);
+}
+:where(.lake, .cabin-studio) {
+  text-autospace: normal;
+  line-break: strict;
+}
+:where(.lake, .cabin-studio) :is(pre, code, kbd, .cm-editor) {
+  text-autospace: no-autospace;
+  letter-spacing: normal;
+  font-variant-ligatures: none;
+}
+:where(.lake, .cabin-studio) :where(input, textarea, select, button) {
+  font-family: inherit;
+}
+@media (max-width: 640px) {
+  :is(.lake, .cabin-studio) :is(input:not([type=checkbox], [type=radio], [type=range]), textarea, select) {
+    font-size: 1rem;
+  }
 }

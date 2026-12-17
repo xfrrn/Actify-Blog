@@ -103,7 +103,7 @@
 }
 .lang-state {
   margin-left: 7px;
-  font-size: 11px;
+  font-size: .75rem;
   color: var(--muted-foreground);
   font-weight: 400;
 }
@@ -154,15 +154,15 @@
   field-sizing: content;
   resize: none;
   overflow-wrap: anywhere;
-  max-height: calc(4.05em + 46px);
+  max-height: calc(4.26em + 46px);
   display: block;
   flex: none;
   width: 100%;
   padding: 25px var(--pad-space) 21px;
-  line-height: 1.35;
-  font-size: clamp(24px, 2vw, 34px);
-  font-weight: 700;
-  letter-spacing: -0.025em;
+  line-height: 1.42;
+  font-size: var(--type-title);
+  font-weight: var(--type-heading);
+  letter-spacing: .01em;
   outline: none;
   background: transparent;
   border-bottom: 1px solid var(--border);
@@ -278,10 +278,7 @@
   overscroll-behavior: contain;
 }
 .pad-editor .cm-scroller {
-  font:
-    16px/1.95 "Segoe UI",
-    "Microsoft YaHei UI",
-    sans-serif;
+  font: 1.0625rem/1.9 var(--type-sans);
 }
 .pad-editor .cm-content {
   padding: 24px var(--pad-space) 96px;
@@ -303,10 +300,7 @@
   border-radius: 8px;
 }
 .pad-editor .cm-tooltip-autocomplete > ul > li {
-  font:
-    14px/2 "Segoe UI",
-    "Microsoft YaHei UI",
-    sans-serif;
+  font: .9375rem/2 var(--type-sans);
   padding: 2px 16px;
 }
 .pad-editor .cm-tooltip-autocomplete > ul > li[aria-selected] {
@@ -347,7 +341,11 @@
   overflow: auto;
 }
 .draft-render .prose {
-  line-height: 1.95;
+  font-size: var(--type-body);
+  line-height: 1.9;
+  max-width: var(--type-measure);
+  margin-inline: auto;
+  letter-spacing: .01em;
 }
 .draft-render .prose > *:first-child {
   margin-top: 0;
@@ -560,7 +558,7 @@
     display: none;
   }
   .draft-save {
-    font-size: 11px;
+    font-size: .75rem;
     gap: 3px;
   }
   .draft-back {
@@ -572,10 +570,10 @@
   .draft-meter {
     gap: 9px;
     padding: 8px 12px;
-    font-size: 11px;
+    font-size: .75rem;
   }
   .cabin-studio .draft-paper .draft-title {
-    font-size: 21px;
+    font-size: 1.5rem;
     padding-block: 15px;
   }
   .pad-tools,
@@ -608,7 +606,7 @@
     padding: 7px 0;
   }
   .draft-top .draft-save {
-    font-size: 11px;
+    font-size: .75rem;
     order: 5;
     width: 100%;
     justify-content: flex-end;

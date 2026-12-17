@@ -59,18 +59,18 @@ const editable = (enabled: boolean) => [
   EditorView.editable.of(enabled),
 ];
 const colors = HighlightStyle.define([
-  { tag: tags.heading, color: "var(--ink)", fontWeight: "700" },
+  { tag: tags.heading, color: "var(--ink)", fontWeight: "600" },
   { tag: tags.heading1, fontSize: "1.48em" },
   { tag: tags.heading2, fontSize: "1.28em" },
   { tag: tags.heading3, fontSize: "1.13em" },
-  { tag: tags.strong, fontWeight: "700" },
+  { tag: tags.strong, fontWeight: "600" },
   { tag: tags.emphasis, fontStyle: "italic" },
   { tag: tags.strikethrough, textDecoration: "line-through" },
   { tag: [tags.link, tags.url], color: "var(--pad-link)" },
   {
     tag: tags.monospace,
     color: "var(--pad-code)",
-    fontFamily: "Consolas,monospace",
+    fontFamily: "var(--type-code)",
   },
   {
     tag: [tags.quote, tags.processingInstruction, tags.meta],

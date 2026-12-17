@@ -174,7 +174,7 @@
 .rail-panel h2,
 .cabin-mail summary {
   font-size: 16px;
-  font-weight: 650;
+  font-weight: var(--type-heading);
 }
 .rail-panel h2 {
   display: flex;
@@ -220,7 +220,8 @@
   flex-direction: column-reverse;
 }
 .cabin-stats dd {
-  font: 600 22px/1.3 var(--mono);
+  font: 570 22px/1.3 var(--type-sans);
+  font-variant-numeric: tabular-nums;
   color: var(--glint);
   font-variant-numeric: tabular-nums;
 }
@@ -258,7 +259,7 @@
   gap: 8px;
 }
 .cabin-tags a {
-  font-size: 13px;
+  font-size: .875rem;
   background: #b490db12;
   border-radius: 7px;
   padding: 3px 9px;
@@ -266,7 +267,7 @@
 }
 .cabin-tags span {
   color: var(--dim);
-  font: 12px var(--mono);
+  font-size: var(--type-meta);
 }
 .cabin-mail summary {
   display: flex;
@@ -294,7 +295,7 @@
 }
 .cabin-mail p {
   color: var(--dim);
-  font-size: 13px;
+  font-size: .875rem;
   margin: 14px 0;
 }
 .cabin-mail a {
@@ -364,7 +365,7 @@
   color: var(--bg);
   background: var(--glint);
   border-radius: 10px;
-  font-weight: 650;
+  font-weight: var(--type-heading);
   padding: 0 20px;
 }
 .letter-send button:hover {
@@ -465,12 +466,6 @@
     flex-direction: column;
     gap: 14px;
   }
-  .lake .journal .story p {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
 }
 @media (max-width: 800px) {
   .lake.sky .journal {
@@ -504,26 +499,13 @@
   .cabin-stats dd {
     font-size: 18px;
   }
-  .lake .journal .story p {
-    font-size: 12px;
-  }
   .lake .journal .lake-title h2 {
-    font-size: 17px;
+    font-size: 1.25rem;
     gap: 7px;
-  }
-  .lake .journal .lake-title .lake-more {
-    font-size: 12px;
   }
   .lake .journal .story {
     grid-template-columns: 28% minmax(0, 1fr);
     gap: 12px;
-  }
-  .journal .byline {
-    font-size: 11px;
-    letter-spacing: 0;
-  }
-  .journal .story h3 {
-    font-size: 16px;
   }
 }
 .home-social {
@@ -531,7 +513,7 @@
   flex-wrap: wrap;
   gap: 5px 18px;
   color: var(--haze);
-  font-size: 13px;
+  font-size: .875rem;
 }
 .home-social a {
   display: inline-flex;
@@ -557,7 +539,7 @@
     padding-right: 0;
   }
   .journal .cardhead small {
-    font-size: 11px;
+    font-size: .8125rem;
   }
   .home-social {
     column-gap: 11px;

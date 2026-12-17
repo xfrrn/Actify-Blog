@@ -83,7 +83,7 @@
 }
 .lake .reader-card h1 {
   color: var(--ink);
-  font-weight: 700;
+  font-weight: var(--type-heading);
   font-size: 24px;
   margin: 0 0 6px;
 }
@@ -147,7 +147,7 @@
   align-items: center;
   justify-content: center;
   gap: 9px;
-  font-weight: 700;
+  font-weight: var(--type-heading);
   min-height: 46px;
   border-radius: 10px;
   background: var(--primary);

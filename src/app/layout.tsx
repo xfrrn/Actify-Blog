@@ -2,32 +2,13 @@ import { ThemeProvider } from "@/components/layout/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { getLanguage } from "@/lib/server-language";
 import { LanguageProvider } from "@/components/layout/language-provider";
-import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
-import { GeistSans as geist } from "geist/font/sans";
-import localFont from "next/font/local";
+import "@fontsource-variable/nunito-sans/wght.css";
+import "@fontsource-variable/noto-sans-sc/wght.css";
+import "@fontsource-variable/jetbrains-mono/wght.css";
 import "./globals.css";
 import "@/components/layout/motion.css";
-// Keep the existing Geist face, but fetch the monospace file only on pages
-// that actually use it. The lake navigation uses system fonts.
-const geistMono = localFont({
-  src: "../../node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2",
-  variable: "--font-geist-mono",
-  weight: "100 900",
-  preload: false,
-  adjustFontFallback: false,
-  fallback: [
-    "ui-monospace",
-    "SFMono-Regular",
-    "Roboto Mono",
-    "Menlo",
-    "Monaco",
-    "Liberation Mono",
-    "DejaVu Sans Mono",
-    "Courier New",
-    "monospace",
-  ],
-});
+
 export async function generateMetadata(): Promise<Metadata> {
   const { data: DATA, locale } = await getLanguage();
   return {
@@ -75,13 +56,7 @@ export default async function RootLayout({
   const { locale, t } = await getLanguage();
   return (
     <html lang={locale === "zh" ? "zh-CN" : "en"} suppressHydrationWarning>
-      <body
-        className={cn(
-          "min-h-screen bg-background font-sans antialiased relative",
-          geist.variable,
-          geistMono.variable,
-        )}
-      >
+      <body className="min-h-screen bg-background font-sans antialiased relative">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:p-3"

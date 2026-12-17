@@ -308,7 +308,7 @@ export function MediaLibrary({
               <p className="truncate text-xs font-medium" title={item.name}>
                 {item.name}
               </p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[13px] text-muted-foreground">
                 {item.width} × {item.height} · {Math.ceil(item.size / 1024)} KB
                 · {item.storage === "r2" ? "R2" : "本地"}
               </p>

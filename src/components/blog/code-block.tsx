@@ -82,10 +82,10 @@ export function CodeBlock({ children, ...props }: CodeBlockProps) {
   return (
     <div
       ref={block}
-      className="group relative my-6 min-w-0 rounded-xl overflow-hidden border border-border"
+      className="group relative my-6 min-w-0 rounded-2xl overflow-hidden border border-border bg-muted/40"
     >
       {title && (
-        <div className="p-3 text-xs font-medium border-b border-border rounded-t-xl bg-muted/50 text-foreground">
+        <div className="px-4 py-2.5 text-[13px] font-medium border-b border-border rounded-t-xl bg-muted/50 text-foreground">
           {title}
         </div>
       )}

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 // Run only against check-lake-impact-ui's disposable local site.
-export async function checkAppearance(browser, origin, username, password) {
+export async function checkAppearance(browser, origin, username, password, draftId) {
   assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/);
   const desktop = { width: 1360, height: 900 };
   const ctx = await browser.newContext({
@@ -25,6 +25,23 @@ export async function checkAppearance(browser, origin, username, password) {
     el(
       'html[data-lake-theme="' + name + '"] .lake.' + (name === "dark" ? "dark" : "day"),
     ).waitFor();
+  const fontsReady = () =>
+    page.evaluate(async () => {
+      document.body.getBoundingClientRect();
+      await document.fonts.ready;
+    });
+  const type = async (selector, size, weight) => {
+    await fontsReady();
+    const style = await el(selector)
+      .first()
+      .evaluate((node) => {
+        const s = getComputedStyle(node);
+        return [s.fontSize, s.fontWeight, s.fontFamily];
+      });
+    assert.equal(style[0], size + "px", selector + " size " + style[0]);
+    if (weight) assert.equal(style[1], String(weight), selector + " weight " + style[1]);
+    assert.match(style[2], /Nunito Sans/);
+  };
   const shot = async (name) => {
     if (!process.env.WORLD_SHOTS) return;
     await page.waitForTimeout(320);
@@ -32,6 +49,23 @@ export async function checkAppearance(browser, origin, username, password) {
   };
   await page.goto("/");
   await mode("light");
+  await type(".journal .story h3", 21, 550);
+  await type(".journal .story p", 16);
+  const fonts = await page.evaluate(() => {
+    const assets = performance.getEntriesByType("resource").filter((r) => /\.woff2/.test(r.name));
+    return {
+      count: assets.length,
+      bytes: assets.reduce((n, r) => n + r.encodedBodySize, 0),
+      local: assets.every((r) => new URL(r.name).origin === location.origin),
+      families: [
+        ...new Set([...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family)),
+      ],
+    };
+  });
+  console.log("Fresh home fonts", fonts);
+  assert.ok(fonts.local);
+  assert.ok(fonts.families.some((f) => f.includes("Nunito Sans")));
+  assert.ok(fonts.families.some((f) => f.includes("Lake SC")));
   await shot("home-light");
   const canvas = await el("#lake").elementHandle();
   await button("切换到深色").click();
@@ -49,7 +83,18 @@ export async function checkAppearance(browser, origin, username, password) {
   await page.goto("/zh/blog/letters-1");
   await mode("light");
   await el(".reading").waitFor();
+  await type(".reading h1", 34, 570);
+  await type(".reading [data-prose] p", 18);
+  const sectionSize = await el(".reading [data-prose] h2")
+    .first()
+    .evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+  assert.ok(sectionSize > 23 && sectionSize < 26, "Article section heading: " + sectionSize);
   await shot("article-light");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await type(".reading h1", 28, 570);
+  await type(".reading [data-prose] p", 17);
+  await shot("article-phone");
+  await page.setViewportSize(desktop);
   await page.emulateMedia({ colorScheme: "dark" });
   await mode("dark");
   await shot("article-dark");
@@ -67,6 +112,7 @@ export async function checkAppearance(browser, origin, username, password) {
     await ctx.addCookies([{ name: "site-language", value: language, url: origin }]);
     await page.reload();
     await mode("light");
+    await fontsReady();
     for (const width of [
       1024, 951, 910, 856, 855, 832, 801, 768, 480, 461, 430, 406, 390, 386, 361, 360, 320,
     ]) {
@@ -86,7 +132,12 @@ export async function checkAppearance(browser, origin, username, password) {
         ];
       });
       if (width === 390 && language === "zh") {
+        await type(".journal .story p", 15);
+        await type(".journal .story .byline", 13);
         await shot("mobile-light");
+        await el(".journal").evaluate((e) => e.scrollIntoView({ behavior: "instant" }));
+        await shot("feed-phone");
+        await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
         await el(".appearance-toggle").click();
         await mode("dark");
         await shot("mobile-dark");
@@ -122,6 +173,7 @@ export async function checkAppearance(browser, origin, username, password) {
   );
   await page.goto("/admin");
   await el('.cabin-studio[data-theme="light"]').waitFor();
+  await type(".admin-title", 26, 570);
   await shot("studio-light");
   await el(".theme-toggle").click();
   await button("切换主题 · 自动").waitFor();
@@ -143,6 +195,11 @@ export async function checkAppearance(browser, origin, username, password) {
   }
   await page.goto("/");
   await mode("light");
+  await page.goto("/admin/posts/" + draftId);
+  await el(".cm-content").waitFor();
+  await type(".cm-scroller", 17);
+  await type(".draft-title", 34, 570);
+  await shot("editor-dark");
   assert.deepEqual(errors, []);
   console.log("PASS appearance, system, persistence, scene, mobile, reading, studio");
   await ctx.close();

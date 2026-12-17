@@ -25,10 +25,9 @@
   --ring: var(--ink);
   color: var(--foreground);
   min-height: 100dvh;
-  font:
-    14px/1.6 "Segoe UI",
-    "Microsoft YaHei UI",
-    sans-serif;
+  font: .9375rem/1.65 var(--type-sans);
+  --font-weight-bold: 600;
+  --font-weight-semibold: var(--type-heading);
   background:
     radial-gradient(ellipse 72% 700px at 66% 0, var(--glow), transparent),
     var(--mist);
@@ -41,9 +40,9 @@
   --background: #fffdfa;
   --nav: #fffcf7;
   --glow: #fae8db;
-  --foreground: #353443;
+  --foreground: #41404c;
   --muted: #f4ece6;
-  --muted-foreground: #656378;
+  --muted-foreground: #686477;
   --border: #e9e1da;
   --input: #c7bdb6;
   --ink: #a34932;
@@ -87,7 +86,7 @@
 .cabin-studio .bg-primary {
   background: var(--primary);
   color: var(--primary-foreground);
-  font-weight: 650;
+  font-weight: 600;
   border-radius: 12px;
   box-shadow: 0 4px 12px #6b342219;
 }
@@ -168,7 +167,7 @@
   padding-inline: 6px;
 }
 .studio-brand em {
-  font: 16px Arial;
+  font: 500 16px var(--type-sans);
   color: var(--muted-foreground);
   margin: 6px 0 0 -4px;
 }
@@ -189,7 +188,7 @@
   display: block;
   margin: 23px 14px 10px;
   letter-spacing: 2px;
-  font-size: 12px;
+  font-size: .8125rem;
   color: var(--muted-foreground);
 }
 .studio-nav nav a {
@@ -238,7 +237,7 @@
   margin-left: auto;
   color: var(--ink);
   background: var(--muted);
-  font: 12px Consolas;
+  font: 500 .8125rem var(--type-code);
   padding: 3px 6px;
   border-radius: 4px;
 }
@@ -281,7 +280,7 @@
   object-fit: cover;
 }
 .studio-k {
-  font-size: 12px;
+  font-size: .8125rem;
   padding: 8px 6px;
   margin-bottom: 14px;
   width: 100%;
@@ -289,7 +288,7 @@
 }
 .studio-tools {
   gap: 2px;
-  font-size: 12px;
+  font-size: .8125rem;
   justify-content: space-between;
   color: var(--muted-foreground);
 }
@@ -382,13 +381,14 @@
   padding: 30px clamp(18px, 3vw, 44px) 60px;
 }
 .cabin-studio .admin-title {
-  font-size: 24px;
-  letter-spacing: 0;
-  line-height: 1.35;
+  font-size: 1.625rem;
+  letter-spacing: .01em;
+  font-weight: var(--type-heading);
+  line-height: 1.42;
 }
 .studio-head {
   flex-wrap: wrap;
-  font-size: 13px;
+  font-size: .875rem;
   margin-bottom: 21px;
   color: var(--muted-foreground);
 }
@@ -422,7 +422,7 @@
 }
 .sheet h2 {
   font-size: 17px;
-  font-weight: 650;
+  font-weight: 600;
   margin-bottom: 16px;
 }
 .sheet button:not([data-slot], .bg-primary) {
@@ -458,12 +458,13 @@
 }
 .welcome-copy small {
   color: #ffd096;
-  font: 14px monospace;
+  font: 500 .875rem var(--type-sans);
+  font-variant-numeric: tabular-nums;
   letter-spacing: 1px;
 }
 .welcome-copy h2 {
   font-size: 32px;
-  font-weight: 700;
+  font-weight: var(--type-heading);
   margin: 13px 0 2px;
   display: block;
 }
@@ -477,7 +478,7 @@
   flex-wrap: wrap;
 }
 .studio-actions :is(button, a) {
-  font-weight: 650;
+  font-weight: 600;
   color: #f5edff;
   background: #423958;
   box-shadow: 0 5px 16px #12122726;
@@ -518,9 +519,8 @@
 }
 .studio-counts strong {
   display: block;
-  font:
-    700 30px Consolas,
-    monospace;
+  font: 600 30px var(--type-sans);
+  font-variant-numeric: tabular-nums;
   color: var(--foreground);
   margin-top: 6px;
 }
@@ -562,7 +562,7 @@
 .entry small {
   margin-left: auto;
   color: var(--muted-foreground);
-  font-size: 12px;
+  font-size: .8125rem;
 }
 .entry > small {
   flex-shrink: 0;
@@ -744,7 +744,7 @@
 .sheet.home-config button.home-tab[aria-expanded="true"] {
   background: var(--primary);
   color: var(--primary-foreground);
-  font-weight: 650;
+  font-weight: 600;
 }
 .home-link-row,
 .order-item {
@@ -1084,14 +1084,14 @@
     font-size: 19px;
   }
   .studio-brand em {
-    font-size: 12px;
+    font-size: .8125rem;
   }
   .studio-brand .lake-tile {
     width: 24px;
     height: 24px;
   }
   .studio-tools {
-    font-size: 11px;
+    font-size: .75rem;
   }
   .studio-login .studio-tools {
     gap: 7px;
@@ -1112,7 +1112,7 @@
     margin-top: 8px;
   }
   .welcome-copy p {
-    font-size: 12px;
+    font-size: .875rem;
     width: 78%;
   }
   .studio-actions {
@@ -1121,7 +1121,7 @@
   }
   .studio-actions :is(a, button) {
     padding: 8px;
-    font-size: 12px;
+    font-size: .8125rem;
   }
   .entry {
     gap: 8px;
@@ -1131,7 +1131,7 @@
   }
   .entry > small {
     max-width: 26%;
-    font-size: 11px;
+    font-size: .8125rem;
   }
   .studio-counts .lake-tile {
     width: 20px;
@@ -1139,11 +1139,11 @@
     box-shadow: 0 0 0 5px var(--muted);
   }
   .cabin-studio .admin-title {
-    font-size: 20px;
+    font-size: 1.375rem;
   }
   .dashboard .studio-head {
     gap: 11px;
-    font-size: 12px;
+    font-size: .8125rem;
   }
   .studio-head.sticky {
     gap: 6px;
@@ -1151,14 +1151,14 @@
   .studio-head.sticky [role="status"] {
     order: 5;
     width: 100%;
-    font-size: 12px;
+    font-size: .8125rem;
   }
   .settings-desk .studio-head > button:not(.bg-primary) {
     padding: 5px;
   }
   .settings-desk .studio-head > .bg-primary {
     padding: 7px;
-    font-size: 12px;
+    font-size: .8125rem;
   }
   .order-item :is(span, button) {
     gap: 0;
@@ -1190,7 +1190,7 @@
     gap: 6px;
   }
   .home-tab {
-    font-size: 12px;
+    font-size: .8125rem;
   }
   .cabin-studio .admin-page fieldset {
     margin-top: 18px;
@@ -1216,7 +1216,7 @@
     padding-inline: 8px;
   }
   .dashboard .studio-head a {
-    font-size: 11px;
+    font-size: .8125rem;
   }
   .preview-tools button {
     padding: 4px;
@@ -1231,7 +1231,7 @@
     font-size: 17px;
   }
   .studio-head.sticky button {
-    font-size: 11px;
+    font-size: .8125rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1435,8 +1435,8 @@
   gap:14px;
   transition:background-color .15s,border-color .15s;
 }
-.studio-create strong {display:block;font-weight:650;font-size:17px}
-.studio-create small {display:block;color:var(--muted-foreground);margin-top:4px;font-size:13px}
+.studio-create strong {display:block;font-weight:var(--type-heading);font-size:18px}
+.studio-create small {display:block;color:var(--muted-foreground);margin-top:4px;font-size:14px}
 .studio-create .lake-tile {width:30px;height:30px;flex:none}
 .studio-create span:last-child {margin-left:auto;color:var(--ink);font-size:20px}
 .studio-create:hover,.studio-create:focus-visible {border-color:var(--ink);background-color:var(--muted)}
