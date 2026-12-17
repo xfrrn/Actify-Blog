@@ -238,14 +238,15 @@
 }
 .read-byline .read-visit,
 .reading .talk-send {
-  background: #ffcf99;
-  color: #341f28;
+  background: var(--primary);
+  color: var(--primary-foreground);
   border-color: transparent;
-  box-shadow: 0 2px 0 #a96147;
+  border-radius: 14px;
+  box-shadow: 0 5px 16px #67392b17;
 }
 .read-byline .read-visit:hover,
 .talk-send:not(:disabled):hover {
-  background: #ffe0b7;
+  background: color-mix(in srgb, var(--primary), var(--ink) 10%);
 }
 .read-notice {
   color: var(--dim);

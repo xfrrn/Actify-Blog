@@ -17,6 +17,7 @@
     "test:world-free": "node scripts/check-world-free.mjs",
     "test:lake-chart": "node scripts/check-lake-chart.mjs",
     "test:lake-home": "node scripts/check-lake-home.mjs",
+    "test:appearance": "node scripts/check-lake-impact-ui.mjs --appearance",
     "test:motion": "node scripts/check-lake-impact-ui.mjs --motion",
     "test:world-wander": "node scripts/check-world-wander.mjs",
     "test:world-ui": "node scripts/check-world-browser.mjs",

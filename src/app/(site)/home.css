@@ -1,12 +1,7 @@
 .lake.sky {
-  --paper: #1a182e;
-  --haze: #c6bbd7;
-  --glint: #ffd297;
-}
-.lake.sky.day {
-  --paper: #fffcf5;
-  --haze: #514966;
-  --glint: #974322;
+  --paper: var(--card);
+  --haze: var(--dim);
+  --glint: var(--peach);
 }
 .lake.sky :is(.wrap.journal, .wrap.lake-footer, .bar) {
   width: min(1200px, 91%);
@@ -147,15 +142,16 @@
 .letter-paper,
 .lake .journal .profile {
   border: 1px solid var(--line);
-  border-radius: 16px;
-  background: linear-gradient(135deg, #cc91e70a, transparent 65%), var(--paper);
+  border-radius: 22px;
+  background: var(--paper);
+  box-shadow: 0 9px 32px var(--shade);
   transition:
     border-color 0.25s,
     box-shadow 0.25s;
 }
 .lake .journal .profile {
   width: 100%;
-  background: linear-gradient(130deg, #c685ff1c, transparent 75%), var(--paper);
+  background: linear-gradient(130deg, color-mix(in srgb, var(--peach) 9%, transparent), transparent 75%), var(--paper);
 }
 .journal .profile .lake-more {
   margin-top: 15px;
@@ -170,7 +166,7 @@
 .lake .journal .profile:hover,
 .letter-paper:focus-within {
   border-color: color-mix(in srgb, var(--glint) 40%, transparent);
-  box-shadow: 0 4px 26px #fabb670b;
+  box-shadow: 0 12px 34px var(--shade);
 }
 .rail-panel {
   padding: 19px 21px;

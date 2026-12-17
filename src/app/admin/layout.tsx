@@ -21,6 +21,15 @@ export default function AdminLayout({
   return (
     <LanguageProvider locale="zh">
       <div lang="zh-CN">
+        {/* Resolve Studio's separate clock mode before its client shell hydrates. */}
+        <script dangerouslySetInnerHTML={{ __html: `
+          try {
+            const saved = localStorage.getItem("actify-studio-theme");
+            const hour = new Date().getHours();
+            document.documentElement.dataset.studioStart =
+              saved === "0" || (saved === "2" && (hour < 7 || hour >= 18)) ? "dark" : "light";
+          } catch {}
+        ` }} />
         <AdminShell>{children}</AdminShell>
       </div>
     </LanguageProvider>

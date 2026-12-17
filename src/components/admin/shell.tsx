@@ -82,9 +82,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const dirtyContext = useMemo(() => ({ dirty, setDirty }), [dirty]);
   const [pending, setPending] = useState(0);
   const [error, setError] = useState("");
-  const [theme, mode] = useState(0),
+  const [selection, mode] = useState<number | null>(null),
     [day, sun] = useState(false),
     [q, query] = useState("");
+  const theme = selection ?? 1;
   const dialog = useRef<HTMLDialogElement>(null);
   const isLogin = pathname === "/admin/login";
   useEffect(() => {
@@ -92,9 +93,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
       const h = new Date().getHours();
       sun(h >= 7 && h < 18);
       try {
-        const t = Number(localStorage.getItem("actify-studio-theme"));
-        if ([0, 1, 2].includes(t)) mode(t);
-      } catch {}
+        const t = Number(localStorage.getItem("actify-studio-theme") ?? "1");
+        mode([0, 1, 2].includes(t) ? t : 1);
+      } catch {
+        mode((current) => current ?? 1);
+      }
     }
     function palette(e: KeyboardEvent) {
       if (
@@ -180,7 +183,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
   return (
     <DirtyContext.Provider value={dirtyContext}>
       <div
-        data-theme={theme === 1 || (theme === 2 && day) ? "light" : "dark"}
+        data-theme={
+          selection === null ? undefined : theme === 1 || (theme === 2 && day) ? "light" : "dark"
+        }
         className={
           "cabin-studio " + (isLogin ? "studio-login" : "studio-layout")
         }

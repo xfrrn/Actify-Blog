@@ -414,7 +414,7 @@ try {
         );
       const old = await isLight();
       for (let k = 0; k < 10; k++) {
-        await click('dialog[open] [aria-label="切换主题"]');
+        await click('dialog[open] .appearance button:not(.chosen):not(:last-child)');
         // Native view transitions commit the change asynchronously.
         await page.waitForFunction(
           (light) => document.querySelector(".lake").classList.contains("day") === light,
@@ -493,7 +493,7 @@ try {
       run.resized = (await stats()).resets;
       await click('[aria-label="湖畔场景"]');
       for (let j = 0; j < 4; j++)
-        await click('dialog[open] [aria-label="切换主题"]');
+        await click('dialog[open] .appearance button:not(.chosen):not(:last-child)');
       await close();
     }
     phase = "search";

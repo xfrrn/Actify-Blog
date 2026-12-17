@@ -8,6 +8,7 @@ import {
 } from "@/lib/home-options";
 import type { HomeConfig, SiteSettings } from "@/lib/site-config";
 import Link from "next/link";
+import { useTheme } from "next-themes";
 import { usePathname } from "next/navigation";
 import {
   useCallback,
@@ -52,7 +53,6 @@ const initial = {
   season: 2,
   weather: 0,
   paused: false,
-  light: false,
   volume: 0.28,
   melody: false,
 };
@@ -126,8 +126,7 @@ function readPrefs(scene: SiteSettings["scene"]) {
         result[k] = v[k];
     if (Number.isFinite(v.volume) && v.volume >= 0 && v.volume <= 1)
       result.volume = v.volume;
-    for (const k of ["light", "melody"] as const)
-      if (typeof v[k] === "boolean") result[k] = v[k];
+    if (typeof v.melody === "boolean") result.melody = v.melody;
     if (v.paused === true) result.paused = true;
   } catch {}
   return result;
@@ -164,9 +163,25 @@ function Controls({
   showSound: boolean;
   interactive: boolean;
 }) {
-  const { cn, t, times, seasons, weathers } = useLabels();
+  const { cn, times, seasons, weathers } = useLabels();
+  const { theme, setTheme } = useTheme();
   return (
     <>
+      <fieldset className="mb-5">
+        <legend className="text-sm mb-2">{cn ? "网站外观" : "Appearance"}</legend>
+        <div className="lake-select appearance">
+          {(["light", "dark", "system"] as const).map((option, i) => (
+            <button
+              key={option}
+              className={theme === option ? "chosen" : ""}
+              aria-pressed={theme === option}
+              onClick={() => swapLayout("theme", () => setTheme(option), settings.paused)}
+            >
+              {(cn ? ["浅色", "深色", "跟随系统"] : ["Light", "Dark", "System"])[i]}
+            </button>
+          ))}
+        </div>
+      </fieldset>
       {interactive && (
         <>
           <p className="text-sm text-muted-foreground">
@@ -262,22 +277,6 @@ function Controls({
               ? "暂停动画"
               : "Pause scene"}
         </button>
-        <button
-          className="flex items-center gap-2"
-          onClick={() =>
-            swapLayout("theme", () => change({ light: !settings.light }), settings.paused)
-          }
-          aria-label={t.toggleTheme}
-        >
-          {settings.light ? <Moon size={17} /> : <Sun size={17} />}
-          {settings.light
-            ? cn
-              ? "深色阅读"
-              : "Dark reading"
-            : cn
-              ? "浅色阅读"
-              : "Light reading"}
-        </button>
         <LanguageToggle />
       </div>
     </>
@@ -301,6 +300,7 @@ export function LakeFrame({
     custom: boolean;
   };
 } & Pick<SiteSettings, "name" | "scene" | "resources">) {
+  const { resolvedTheme, setTheme } = useTheme();
   const [readingNote, setReadingNote] = useState(false);
   const route = usePathname(),
     path = preview ? "/" : route,
@@ -458,6 +458,11 @@ export function LakeFrame({
       </Link>
     );
   };
+  // Match the server markup until hydration. CSS reads the pre-paint attribute directly.
+  const dark = !!now && resolvedTheme === "dark";
+  const switchLabel = dark
+    ? cn ? "切换到浅色" : "Switch to light"
+    : cn ? "切换到深色" : "Switch to dark";
   const site = (
     <ReaderProvider
       open={open}
@@ -466,7 +471,7 @@ export function LakeFrame({
     >
       <div
         data-paused={prefs.paused}
-        className={`lake ${prefs.light ? "day" : "dark"} ${home ? "sky" : ""}`}
+        className={`lake ${dark ? "dark" : "day"} ${home ? "sky" : ""}`}
         onClickCapture={(event) => {
           // Cancel a running anchor scroll before Next changes pages. Let the
           // router handle the new scroll position and back/forward restoration.
@@ -523,6 +528,14 @@ export function LakeFrame({
           </nav>
           <div className="actions">
             <LanguageToggle />
+            <button
+              className="tool appearance-toggle"
+              aria-label={switchLabel}
+              title={switchLabel}
+              onClick={() => swapLayout("theme", () => setTheme(dark ? "light" : "dark"), prefs.paused)}
+            >
+              {dark ? <Sun className="ico" /> : <Moon className="ico" />}
+            </button>
             <button
               className="tool"
               aria-label={titles.search}
@@ -728,11 +741,13 @@ export function LakeHero({
   const [caught, setCaught] = useState(false);
   const [failedImage, failImage] = useState("");
   const image = visual.heroImage === failedImage ? "" : visual.heroImage;
-  const mountSettings = useRef({ time, season, weather, paused });
-  useEffect(() => {
-    mountSettings.current = { time, season, weather, paused };
+  const { resolvedTheme } = useTheme();
+  const light = resolvedTheme !== "dark";
+  const mountSettings = useRef({ time, season, weather, paused, light });
+  useLayoutEffect(() => {
+    mountSettings.current = { time, season, weather, paused, light };
     scene.current?.update(mountSettings.current);
-  }, [time, season, weather, paused]);
+  }, [time, season, weather, paused, light]);
   useEffect(() => {
     if (image || !canvas.current) return;
     const instance = World.mount(canvas.current, mountSettings.current, {
@@ -751,6 +766,7 @@ export function LakeHero({
       className="world"
       id="hero"
       data-tone={visual.tone}
+      data-night={time === 3}
       data-custom={!!image}
     >
       {image ? (

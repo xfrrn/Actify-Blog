@@ -1,13 +1,23 @@
 .lake {
   color-scheme: dark;
-  --ink: #fff2dc;
-  --dim: #b5acc9;
-  --line: #ffced422;
-  --peach: #ffb98a;
-  --bg: #100f23;
+  --ink: #f7f0eb;
+  --dim: #c1bfd5;
+  --line: #c9c7e126;
+  --peach: #ffbf98;
+  --bg: #202238;
+  --aura: #423a56;
+  --shade: #10102524;
+  --card: #2a2c44;
+  --muted: #32354e;
+  --input: #cccee348;
+  --accent: #393b55;
+  --primary: #ffca9d;
+  --primary-foreground: #392537;
+  --secondary: #37374e;
+  --secondary-foreground: #f8eae1;
   --mono: Consolas, monospace;
   margin: 0;
-  background: var(--bg);
+  background: radial-gradient(ellipse 100% 460px at 50% 0, var(--aura), transparent), var(--bg);
   font:
     15px/1.75 "Segoe UI",
     "Microsoft YaHei UI",
@@ -76,7 +86,7 @@
   width: 30px;
 }
 .lake .logo:hover {
-  color: white;
+  color: var(--peach);
 }
 .lake.sky .bar {
   color: #fff7e6;
@@ -95,14 +105,13 @@
   align-items: center;
 }
 .lake .lake-nav .here {
-  color: #ffda96;
+  color: var(--peach);
 }
-.lake.day .lake-nav .here {color:var(--peach);}
 .lake .lake-nav .nav-signal {
   position: absolute;
   bottom: -9px;
   left: 50%;
-  background: #ffdfaa;
+  background: var(--peach);
   width: 4px;
   height: 4px;
   transform: rotate(45deg);
@@ -133,6 +142,28 @@
   width: 30px;
   height: 34px;
 }
+.lake .bar .appearance-toggle {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  border-radius: 50%;
+  width: 34px;
+}
+.lake .bar .appearance-toggle:hover {
+  background: color-mix(in srgb, currentColor 15%, transparent);
+}
+.lake .appearance {
+  display: flex;
+  padding: 4px;
+  background: var(--muted);
+  border-radius: 16px;
+  gap: 4px;
+}
+.lake .appearance button {
+  flex: 1;
+  min-height: 36px;
+  border: none;
+  padding: 4px;
+  border-radius: 12px;
+}
 .lake .tool.active {
   color: #ffbe83;
 }
@@ -157,11 +188,10 @@
   position: absolute;
   inset: 0;
   background: linear-gradient(
-    #08052245,
-    transparent 24%,
-    transparent 83%,
-    #100f2370 93%,
-    #100f23
+    #1515306b,
+    #41325618 25%,
+    transparent 72%,
+    var(--bg)
   );
   pointer-events: none;
   z-index: -1;
@@ -186,9 +216,8 @@
   padding-right: 0.1em;
   margin: 6px 0 13px;
   text-shadow:
-    0 3px #c46672,
-    0 7px #8139629e,
-    0 10px 38px #51204d5e;
+    0 2px 1px #8c516c7a,
+    0 6px 24px #42193859;
 }
 .lake .hero-copy p {
   font-size: 15px;
@@ -208,11 +237,11 @@
 .lake .ctrl button,
 .lake .lake-button {
   border: 1px solid #fff0d539;
-  box-shadow: 0 3px #13132a73;
-  background: #16132d9e;
+  box-shadow: 0 5px 16px #14172b26;
+  background: #25243cba;
   backdrop-filter: blur(10px);
-  padding: 8px 15px;
-  border-radius: 11px;
+  padding: 9px 16px;
+  border-radius: 24px;
   font-size: 13px;
   display: flex;
   align-items: center;
@@ -240,7 +269,7 @@
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  background: #241b36eb;
+  background: #35314ade;
   color: #ffe4b6;
   font-weight: 600;
   border-color: #ffd6998c;
@@ -377,7 +406,7 @@
 }
 .lake .lake-title h2:before {
   content: "✦";
-  color: #ffc885;
+  color: var(--peach);
   margin-right: 11px;
   font: 24px Georgia;
 }
@@ -397,7 +426,7 @@
   grid-template-columns: 178px minmax(0, 1fr);
   gap: 24px;
   align-items: center;
-  border-bottom: 1px dashed var(--line);
+  border-bottom: 1px solid var(--line);
   padding: 21px 0;
 }
 .lake .story[id^="update-"] {
@@ -449,7 +478,7 @@
 }
 .lake .profile {
   padding: 22px 23px;
-  background: linear-gradient(125deg, #261d3a, #16152c);
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 18px;
   position: relative;
@@ -458,7 +487,7 @@
 }
 .lake .profile:after {
   content: "✦　·";
-  color: #ffcf83;
+  color: var(--peach);
   position: absolute;
   top: 20px;
   right: 20px;
@@ -480,7 +509,7 @@
 .lake .profile p {
   margin: 14px 0;
   font-size: 14px;
-  color: #d0c5d9;
+  color: var(--dim);
 }
 .lake .profile .lake-more {
   border-top: 1px solid var(--line);
@@ -488,7 +517,7 @@
 }
 .lake .cardhead small {
   font: 12px var(--mono);
-  color: #cec1df;
+  color: var(--dim);
 }
 .lake .cardhead small:before {
   content: "";
@@ -514,8 +543,8 @@
   background: #ffffff06;
 }
 .lake .lake-select .chosen {
-  background: #ffcc95;
-  color: #221429;
+  background: var(--primary);
+  color: var(--primary-foreground);
   border-color: transparent;
 }
 
@@ -527,15 +556,15 @@
   top: 0;
   left: 0;
   height: 3px;
-  background: #ffd091;
+  background: var(--peach);
   z-index: 10;
 }
 .lake dialog input {
-  background: #121026;
+  background: var(--bg);
   color: var(--ink);
   font: inherit;
   padding: 12px 15px;
-  border: 1px solid #ffedd42e;
+  border: 1px solid var(--input);
   border-radius: 10px;
   width: 100%;
 }
@@ -549,17 +578,17 @@
 }
 .lake dialog {
   padding: 26px 27px;
-  background: #1b182f;
+  background: var(--card);
   color: var(--ink);
   width: min(500px, 92%);
-  border: 1px solid #fbc1bc3d;
+  border: 1px solid var(--line);
   border-radius: 20px;
-  box-shadow: 0 20px 60px #0a062288;
+  box-shadow: 0 18px 68px #16143438;
   max-height: 88dvh;
   overflow: auto;
 }
 .lake dialog::backdrop {
-  background: #07051aa3;
+  background: #181b3659;
   backdrop-filter: blur(7px);
 }
 .lake dialog .lake-row {
@@ -586,7 +615,7 @@
 .lake dialog label {
   font-size: 13px;
   display: block;
-  color: #c4b8d3;
+  color: var(--dim);
   margin: 15px 0 8px;
 }
 .lake .audio {
@@ -863,16 +892,8 @@
   --foreground: var(--ink);
   --border: var(--line);
   --muted-foreground: var(--dim);
-  --card: #1c1930;
-  --popover: #1c1930;
-  --muted: #211e39;
-  --input: #ffffff30;
-  --accent: #2a2441;
-  --primary: #ffcf99;
-  --primary-foreground: #231c2a;
-  --secondary: #2b2543;
-  --secondary-foreground: #f7eee0;
-  --ring: #ffbb87;
+  --popover: var(--card);
+  --ring: var(--peach);
   --card-foreground: var(--ink);
   --popover-foreground: var(--ink);
 }
@@ -894,11 +915,13 @@
 .lake .journal .story {
   overflow-wrap: anywhere;
 }
+.lake .story canvas,
 .lake .story img {
   aspect-ratio: 144/82;
   object-fit: cover;
   width: 100%;
-  border-radius: 10px;
+  border-radius: 15px;
+  box-shadow: 0 5px 15px var(--shade);
 }
 .lake .lake-inner {
   max-width: 810px;
@@ -967,56 +990,73 @@
 .lake .lake-button {
   color: #ffddad;
 }
+.lake dialog .lake-button {
+  color: var(--primary-foreground);
+  background: var(--primary);
+  box-shadow: 0 4px 14px var(--shade);
+}
 .lake .spot {
   background: none;
 }
 .lake .lake-tools {
   color: inherit;
 }
-.lake.day {
+/* next-themes applies this attribute before the streamed page paints. */
+:root:not([data-lake-theme="dark"]) .lake {
   color-scheme: light;
-  --ink: #282139;
-  --dim: #59516b;
-  --line: #311e5026;
-  --peach: #a44024;
-  --bg: #faf6ef;
-  --card: #fffcf4;
-  --popover: var(--card);
-  --accent: #ece3e4;
-  --muted: #eee7e4;
-  --primary: #543a65;
-  --primary-foreground: #fff;
-  --secondary: #ede3ea;
-  --secondary-foreground: #412c42;
-  --input: #412c424c;
+  --ink: #353443;
+  --dim: #656378;
+  --line: #70576826;
+  --peach: #a34932;
+  --bg: #fcf9f4;
+  --aura: #fae9dd;
+  --shade: #87534510;
+  --card: #fffdfa;
+  --accent: #f6e6da;
+  --muted: #f2ede8;
+  --primary: #a44c35;
+  --primary-foreground: #fffaf3;
+  --secondary: #eee9e4;
+  --secondary-foreground: #4e4250;
+  --input: #6c596750;
 }
-.lake.day .world:before {
-  background: linear-gradient(
-    #15122e45,
-    transparent 23%,
-    transparent 92%,
-    #100f2388
-  );
+.lake .world,
+.lake.sky .bar:not(.plain) {
+  --peach: #ffdaab;
 }
-.lake.day .profile,
-.lake.day dialog,
-.lake.day dialog input {
-  background: var(--card);
-  color: var(--ink);
-  border-color: var(--line);
-}
-.lake.day .profile p,
-.lake.day .profile small,
-.lake.day dialog label {
-  color: var(--dim);
-}
-.lake.day .lake-button {
-  background: #492d4c;
-  color: white;
-}
-.lake.day .world,
-.lake.day.sky .bar {
-  --peach: #ffcf99;
+/* Keep custom art and the night sky on their own high-contrast treatment. */
+:root:not([data-lake-theme="dark"]) .lake.sky:has(.world[data-custom="false"][data-night="false"]) {
+  & .bar,
+  & .hero-copy {
+    color: #39364e;
+    text-shadow: none;
+    --peach: #77372f;
+  }
+  & .bar .reader-entry-nav {
+    background: #fff9f361;
+    color: #39364e;
+    border-color: #51466d47;
+  }
+  & .world:before {
+    background: linear-gradient(#fffbf655, transparent 34%, #ffdcc312 80%, var(--bg));
+  }
+  & .hero-copy h1 {
+    text-shadow: 0 2px 0 #fff6e975, 0 6px 26px #fff2d858;
+  }
+  & .hero-copy :is(.lake-tag, p) {
+    text-shadow: 0 1px 4px #fff1e5;
+  }
+  & .world .ctrl :is(button, .voyage-link) {
+    color: #453653;
+    background: #fffbf1e6;
+    border-color: #fffbeeaa;
+  }
+  & .world .ctrl :is(button, .voyage-link):hover {
+    background: #fff;
+  }
+  & .ctrl .ico:first-child {
+    color: var(--primary);
+  }
 }
 .lake .lake-row #lake-panel-title {
   font-weight: 700;
@@ -1054,7 +1094,7 @@
   }
 }
 .lake .lake-select .chosen:hover {
-  color: #542131;
+  color: var(--primary-foreground);
 }
 .lake .hero-copy p:lang(en) {
   letter-spacing: 0.4px;

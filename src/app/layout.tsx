@@ -89,7 +89,22 @@ export default async function RootLayout({
           {t.skip}
         </a>
         <LanguageProvider locale={locale}>
-          <ThemeProvider attribute="class" defaultTheme="light">
+          {/* Migrate the original scene preference before next-themes paints the page. */}
+          <script dangerouslySetInnerHTML={{ __html: `
+            try {
+              if (!localStorage.getItem("actify:appearance")) {
+                const old = JSON.parse(localStorage.getItem("actify:lake:v1") || "{}");
+                if (typeof old?.light === "boolean")
+                  localStorage.setItem("actify:appearance", old.light ? "light" : "dark");
+              }
+            } catch {}
+          ` }} />
+          <ThemeProvider
+            attribute="data-lake-theme"
+            storageKey="actify:appearance"
+            defaultTheme="light"
+            enableColorScheme={false}
+          >
             <TooltipProvider delayDuration={0}>{children}</TooltipProvider>
           </ThemeProvider>
         </LanguageProvider>

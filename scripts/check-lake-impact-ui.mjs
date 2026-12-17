@@ -146,12 +146,15 @@ try {
       origin + "/admin/projects/" + reboot.id,
     );
     await Promise.race([once(process, "SIGINT"), once(process, "SIGTERM"), once(server, "exit")]);
-  } else if (process.argv.includes("--motion")) {
+  } else if (process.argv.includes("--motion") || process.argv.includes("--appearance")) {
     const { checkMotion } = await import("./check-motion.mjs");
     browser = await chromium.launch({
       channel: process.env.WORLD_LAB_CHANNEL || (process.platform === "win32" ? "msedge" : undefined),
     });
-    await checkMotion(browser, origin, username, password);
+    if (process.argv.includes("--appearance")) {
+      const { checkAppearance } = await import("./check-appearance.mjs");
+      await checkAppearance(browser, origin, username, password);
+    } else await checkMotion(browser, origin, username, password);
     assert.equal(fake.requests.length, 0);
   } else {
     browser = await chromium.launch({
@@ -354,7 +357,7 @@ try {
   console.error(
     e.name,
     e.message.split("\n")[0].slice(0, 150),
-    e.stack?.split("\n").find((l) => l.includes(" at ") && /check-(motion|lake-impact-ui)\.mjs/.test(l)),
+    e.stack?.split("\n").find((l) => l.includes(" at ") && /check-(appearance|motion|lake-impact-ui)\.mjs/.test(l)),
   );
   process.exitCode = 1;
 } finally {

@@ -282,7 +282,14 @@ export const World = (() => {
       "#384581",
     ],
   ];
-  function build(c, time, season, weather) {
+  // Same geometry, clock and weather. The water reflects the new sky naturally.
+  const pastel = [
+    ["#acc5e6", "#c5d8ee", "#f4d8d9", "#ffdbad", "#ffedc4", "#d19ca8", "#a77e9d", "#70678c", "#494567", "#e6bfb6"],
+    ["#91c6e5", "#abdbed", "#c9ecea", "#ffebc7", "#fff0cd", "#94b6c8", "#7895ad", "#537795", "#36536e", "#93d3d1"],
+    ["#b3b7de", "#d4c9e9", "#ffd2cd", "#ffbd92", "#ffe2aa", "#d98e92", "#b47188", "#885e80", "#533f64", "#f5ae9e"],
+    palettes[3],
+  ];
+  function build(c, time, season, weather, light) {
     w = c.width;
     h = c.height;
     let small = w < 445,
@@ -302,7 +309,7 @@ export const World = (() => {
       ly = R(h * 0.866);
     g = c.getContext("2d");
     rand = roll(5318);
-    let p = palettes[time];
+    const p = (light ? pastel : palettes)[time];
     box(0, 0, w, lake, grad(0, lake, p.slice(0, 5)));
     let stars = [];
     for (let i = 0; i < (w * h) / 300; i++) {
@@ -873,7 +880,7 @@ export const World = (() => {
         } else transition = undefined;
       }
     }
-    function resize() {
+    function resize(appearanceChanged = false) {
       let W = c.clientWidth,
         H = c.clientHeight;
       if (!W || !H) return;
@@ -885,6 +892,7 @@ export const World = (() => {
         prefs.time,
         prefs.season,
         prefs.weather,
+        prefs.light && prefs.time !== 3,
       ].join(":");
       if (lastScene === signature) return;
       lastScene = signature;
@@ -893,6 +901,7 @@ export const World = (() => {
       transition = undefined;
       if (
         scene &&
+        !appearanceChanged &&
         !prefs.paused &&
         visible &&
         !document.hidden &&
@@ -902,11 +911,11 @@ export const World = (() => {
         const snapshot = layer(width, height);
         snapshot.getContext("2d").drawImage(c, 0, 0);
         transition = { canvas: snapshot, at: frame };
-      } else waves.length = 0;
+      } else if (!appearanceChanged) waves.length = 0;
       if (c.width !== width) c.width = width;
       if (c.height !== height) c.height = height;
       b = layer(width, height);
-      scene = build(b, prefs.time, prefs.season, prefs.weather);
+      scene = build(b, prefs.time, prefs.season, prefs.weather, prefs.light);
       const { w, h, fx, fy, lx, ly, hx, hy, mx, my, scale } = scene;
       const locationData = {
         home: [hx, hy - 43 * scale, 114 * scale, 86 * scale],
@@ -1049,6 +1058,7 @@ export const World = (() => {
       },
       update(next) {
         const stopping = next.paused && !prefs.paused;
+        const appearanceChanged = prefs.light !== next.light;
         prefs = next;
         if (stopping) {
           transition = undefined;
@@ -1059,7 +1069,7 @@ export const World = (() => {
             showCatch();
           }
         }
-        resize();
+        resize(appearanceChanged);
         if (stopping && scene) {
           draw();
           previewFrame(c);

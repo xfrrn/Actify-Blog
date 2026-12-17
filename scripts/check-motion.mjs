@@ -95,8 +95,8 @@ export async function checkMotion(browser, origin, username, password) {
   assert.equal(await el(search).inputValue(), "");
   await key("Escape");
   await button("湖畔场景").click();
-  await swap("theme", el("dialog .audio button[aria-label]"));
-  await el(".lake.day").waitFor();
+  await swap("theme", button("深色"));
+  await el(".lake.dark").waitFor();
   await key("Escape");
   await el('a[href="/#about"]').click();
   await page.waitForFunction(() => location.hash === "#about" && scrollY > 20);

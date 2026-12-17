@@ -1,18 +1,18 @@
 .cabin-studio {
   color-scheme: dark;
-  --mist: #101020;
-  --background: #1b1a2e;
-  --foreground: #fcf1de;
-  --muted: #27253d;
-  --muted-foreground: #bdb6d1;
-  --border: #37344e;
-  --input: #49455f;
-  --ink: #ffcc90;
-  --destructive: #ff958d;
-  --nav: #171629;
-  --glow: #231e3a;
-  --shade: #211f35;
-  --primary-foreground: #321d27;
+  --mist: #202238;
+  --background: #2a2c44;
+  --foreground: #f7f0eb;
+  --muted: #373950;
+  --muted-foreground: #c1bfd5;
+  --border: #43455c;
+  --input: #62647c;
+  --ink: #ffc59e;
+  --destructive: #ffaca1;
+  --nav: #25273d;
+  --glow: #403952;
+  --shade: #303149;
+  --primary-foreground: #392537;
   --primary: var(--ink);
   --card: var(--background);
   --card-foreground: var(--foreground);
@@ -34,22 +34,23 @@
     var(--mist);
   overflow-wrap: anywhere;
 }
+:root:not([data-studio-start="dark"]) .cabin-studio:not([data-theme]),
 .cabin-studio[data-theme="light"] {
   color-scheme: light;
-  --mist: #f6f2eb;
-  --background: #fffdf8;
-  --nav: #fff9ef;
-  --glow: #f2e1d4;
-  --foreground: #2a2537;
-  --muted: #f5ebdc;
-  --muted-foreground: #665f72;
-  --border: #e2d7ca;
-  --input: #c9b9ad;
-  --ink: #99431d;
-  --destructive: #a11e31;
-  --shade: #fff9ef;
-  --primary: #ae5025;
-  --primary-foreground: #fff9e8;
+  --mist: #faf7f2;
+  --background: #fffdfa;
+  --nav: #fffcf7;
+  --glow: #fae8db;
+  --foreground: #353443;
+  --muted: #f4ece6;
+  --muted-foreground: #656378;
+  --border: #e9e1da;
+  --input: #c7bdb6;
+  --ink: #a34932;
+  --destructive: #ab3041;
+  --shade: #f7f2ed;
+  --primary: #a44c35;
+  --primary-foreground: #fffaf3;
 }
 .cabin-studio :where(button, select, summary, input[type="checkbox"]) {
   cursor: pointer;
@@ -87,7 +88,8 @@
   background: var(--primary);
   color: var(--primary-foreground);
   font-weight: 650;
-  box-shadow: 0 2px 0 #995333;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px #6b342219;
 }
 .cabin-studio .bg-primary:hover {
   filter: brightness(1.07);
@@ -195,7 +197,7 @@
   gap: 15px;
   padding: 11px 15px;
   margin: 3px 0;
-  border-radius: 6px;
+  border-radius: 13px;
   white-space: nowrap;
   font-size: 15px;
   color: var(--muted-foreground);
@@ -478,16 +480,16 @@
   font-weight: 650;
   color: #f5edff;
   background: #423958;
-  box-shadow: 0 3px #181329;
+  box-shadow: 0 5px 16px #12122726;
   padding: 9px 18px;
-  border: 1px solid #605475;
-  border-radius: 6px;
+  border: 1px solid #706283;
+  border-radius: 13px;
   text-shadow: none;
 }
 .studio-actions :first-child {
   background: #ffcd91;
   color: #2c1b26;
-  box-shadow: 0 3px #b27051;
+  box-shadow: 0 5px 16px #25152029;
   border-color: #ffcd91;
 }
 .studio-actions :is(button, a):hover {
@@ -963,6 +965,22 @@
   }
   .welcome-copy {
     background: linear-gradient(90deg, #211d3b, #211d3ba6 32%, transparent 68%);
+  }
+}
+@media (min-width: 951px) {
+  .studio-layout .studio-nav nav a {
+    padding-block: clamp(5px, calc(3.5dvh - 26px), 11px);
+  }
+  .studio-layout .studio-nav nav small {
+    margin-block: clamp(9px, calc(6dvh - 43px), 23px) 6px;
+  }
+  .studio-layout .studio-nav nav {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .studio-nav .studio-tools {
+    flex-shrink: 0;
   }
 }
 @media (max-width: 950px) {

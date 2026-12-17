@@ -150,13 +150,13 @@
   font-weight: 700;
   min-height: 46px;
   border-radius: 10px;
-  background: #ffcf99;
-  color: #351f31;
-  box-shadow: 0 2px #bf885d;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 4px 12px var(--shade);
 }
 .lake .reader-card button:is(.reader-submit, .reader-primary):hover:not(:disabled) {
-  color: #351f31;
-  background: #ffdfb6;
+  color: var(--primary-foreground);
+  background: color-mix(in srgb, var(--primary), var(--ink) 10%);
 }
 .reader-retry,
 .reader-foot,
@@ -237,7 +237,7 @@
     gap: 16px;
   }
 }
-@media (max-width: 460px), (min-width: 801px) and (max-width: 950px) {
+@media (max-width: 520px), (min-width: 801px) and (max-width: 950px) {
   .lake .bar .reader-entry-nav {
     padding: 0 9px;
     gap: 5px;
@@ -250,7 +250,10 @@
     display: inline;
   }
 }
-@media (max-width: 405px) {
+@media (max-width: 460px) {
+  .lake .bar .actions button[lang] {
+    width: 28px;
+  }
   .lake .bar .actions {
     gap: 0;
   }
@@ -269,20 +272,35 @@
     display: none;
   }
 }
-@media (min-width: 365px) and (max-width: 460px) {
-  .lake .bar .reader-entry-nav[data-lang="zh"] span:not(.reader-short) {
-    display: inline;
-  }
-  .lake .bar .reader-entry-nav[data-lang="zh"] .reader-short {
+/* Language is also in the scene panel. Keep a full wordmark and visible sign-in. */
+@media (max-width: 389px) {
+  .lake .bar .actions button[lang] {
     display: none;
   }
 }
+@media (max-width: 360px) {
+  .lake .bar .actions .tool {
+    width: 28px;
+  }
+  .lake .bar .appearance-toggle {
+    height: 28px;
+  }
+  .lake .bar .reader-entry-nav {
+    padding: 0 5px;
+  }
+}
 @media (min-width: 801px) and (max-width: 855px) {
+  .lake .bar .logo {
+    gap: 6px;
+  }
+  .lake .bar .reader-entry-nav svg {
+    display: none;
+  }
   .lake .bar .lake-nav {
     gap: 12px;
   }
   .lake .bar .actions {
-    gap: 7px;
+    gap: 5px;
   }
 }
 @media (max-width: 370px) {
